@@ -39,10 +39,11 @@ apt-get install -y --no-install-recommends ca-certificates wget gnupg
 
 # --- vendor signed apt repos (packages/apt/repos.conf): verify each key's fingerprint ---
 install -d -m 0755 /etc/apt/keyrings
+trim() { local s="$1"; s="${s#"${s%%[![:space:]]*}"}"; echo "${s%"${s##*[![:space:]]}"}"; }
 while IFS='|' read -r name key_url fpr uri suite comps allowed; do
-    name=$(echo "$name" | xargs); [[ -z "$name" || "$name" == \#* ]] && continue
-    key_url=$(echo "$key_url" | xargs); fpr=$(echo "$fpr" | xargs); uri=$(echo "$uri" | xargs)
-    suite=$(echo "$suite" | xargs); comps=$(echo "$comps" | xargs); allowed=$(echo "$allowed" | xargs)
+    name=$(trim "$name"); [[ -z "$name" || "$name" == \#* ]] && continue
+    key_url=$(trim "$key_url"); fpr=$(trim "$fpr"); uri=$(trim "$uri")
+    suite=$(trim "$suite"); comps=$(trim "$comps"); allowed=$(trim "$allowed")
     log "Adding vendor repo: $name"
     keyfile="/etc/apt/keyrings/$name.asc"
     wget -q "$key_url" -O "$keyfile"
