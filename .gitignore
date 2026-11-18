@@ -1,0 +1,9 @@
+# build output (ISOs, chroots, VM disks) - large and reproducible
+out/
+*.iso
+*.vdi
+*.vmdk
+*.squashfs
+# private local Claude files
+CLAUDE.local.md
+.claude/settings.local.json
