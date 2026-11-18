@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- CyberDeck OS default panel: one bottom dock-style panel.
-     Icon sizes follow the owner spec: dock 40-48 px, tray 20-24 px. -->
+     Icon sizes follow the owner spec: dock 40-48 px, tray 20-24 px.
+     Status icons (network, volume, battery) are tray apps so they stay 22 px;
+     panel plugins would be drawn at the 40 px dock size. -->
 <channel name="xfce4-panel" version="1.0">
   <property name="configver" type="int" value="2"/>
   <property name="panels" type="array">
@@ -20,9 +22,6 @@
         <value type="int" value="2"/>
         <value type="int" value="3"/>
         <value type="int" value="4"/>
-        <value type="int" value="5"/>
-        <value type="int" value="6"/>
-        <value type="int" value="7"/>
         <value type="int" value="8"/>
         <value type="int" value="9"/>
       </property>
@@ -57,9 +56,6 @@
       <property name="icon-size" type="int" value="22"/>
       <property name="square-icons" type="bool" value="true"/>
     </property>
-    <property name="plugin-5" type="string" value="pulseaudio"/>
-    <property name="plugin-6" type="string" value="power-manager-plugin"/>
-    <property name="plugin-7" type="string" value="notification-plugin"/>
     <property name="plugin-8" type="string" value="clock">
       <property name="digital-layout" type="uint" value="3"/>
       <property name="digital-time-format" type="string" value="%H:%M"/>

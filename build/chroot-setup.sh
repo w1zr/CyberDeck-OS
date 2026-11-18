@@ -103,6 +103,11 @@ install -D -m 0644 "$SRC/branding/lightdm-cyberdeck.conf" /etc/lightdm/lightdm.c
 
 # --- desktop defaults for every new user (and the live user) ---
 cp -a "$SRC/desktop/skel/." /etc/skel/
+install -m 0644 "$SRC"/desktop/autostart/*.desktop /etc/xdg/autostart/
+
+# Live session clock: the owner's timezone (the installer asks for the real one).
+ln -sf /usr/share/zoneinfo/America/Chicago /etc/localtime
+echo "America/Chicago" > /etc/timezone
 for pair in "10 firefox" "11 thunar" "12 xfce4-terminal"; do
     set -- $pair
     if [[ -f "/usr/share/applications/$2.desktop" ]]; then

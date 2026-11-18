@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Battery icon
+Comment=Battery level in the system tray (only on machines with a battery)
+Exec=sh -c 'ls /sys/class/power_supply/BAT* >/dev/null 2>&1 && exec cbatticon'
+NoDisplay=true
+OnlyShowIn=XFCE;

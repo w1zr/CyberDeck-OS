@@ -63,9 +63,9 @@ gvfs-backends
 udisks2
 xfce4-notifyd
 xfce4-whiskermenu-plugin       # app launcher
-xfce4-pulseaudio-plugin
-xfce4-power-manager
-xfce4-power-manager-plugins
+xfce4-power-manager            # screen blanking, lid and power button handling
+pasystray                      # volume icon in the 22 px tray (panel plugins use dock size)
+cbatticon                      # battery icon in the tray, started only if a battery exists
 xfce4-screenshooter            # screenshots
 xfce4-taskmanager              # task manager
 mousepad                       # text editor
