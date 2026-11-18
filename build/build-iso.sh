@@ -40,8 +40,17 @@ rsvg-convert -w 800 -h 450 "$REPO/branding/wallpaper.svg" -o "$ASSETS/welcome.pn
 
 # --- base system ---
 log "debootstrap $RELEASE"
-debootstrap --arch="$ARCH" --components=main,restricted,universe,multiverse \
-    "$RELEASE" "$CHROOT" "$MIRROR"
+# Retry: mirrors occasionally serve a corrupt/partial .deb.
+for attempt in 1 2 3; do
+    if debootstrap --arch="$ARCH" --components=main,restricted,universe,multiverse \
+        "$RELEASE" "$CHROOT" "$MIRROR"; then
+        break
+    fi
+    [[ $attempt -eq 3 ]] && { echo "debootstrap failed 3 times" >&2; exit 1; }
+    log "debootstrap failed (attempt $attempt), retrying"
+    rm -rf --one-file-system "$CHROOT"; mkdir -p "$CHROOT"
+    sleep 10
+done
 
 # --- stage project files inside the chroot ---
 mkdir -p "$CHROOT/tmp/cyberdeck"
@@ -87,11 +96,11 @@ insmod gfxterm
 set gfxpayload=keep
 
 menuentry "Try or install CyberDeck OS" {
-    linux /casper/vmlinuz boot=casper quiet splash ---
+    linux /casper/vmlinuz boot=casper noeject quiet splash ---
     initrd /casper/initrd
 }
 menuentry "CyberDeck OS (safe graphics)" {
-    linux /casper/vmlinuz boot=casper nomodeset ---
+    linux /casper/vmlinuz boot=casper noeject nomodeset ---
     initrd /casper/initrd
 }
 EOF

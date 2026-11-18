@@ -97,6 +97,9 @@ for def in $(grep -aoE '/usr/share/backgrounds/xfce/[A-Za-z0-9._-]+' /usr/bin/xf
 done
 
 install -m 0644 "$SRC/branding/lightdm-gtk-greeter.conf" /etc/lightdm/lightdm-gtk-greeter.conf
+# LightDM's Ubuntu default session is "ubuntu", which doesn't exist here; without
+# this, casper's live auto-login fails and stops at the greeter.
+install -D -m 0644 "$SRC/branding/lightdm-cyberdeck.conf" /etc/lightdm/lightdm.conf.d/50-cyberdeck.conf
 
 # --- desktop defaults for every new user (and the live user) ---
 cp -a "$SRC/desktop/skel/." /etc/skel/
