@@ -6,5 +6,6 @@ apt-get update
 apt-get install -y --no-install-recommends \
     debootstrap squashfs-tools xorriso mtools dosfstools rsync \
     grub-common grub-pc-bin grub-efi-amd64-bin \
-    librsvg2-bin ca-certificates
+    librsvg2-bin ca-certificates \
+    python3-cairo ffmpeg fonts-dejavu-core
 echo "Build host ready."

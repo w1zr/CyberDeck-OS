@@ -1,4 +1,0 @@
-# Take firefox from Mozilla's signed apt repo, not Ubuntu's snap transition package.
-Package: *
-Pin: origin packages.mozilla.org
-Pin-Priority: 1000

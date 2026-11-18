@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Visual Studio Code
+Comment=Code editor (installed from Microsoft on first use)
+Exec=cyberdeck-vscode %F
+Icon=visual-studio-code
+Categories=Development;IDE;TextEditor;
+Keywords=vscode;code;editor;ide;

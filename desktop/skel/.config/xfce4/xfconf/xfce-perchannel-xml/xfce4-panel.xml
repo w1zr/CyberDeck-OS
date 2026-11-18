@@ -28,7 +28,10 @@
     </property>
   </property>
   <property name="plugins" type="empty">
-    <property name="plugin-1" type="string" value="whiskermenu"/>
+    <property name="plugin-1" type="string" value="whiskermenu">
+      <property name="button-icon" type="string" value="cyberdeck-mark"/>
+      <property name="show-button-title" type="bool" value="false"/>
+    </property>
     <property name="plugin-10" type="string" value="launcher">
       <property name="items" type="array">
         <value type="string" value="firefox.desktop"/>

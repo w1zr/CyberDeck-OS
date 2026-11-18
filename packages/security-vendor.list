@@ -1,0 +1,4 @@
+# Security tools not in Ubuntu's archive, installed from the vendor's own signed apt repo
+# (repos and pinned key fingerprints: packages/apt/repos.conf).
+metasploit-framework   # exploitation framework (Rapid7 repo)
+kismet                 # wireless sniffer and IDS (Kismet project repo)

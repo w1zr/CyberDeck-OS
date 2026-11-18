@@ -1,0 +1,115 @@
+#!/bin/sh
+# CyberDeck glass effects.
+#   cyberdeck-glass                      apply the saved setting (autostart)
+#   cyberdeck-glass off|glass|liquid     change the level and apply
+# off    : no blur; xfwm4's own compositor (lightest)
+# glass  : frosted see-through panel, menus and terminal, shadows, rounded corners
+# liquid : glass on every window, including app windows (their text is slightly see-through)
+SETTINGS=/usr/lib/cyberdeck/cyberdeck_settings.py
+BASE_CONF=/usr/share/cyberdeck/picom.conf
+RUN="${XDG_RUNTIME_DIR:-/tmp}"
+CONF="$RUN/cyberdeck-picom.conf"
+LOG="$RUN/cyberdeck-glass.log"
+
+get() { python3 "$SETTINGS" get "$1"; }
+
+save_level() {
+    python3 -c "import sys; sys.path.insert(0,'/usr/lib/cyberdeck'); import cyberdeck_settings as c; d=c.load(); d['glass']='$1'; c.save(d)"
+}
+
+panel_alpha() {  # dark panel #0d1117 at the given opacity, on every panel
+    for p in $(xfconf-query -c xfce4-panel -p /panels 2>/dev/null | tail -n +3); do
+        xfconf-query -c xfce4-panel -p "/panels/panel-$p/background-style" -n -t uint -s 1
+        xfconf-query -c xfce4-panel -p "/panels/panel-$p/background-rgba" -n \
+            -t double -s 0.051 -t double -s 0.067 -t double -s 0.090 -t double -s "$1"
+    done
+}
+
+terminal_glass() {
+    if [ "$1" = on ]; then
+        xfconf-query -c xfce4-terminal -p /background-mode -n -t string -s TERMINAL_BACKGROUND_TRANSPARENT
+        xfconf-query -c xfce4-terminal -p /background-darkness -n -t double -s "$2"
+    else
+        xfconf-query -c xfce4-terminal -p /background-mode -n -t string -s TERMINAL_BACKGROUND_SOLID
+    fi
+}
+
+write_conf() {  # write_conf <level> <clarity 0.4-1.0>
+    cp "$BASE_CONF" "$CONF"
+    if [ "$1" = glass ]; then
+        cat >>"$CONF" <<EOF
+
+# glass: menus and notifications (the panel and terminal set their own transparency)
+opacity-rule = [
+  "92:window_type = 'popup_menu'",
+  "92:window_type = 'dropdown_menu'",
+  "92:class_g = 'Xfce4-panel' && window_type != 'dock'",
+  "92:class_g = 'Xfce4-notifyd'"
+];
+EOF
+    else
+        a=$(python3 -c "print(int(round(min(1.0, $2 + 0.12) * 100)))")
+        b=$(python3 -c "print(int(round(min(1.0, $2 + 0.04) * 100)))")
+        cat >>"$CONF" <<EOF
+
+# liquid glass: every app window, a little clearer when not focused
+opacity-rule = [
+  "100:fullscreen",
+  "100:class_g = 'mpv'",
+  "100:class_g = 'vlc'",
+  "100:class_g = 'steam'",
+  "$a:window_type = 'normal' && focused",
+  "$b:window_type = 'normal' && !focused",
+  "$a:window_type = 'dialog'",
+  "92:window_type = 'popup_menu'",
+  "92:window_type = 'dropdown_menu'",
+  "92:class_g = 'Xfce4-panel' && window_type != 'dock'",
+  "92:class_g = 'Xfce4-notifyd'"
+];
+EOF
+    fi
+}
+
+start_picom() {
+    pkill -x picom 2>/dev/null; sleep 0.3
+    xfconf-query -c xfwm4 -p /general/use_compositing -n -t bool -s false
+    picom --config "$CONF" >"$LOG" 2>&1 &
+    sleep 2
+    if ! pgrep -x picom >/dev/null; then
+        # No usable OpenGL (some VMs, very old GPUs): keep transparency and shadows, skip blur.
+        echo "glx backend failed; using xrender without blur" >>"$LOG"
+        picom --config "$CONF" --backend xrender --blur-method none >>"$LOG" 2>&1 &
+        sleep 2
+    fi
+    pgrep -x picom >/dev/null
+}
+
+stop_glass() {
+    pkill -x picom 2>/dev/null
+    xfconf-query -c xfwm4 -p /general/use_compositing -n -t bool -s true
+    panel_alpha 1.0
+    terminal_glass off
+}
+
+apply() {
+    level=$(get glass); clarity=$(get transparency)
+    case "$level" in
+        glass|liquid)
+            write_conf "$level" "$clarity"
+            if start_picom; then
+                panel_alpha "$clarity"
+                terminal_glass on "$clarity"
+            else
+                echo "picom could not start; back to xfwm4 compositing" >>"$LOG"
+                stop_glass
+            fi ;;
+        *) stop_glass ;;
+    esac
+}
+
+case "$1" in
+    off|glass|liquid) save_level "$1" ;;
+    "") ;;
+    *) echo "usage: cyberdeck-glass [off|glass|liquid]" >&2; exit 2 ;;
+esac
+apply

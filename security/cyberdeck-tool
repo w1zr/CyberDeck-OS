@@ -1,0 +1,15 @@
+#!/bin/bash
+# Opens a security tool from the CyberDeck Security menu in a terminal: shows a reminder and the
+# tool's help, then leaves a shell open to use it.
+#   cyberdeck-tool <command...>
+cmd=("$@")
+echo -e "\e[1m${cmd[*]}\e[0m"
+echo "Only test systems you own or have written permission to test."
+echo
+case "${cmd[0]}" in
+    sudo|msfconsole|bettercap|kismet|mitmproxy|autopsy) "${cmd[@]}" ;;   # interactive tools: start them
+    r2) r2 -h | head -40 ;;
+    *) "${cmd[0]}" --help 2>&1 | head -40 || "${cmd[0]}" -h 2>&1 | head -40 ;;
+esac
+echo
+exec bash -i

@@ -1,0 +1,138 @@
+# CyberDeck Security: Kali-equivalent tools from Ubuntu's own archive (owner chose "everything", 2026-11-18).
+# Only for systems you own or have written permission to test. No tool here runs as a background service;
+# chroot-setup.sh disables the few that ship one (tor, clamav-freshclam, arpwatch).
+# Kali-only tools missing from Ubuntu: see security-vendor.list and docs/SECURITY-TOOLS.md.
+
+# --- Information gathering ---
+nmap                 # port and service scanner
+ncat                 # nmap's netcat
+ndiff                # compare nmap scans
+masscan              # very fast port scanner
+dnsenum              # DNS enumeration
+dnsrecon             # DNS recon
+fierce               # DNS domain scanner
+nbtscan              # NetBIOS scanner
+onesixtyone          # SNMP scanner
+snmp                 # snmpwalk and friends
+whatweb              # web technology fingerprinting
+wafw00f              # web application firewall detection
+sslscan              # TLS configuration scanner
+testssl.sh           # TLS testing
+ike-scan             # IPsec VPN discovery
+netdiscover          # ARP host discovery
+p0f                  # passive OS fingerprinting
+dmitry               # host information gathering
+sublist3r            # subdomain enumeration
+ldap-utils           # LDAP queries
+smbclient            # SMB client
+smbmap               # SMB share enumeration
+python3-impacket     # Windows protocol toolkit (impacket scripts)
+
+# --- Web applications ---
+sqlmap               # SQL injection
+nikto                # web server scanner
+dirb                 # content discovery
+gobuster             # directory and DNS brute force
+ffuf                 # web fuzzer
+wfuzz                # web fuzzer
+wapiti               # web vulnerability scanner
+httrack              # site mirroring
+cadaver              # WebDAV client
+mitmproxy            # intercepting HTTP proxy
+
+# --- Passwords ---
+john                 # John the Ripper
+hashcat              # GPU password cracking
+hydra                # online login brute force
+hydra-gtk            # hydra GUI
+medusa               # online login brute force
+ncrack               # network auth cracking
+patator              # multi-purpose brute forcer
+crunch               # wordlist generator
+cewl                 # wordlist from a website
+hashid               # identify hash types
+ophcrack             # Windows hash cracking with rainbow tables
+fcrackzip            # zip password cracking
+pdfcrack             # PDF password cracking
+chntpw               # Windows password reset (offline)
+samdump2             # dump Windows SAM hashes
+
+# --- Wireless and radio ---
+aircrack-ng          # Wi-Fi auditing suite
+reaver               # WPS attack
+bully                # WPS attack
+pixiewps             # WPS pixie dust
+wifite               # automated Wi-Fi auditing
+cowpatty             # WPA-PSK auditing
+mdk4                 # Wi-Fi testing
+hcxtools             # capture conversion for hashcat
+hcxdumptool          # Wi-Fi capture
+horst                # Wi-Fi analyzer
+wavemon              # Wi-Fi monitor
+ubertooth            # Bluetooth sniffing hardware tools
+rtl-sdr              # RTL-SDR tools
+hackrf               # HackRF tools
+gqrx-sdr             # SDR receiver GUI
+
+# --- Sniffing, spoofing, MITM ---
+wireshark            # packet analyzer
+tshark               # packet analyzer (CLI)
+tcpdump              # packet capture
+tcpreplay            # replay captures
+tcpflow              # TCP stream capture
+ngrep                # grep for packets
+ettercap-graphical   # MITM suite
+bettercap            # MITM framework
+dsniff               # arpspoof, dnsspoof and more
+yersinia             # layer-2 attacks
+sslsplit             # TLS interception
+driftnet             # images from traffic
+arpwatch             # ARP monitoring (service disabled)
+thc-ipv6             # IPv6 attack toolkit
+macchanger           # change MAC address
+hping3               # packet crafting
+arping               # ARP ping
+
+# --- Exploitation and post-exploitation ---
+sipvicious           # VoIP auditing
+freerdp2-x11         # RDP client
+rdesktop             # RDP client
+proxychains4         # route tools through proxies
+socat                # relay anything
+netcat-openbsd       # netcat
+tor                  # Tor (service disabled; start on demand)
+torbrowser-launcher  # installs Tor Browser from torproject (signed)
+
+# --- Reverse engineering ---
+radare2              # reverse engineering framework
+gdb                  # debugger
+edb-debugger         # GUI debugger
+nasm                 # assembler
+strace               # syscall tracer
+ltrace               # library call tracer
+valgrind             # memory debugging
+checksec             # binary hardening check
+apktool              # Android APK decoding
+ghex                 # hex editor (GUI)
+hexedit              # hex editor (terminal)
+
+# --- Forensics ---
+binwalk              # firmware analysis
+foremost             # file carving
+scalpel              # file carving
+sleuthkit            # filesystem forensics
+autopsy              # sleuthkit GUI
+testdisk             # partition and file recovery (includes photorec)
+libimage-exiftool-perl # exiftool metadata
+steghide             # steganography
+hashdeep             # file hashing and auditing
+dc3dd                # forensic imaging
+guymager             # forensic imaging GUI
+yara                 # malware pattern matching
+sqlitebrowser        # inspect SQLite databases
+
+# --- Defensive checks (run on demand, no daemons) ---
+lynis                # system hardening audit
+chkrootkit           # rootkit check
+rkhunter             # rootkit check
+clamav               # antivirus scanner (freshclam service disabled)

@@ -1,0 +1,64 @@
+# Extra apps (owner request 2026-11-18): office, media, code, gaming, Windows .exe support,
+# and Zorin/Arch-style features. One app per job; Ubuntu archive or a vendor's signed repo.
+
+# --- Office ---
+libreoffice-writer       # documents
+libreoffice-calc         # spreadsheets
+libreoffice-impress      # presentations
+libreoffice-gtk3         # native GTK look for LibreOffice
+atril                    # PDF viewer
+
+# --- Media ---
+vlc                      # video and music player
+simplescreenrecorder     # screen recorder
+gimp                     # image editor
+audacity                 # audio editor
+
+# --- Code ---
+git                      # version control
+zenity                   # dialogs for the "install VS Code on first use" launcher
+# VS Code itself is installed on first click (desktop/tools/cyberdeck-vscode): its license
+# doesn't allow shipping it inside a shared OS image.
+
+# --- Gaming and Windows .exe support ---
+steam-installer          # Steam (Ubuntu multiverse; downloads the Steam runtime from Valve on first run)
+gamemode                 # CPU/GPU boost while a game runs
+mangohud                 # in-game FPS and temperature overlay
+lutris                   # game library for GOG, Epic, emulators
+wine                     # run Windows .exe programs (double-click an .exe)
+wine64
+wine32:i386              # 32-bit Windows programs and most installers
+winetricks               # install Windows runtimes (VC++, .NET, DirectX) into Wine
+
+# --- Zorin-style features ---
+flatpak                  # Flathub apps (Zorin ships Flathub)
+gnome-software           # app store (Zorin's Software app)
+gnome-software-plugin-flatpak
+kdeconnect               # phone link: files, notifications, clipboard (like Zorin Connect)
+touchegg                 # touchpad gestures (Zorin ships it)
+xfce4-panel-profiles     # save and switch panel layouts
+timeshift                # system snapshots and restore
+
+# --- Arch-style features ---
+distrobox                # run Arch Linux (pacman, AUR) and other distros in containers
+podman                   # container engine for distrobox
+
+# --- Customization ---
+picom                    # compositor with blur: CyberDeck glass effects
+mpv                      # plays live wallpapers (hardware-decoded)
+gir1.2-wnck-3.0          # live wallpaper pauses when a window covers the desktop
+python3-gi               # CyberDeck Appearance app
+gir1.2-gtk-3.0
+redshift-gtk             # night light
+fonts-inter              # clean UI font for the Mac-style layout
+
+# --- Utilities ---
+gnome-disk-utility       # disks, USB images, SMART health
+gparted                  # partition editor
+baobab                   # disk usage
+galculator               # calculator
+transmission-gtk         # torrents
+catfish                  # file search
+btop                     # terminal system monitor
+neofetch                 # system info in the terminal
+cmatrix                  # terminal rain screensaver

@@ -29,31 +29,51 @@ Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
 EOF
 cp "$SRC"/packages/apt/*.pref /etc/apt/preferences.d/
 
+# 32-bit libraries for Wine (32-bit .exe files) and Steam.
+dpkg --add-architecture i386
+
 log "apt update + upgrade"
 apt-get update
 apt-get -y full-upgrade
 apt-get install -y --no-install-recommends ca-certificates wget gnupg
 
-# --- Mozilla's signed apt repo for Firefox (verify the published key fingerprint) ---
-log "Adding Mozilla apt repo"
-MOZ_FPR="35BAA0B33E9EB396F59CA838C0BA5CE6DC6315A3"
+# --- vendor signed apt repos (packages/apt/repos.conf): verify each key's fingerprint ---
 install -d -m 0755 /etc/apt/keyrings
-wget -q https://packages.mozilla.org/apt/repo-signing-key.gpg -O /etc/apt/keyrings/packages.mozilla.org.asc
-GNUPGHOME=$(mktemp -d); export GNUPGHOME
-got=$(gpg -n -q --import --import-options import-show /etc/apt/keyrings/packages.mozilla.org.asc 2>/dev/null \
-      | awk '/^pub/{getline; gsub(/[[:space:]]/,""); print; exit}' || true)
-rm -rf "$GNUPGHOME"; unset GNUPGHOME
-if [[ "$got" != "$MOZ_FPR" ]]; then
-    echo "Mozilla key fingerprint mismatch: got '$got'" >&2
-    exit 1
-fi
-cat > /etc/apt/sources.list.d/mozilla.sources <<EOF
+while IFS='|' read -r name key_url fpr uri suite comps allowed; do
+    name=$(echo "$name" | xargs); [[ -z "$name" || "$name" == \#* ]] && continue
+    key_url=$(echo "$key_url" | xargs); fpr=$(echo "$fpr" | xargs); uri=$(echo "$uri" | xargs)
+    suite=$(echo "$suite" | xargs); comps=$(echo "$comps" | xargs); allowed=$(echo "$allowed" | xargs)
+    log "Adding vendor repo: $name"
+    keyfile="/etc/apt/keyrings/$name.asc"
+    wget -q "$key_url" -O "$keyfile"
+    GNUPGHOME=$(mktemp -d); export GNUPGHOME
+    got=$(gpg -n -q --import --import-options import-show "$keyfile" 2>/dev/null \
+          | awk '/^pub/{getline; gsub(/[[:space:]]/,""); print; exit}' || true)
+    rm -rf "$GNUPGHOME"; unset GNUPGHOME
+    if [[ "$got" != "$fpr" ]]; then
+        echo "$name key fingerprint mismatch: expected $fpr, got '$got'" >&2
+        exit 1
+    fi
+    host=$(echo "$uri" | sed -E 's#^[a-z]+://([^/]+).*#\1#')
+    cat > "/etc/apt/sources.list.d/$name.sources" <<EOF
 Types: deb
-URIs: https://packages.mozilla.org/apt
-Suites: mozilla
-Components: main
-Signed-By: /etc/apt/keyrings/packages.mozilla.org.asc
+URIs: $uri
+Suites: $suite
+Components: $comps
+Architectures: amd64
+Signed-By: $keyfile
 EOF
+    # Only the listed packages may come from this repo; everything else stays on Ubuntu's archive.
+    cat > "/etc/apt/preferences.d/50-$name.pref" <<EOF
+Package: *
+Pin: origin $host
+Pin-Priority: 1
+
+Package: $allowed
+Pin: origin $host
+Pin-Priority: 1000
+EOF
+done < "$SRC/packages/apt/repos.conf"
 apt-get update
 
 # --- locale ---
@@ -64,8 +84,63 @@ update-locale LANG=en_US.UTF-8
 
 # --- packages ---
 log "Installing packages"
-mapfile -t PKGS < <(sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^[[:space:]]*$/d' "$SRC/packages/install.list")
+readlist() { sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^[[:space:]]*$/d' "$@"; }
+mapfile -t PKGS < <(readlist "$SRC/packages/install.list")
 apt-get install -y --no-install-recommends "${PKGS[@]}"
+
+# Steam's installer asks to accept the Steam Install Agreement; the owner chose to ship Steam (2026-11-18).
+for owner in steam steam-installer; do
+    echo "$owner steam/question select I AGREE" | debconf-set-selections
+    echo "$owner steam/license note ''" | debconf-set-selections
+done
+# Wireshark: let members of the wireshark group capture without root.
+echo "wireshark-common wireshark-common/install-setuid boolean true" | debconf-set-selections
+
+log "Installing apps"
+mapfile -t APPS < <(readlist "$SRC/packages/apps.list")
+apt-get install -y --no-install-recommends "${APPS[@]}"
+
+log "Installing CyberDeck Security tools"
+mapfile -t SEC < <(readlist "$SRC/packages/security.list" "$SRC/packages/security-vendor.list")
+apt-get install -y --no-install-recommends "${SEC[@]}"
+
+# No background security services (CLAUDE.md): these ship enabled, turn them off.
+for svc in tor.service clamav-freshclam.service arpwatch.service rkhunter.timer; do
+    systemctl disable "$svc" 2>/dev/null || true
+done
+# rkhunter and chkrootkit also install daily cron jobs; keep them on-demand only.
+rm -f /etc/cron.daily/rkhunter /etc/cron.weekly/rkhunter /etc/cron.daily/chkrootkit
+
+# CyberDeck Security menu folder (security/tools.tsv) with one launcher per tool that exists.
+install -D -m 0644 "$SRC/security/cyberdeck-security.menu" /etc/xdg/menus/applications-merged/cyberdeck-security.menu
+install -D -m 0644 "$SRC/security/cyberdeck-security.directory" /usr/share/desktop-directories/cyberdeck-security.directory
+install -m 0755 "$SRC/security/cyberdeck-tool" /usr/bin/cyberdeck-tool
+while IFS=$'\t' read -r id name cmd icon term comment; do
+    [[ -z "$id" || "$id" == \#* ]] && continue
+    bin=${cmd%% *}; [[ "$bin" == sudo || "$bin" == pkexec ]] && bin=$(echo "$cmd" | awk '{print $2}')
+    if ! command -v "$bin" >/dev/null 2>&1; then
+        echo "WARNING: security tool '$bin' not installed; no menu entry" >&2
+        continue
+    fi
+    if [[ "$term" == true ]]; then
+        exec_line="xfce4-terminal --title=\"$name\" -x cyberdeck-tool $cmd"
+    else
+        exec_line="$cmd"
+    fi
+    cat > "/usr/share/applications/cyberdeck-sec-$id.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=$name
+Comment=$comment
+Exec=$exec_line
+Icon=$icon
+Terminal=false
+Categories=X-CyberDeck-Security;
+EOF
+done < "$SRC/security/tools.tsv"
+
+# Flathub (Zorin-style app store source). Its .flatpakrepo file carries Flathub's signing key.
+flatpak remote-add --if-not-exists --system flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 
 # --- branding ---
 log "Branding"
@@ -80,11 +155,15 @@ DISTRIB_CODENAME=$CODENAME
 DISTRIB_DESCRIPTION="$DISTRO_NAME $VERSION"
 EOF
 
-install -d /usr/share/backgrounds/cyberdeck
+install -d /usr/share/backgrounds/cyberdeck/live
 install -m 0644 "$SRC/assets/wallpaper.png" /usr/share/backgrounds/cyberdeck/wallpaper.png
 install -m 0644 "$SRC/branding/wallpaper.svg" /usr/share/backgrounds/cyberdeck/wallpaper.svg
+install -m 0644 "$SRC"/assets/wallpapers/*.png "$SRC/assets/wallpapers/wallpapers.json" /usr/share/backgrounds/cyberdeck/
+install -m 0644 "$SRC"/assets/wallpapers/*.mp4 /usr/share/backgrounds/cyberdeck/live/
 install -m 0644 "$SRC/assets/logo.png" /usr/share/pixmaps/cyberdeck-logo.png
 install -D -m 0644 "$SRC/branding/logo.svg" /usr/share/icons/hicolor/scalable/apps/cyberdeck-logo.svg
+install -D -m 0644 "$SRC/branding/logo-mark.svg" /usr/share/icons/hicolor/scalable/apps/cyberdeck-mark.svg
+install -D -m 0644 "$SRC/branding/logo-mark-dark.svg" /usr/share/icons/hicolor/scalable/apps/cyberdeck-mark-dark.svg
 gtk-update-icon-cache -f /usr/share/icons/hicolor 2>/dev/null || true
 
 # Make xfdesktop's built-in default backdrop our wallpaper (works on any monitor name).
@@ -95,6 +174,10 @@ for def in $(grep -aoE '/usr/share/backgrounds/xfce/[A-Za-z0-9._-]+' /usr/bin/xf
         log "default backdrop $def -> CyberDeck wallpaper"
     fi
 done
+# Remove XFCE's stock wallpapers (owner request; the default-backdrop links above stay) and keep
+# package upgrades from bringing them back.
+echo "path-exclude=/usr/share/backgrounds/xfce/*" > /etc/dpkg/dpkg.cfg.d/cyberdeck-no-xfce-wallpapers
+find /usr/share/backgrounds/xfce -mindepth 1 ! -type l -delete 2>/dev/null || true
 
 install -m 0644 "$SRC/branding/lightdm-gtk-greeter.conf" /etc/lightdm/lightdm-gtk-greeter.conf
 # LightDM's Ubuntu default session is "ubuntu", which doesn't exist here; without
@@ -104,6 +187,22 @@ install -D -m 0644 "$SRC/branding/lightdm-cyberdeck.conf" /etc/lightdm/lightdm.c
 # --- desktop defaults for every new user (and the live user) ---
 cp -a "$SRC/desktop/skel/." /etc/skel/
 install -m 0644 "$SRC"/desktop/autostart/*.desktop /etc/xdg/autostart/
+
+# --- CyberDeck Appearance: wallpapers, live wallpaper, glass levels, layouts, theme ---
+T="$SRC/desktop/tools"
+install -D -m 0644 "$T/cyberdeck_settings.py" /usr/lib/cyberdeck/cyberdeck_settings.py
+install -D -m 0644 "$T/cyberdeck_layout.py" /usr/lib/cyberdeck/cyberdeck_layout.py
+install -m 0755 "$T/cyberdeck-appearance" "$T/cyberdeck-livewall" "$T/cyberdeck-glass" "$T/cyberdeck-vscode" /usr/bin/
+install -D -m 0755 "$T/install-vscode" /usr/libexec/cyberdeck/install-vscode
+install -D -m 0644 "$T/org.cyberdeck.install-vscode.policy" /usr/share/polkit-1/actions/org.cyberdeck.install-vscode.policy
+install -D -m 0644 "$T/picom.conf" /usr/share/cyberdeck/picom.conf
+install -D -m 0644 "$T/appearance.json" /etc/cyberdeck/appearance.json
+install -m 0644 "$T/cyberdeck-appearance.desktop" "$T/cyberdeck-vscode.desktop" /usr/share/applications/
+install -m 0644 "$T/cyberdeck-glass-autostart.desktop" /etc/xdg/autostart/cyberdeck-glass.desktop
+install -m 0644 "$T/cyberdeck-livewall-autostart.desktop" /etc/xdg/autostart/cyberdeck-livewall.desktop
+# picom ships its own autostart entry; CyberDeck starts it only through cyberdeck-glass.
+rm -f /etc/xdg/autostart/picom.desktop
+python3 -m py_compile /usr/lib/cyberdeck/cyberdeck_settings.py /usr/lib/cyberdeck/cyberdeck_layout.py
 
 # Live session clock: the owner's timezone (the installer asks for the real one).
 ln -sf /usr/share/zoneinfo/America/Chicago /etc/localtime

@@ -1,0 +1,13 @@
+<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"
+ "http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">
+<!-- Adds the "CyberDeck Security" folder to the applications menu. -->
+<Menu>
+  <Name>Applications</Name>
+  <Menu>
+    <Name>CyberDeck Security</Name>
+    <Directory>cyberdeck-security.directory</Directory>
+    <Include>
+      <Category>X-CyberDeck-Security</Category>
+    </Include>
+  </Menu>
+</Menu>

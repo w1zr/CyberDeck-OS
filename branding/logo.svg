@@ -1,18 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- CyberDeck OS logo. Original artwork for this project. -->
+<!-- CyberDeck OS logo: minimal black and white. A terminal prompt resting on a deck plate.
+     Original artwork for this project. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#22d3ee"/>
-      <stop offset="1" stop-color="#a855f7"/>
-    </linearGradient>
-  </defs>
-  <rect x="16" y="16" width="224" height="224" rx="48" fill="#0d1117"/>
-  <rect x="16" y="16" width="224" height="224" rx="48" fill="none" stroke="url(#g)" stroke-width="10"/>
-  <!-- deck: three stacked plates -->
-  <rect x="60" y="150" width="136" height="14" rx="7" fill="#22d3ee" opacity="0.55"/>
-  <rect x="60" y="174" width="136" height="14" rx="7" fill="#a855f7" opacity="0.55"/>
-  <!-- prompt -->
-  <path d="M68 70 L108 100 L68 130" fill="none" stroke="url(#g)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="122" y="116" width="66" height="16" rx="8" fill="#e6edf3"/>
+  <rect x="16" y="16" width="224" height="224" rx="56" fill="#0b0b0c"/>
+  <rect x="17.5" y="17.5" width="221" height="221" rx="54.5" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="3"/>
+  <path d="M76 84 L118 116 L76 148" fill="none" stroke="#f5f5f5" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="132" y="139" width="52" height="18" rx="9" fill="#f5f5f5"/>
+  <rect x="76" y="180" width="108" height="8" rx="4" fill="#f5f5f5" fill-opacity="0.35"/>
 </svg>

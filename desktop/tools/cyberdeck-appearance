@@ -1,0 +1,269 @@
+#!/usr/bin/python3
+"""CyberDeck Appearance: wallpaper, live wallpaper, glass effects and theme in one place."""
+import os
+import re
+import subprocess
+import sys
+
+sys.path.insert(0, '/usr/lib/cyberdeck')
+import cyberdeck_layout as cl  # noqa: E402
+import cyberdeck_settings as cs  # noqa: E402
+
+import gi  # noqa: E402
+gi.require_version('Gtk', '3.0')
+from gi.repository import GdkPixbuf, GLib, Gtk  # noqa: E402
+
+THUMB_W, THUMB_H = 240, 135
+
+
+def run(*cmd):
+    subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def set_wallpaper(path):
+    """Point every xfdesktop monitor/workspace backdrop at path (creates them if missing)."""
+    out = subprocess.run(['xfconf-query', '-c', 'xfce4-desktop', '-l'],
+                         capture_output=True, text=True).stdout.split()
+    props = [p for p in out if p.endswith('/last-image')]
+    if not props:
+        mons = re.findall(r'^\s*\d+:\s+\S+\s+\S+\s+(\S+)$',
+                          subprocess.run(['xrandr', '--listmonitors'], capture_output=True,
+                                         text=True).stdout, re.M)
+        props = [f'/backdrop/screen0/monitor{m}/workspace0/last-image' for m in mons]
+        run('xfconf-query', '-c', 'xfce4-desktop', '-p', '/backdrop/single-workspace-mode',
+            '-n', '-t', 'bool', '-s', 'true')
+    for p in props:
+        run('xfconf-query', '-c', 'xfce4-desktop', '-p', p, '-n', '-t', 'string', '-s', path)
+        run('xfconf-query', '-c', 'xfce4-desktop', '-p', p.replace('last-image', 'image-style'),
+            '-n', '-t', 'int', '-s', '5')   # zoomed: fill the screen
+
+
+def thumb(path):
+    try:
+        pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, THUMB_W, THUMB_H, False)
+        return Gtk.Image.new_from_pixbuf(pb)
+    except GLib.Error:
+        return Gtk.Image.new_from_icon_name('image-missing', Gtk.IconSize.DIALOG)
+
+
+class Appearance(Gtk.Window):
+    def __init__(self):
+        super().__init__(title='CyberDeck Appearance')
+        self.set_default_size(860, 640)
+        self.set_icon_name('preferences-desktop-wallpaper')
+        self.cfg = cs.load()
+        self.walls = cs.wallpapers()
+
+        stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
+        side = Gtk.StackSidebar(stack=stack)
+        side.set_size_request(180, -1)
+        box = Gtk.Box()
+        box.pack_start(side, False, False, 0)
+        box.pack_start(stack, True, True, 0)
+        self.add(box)
+
+        stack.add_titled(self.page_wallpaper(), 'wallpaper', 'Wallpaper')
+        stack.add_titled(self.page_live(), 'live', 'Live wallpaper')
+        stack.add_titled(self.page_glass(), 'glass', 'Glass effects')
+        stack.add_titled(self.page_layout(), 'layout', 'Layout')
+        stack.add_titled(self.page_more(), 'more', 'Theme')
+
+    # ---------- helpers
+    @staticmethod
+    def page(title, text):
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin=24)
+        h = Gtk.Label(xalign=0)
+        h.set_markup(f'<span size="x-large" weight="bold">{title}</span>')
+        v.pack_start(h, False, False, 0)
+        if text:
+            lab = Gtk.Label(label=text, xalign=0, wrap=True)
+            lab.get_style_context().add_class('dim-label')
+            v.pack_start(lab, False, False, 0)
+        return v
+
+    @staticmethod
+    def grid():
+        fb = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.SINGLE, max_children_per_line=6,
+                         column_spacing=12, row_spacing=12, homogeneous=True)
+        sw = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        sw.add(fb)
+        return fb, sw
+
+    @staticmethod
+    def tile(image, title):
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        v.pack_start(image, False, False, 0)
+        v.pack_start(Gtk.Label(label=title), False, False, 0)
+        return v
+
+    # ---------- pages
+    def page_wallpaper(self):
+        v = self.page('Wallpaper', 'Pick a CyberDeck wallpaper. Your own pictures work too: '
+                      'right-click a picture in the file manager and choose "Set as wallpaper".')
+        fb, sw = self.grid()
+        for w in self.walls:
+            child = self.tile(thumb(w['still']), w['title'])
+            child.wall = w
+            fb.add(child)
+        fb.connect('child-activated', lambda _fb, ch: self.pick_still(ch.get_child().wall))
+        v.pack_start(sw, True, True, 0)
+        return v
+
+    def pick_still(self, w):
+        set_wallpaper(w['still'])
+        if self.cfg.get('live'):
+            self.set_live(None)
+            self.live_off.set_active(True)
+
+    def page_live(self):
+        v = self.page('Live wallpaper',
+                      'Animated wallpapers. They pause while a maximized or full-screen window '
+                      'covers the desktop. Desktop icons are hidden while one plays. '
+                      'Leave this off on older or battery-powered machines.')
+        self.live_off = Gtk.RadioButton.new_with_label(None, 'Off (still wallpaper)')
+        self.live_off.set_active(not self.cfg.get('live'))
+        self.live_off.connect('toggled', lambda b: b.get_active() and self.set_live(None))
+        v.pack_start(self.live_off, False, False, 0)
+        fb, sw = self.grid()
+        fb.set_selection_mode(Gtk.SelectionMode.NONE)
+        for w in self.walls:
+            if not w.get('live'):
+                continue
+            rb = Gtk.RadioButton.new_with_label_from_widget(self.live_off, w['title'])
+            rb.set_active(self.cfg.get('live') == w['id'])
+            rb.connect('toggled', lambda b, wid=w['id']: b.get_active() and self.set_live(wid))
+            tile = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            tile.pack_start(thumb(w['still']), False, False, 0)
+            tile.pack_start(rb, False, False, 0)
+            fb.add(tile)
+        v.pack_start(sw, True, True, 0)
+        return v
+
+    def set_live(self, wid):
+        self.cfg['live'] = wid
+        cs.save(self.cfg)
+        if wid:
+            w = next(x for x in self.walls if x['id'] == wid)
+            set_wallpaper(w['still'])   # same picture underneath, so nothing jumps
+            subprocess.Popen(['cyberdeck-livewall', '--restart'])
+        else:
+            subprocess.Popen(['cyberdeck-livewall', '--stop'])
+
+    def page_glass(self):
+        v = self.page('Glass effects', 'Frosted, see-through surfaces with soft shadows and '
+                      'rounded corners.')
+        first = None
+        for level, label, about in (
+                ('off', 'Off', 'Solid surfaces. The lightest setting for older machines.'),
+                ('glass', 'Clear glass', 'Frosted see-through panel, menus and terminal.'),
+                ('liquid', 'Liquid glass', 'Glass on everything, app windows included. '
+                 'Text in windows becomes slightly see-through too; full-screen apps, '
+                 'games and video stay solid.')):
+            rb = Gtk.RadioButton.new_with_label_from_widget(first, label)
+            first = first or rb
+            rb.set_active(self.cfg.get('glass') == level)
+            rb.connect('toggled', lambda b, lv=level: b.get_active() and self.set_glass(lv))
+            v.pack_start(rb, False, False, 0)
+            lab = Gtk.Label(label=about, xalign=0, wrap=True, margin_start=26)
+            lab.get_style_context().add_class('dim-label')
+            v.pack_start(lab, False, False, 0)
+        row2 = Gtk.Box(spacing=12)
+        row2.pack_start(Gtk.Label(label='Clarity', xalign=0), False, False, 0)
+        adj = Gtk.Adjustment(value=self.cfg.get('transparency', 0.8), lower=0.4, upper=1.0,
+                             step_increment=0.05)
+        scale = Gtk.Scale(orientation=Gtk.Orientation.HORIZONTAL, adjustment=adj, digits=2,
+                          draw_value=False)
+        scale.add_mark(0.4, Gtk.PositionType.BOTTOM, 'Clear')
+        scale.add_mark(1.0, Gtk.PositionType.BOTTOM, 'Solid')
+        scale.connect('button-release-event', lambda *a: self.set_alpha(adj.get_value()))
+        scale.connect('key-release-event', lambda *a: self.set_alpha(adj.get_value()))
+        row2.pack_start(scale, True, True, 0)
+        v.pack_start(row2, False, False, 0)
+        return v
+
+    def set_glass(self, level):
+        self.cfg['glass'] = level
+        cs.save(self.cfg)
+        subprocess.Popen(['cyberdeck-glass', level])
+
+    def set_alpha(self, a):
+        self.cfg['transparency'] = round(a, 2)
+        cs.save(self.cfg)
+        if self.cfg.get('glass') != 'off':
+            subprocess.Popen(['cyberdeck-glass'])
+        return False
+
+    def page_layout(self):
+        v = self.page('Layout', 'How the panels, menu and window buttons are arranged. '
+                      'Your panel items are replaced by the layout you pick.')
+        first = None
+        for lid, lay in cl.LAYOUTS.items():
+            rb = Gtk.RadioButton.new_with_label_from_widget(first, lay['title'])
+            first = first or rb
+            rb.set_active(self.cfg.get('layout') == lid)
+            rb.lid = lid
+            v.pack_start(rb, False, False, 0)
+            lab = Gtk.Label(label=lay['about'], xalign=0, wrap=True, margin_start=26)
+            lab.get_style_context().add_class('dim-label')
+            v.pack_start(lab, False, False, 0)
+        self.layout_group = first.get_group()
+        row = Gtk.Box(spacing=12, margin_top=12)
+        row.pack_start(Gtk.Label(label='Panel and icon size', xalign=0), False, False, 0)
+        self.scale_adj = Gtk.Adjustment(value=self.cfg.get('icon_scale', 1.0), lower=0.75,
+                                        upper=1.5, step_increment=0.05)
+        sc = Gtk.Scale(orientation=Gtk.Orientation.HORIZONTAL, adjustment=self.scale_adj,
+                       digits=2, draw_value=False)
+        sc.add_mark(0.75, Gtk.PositionType.BOTTOM, 'Compact')
+        sc.add_mark(1.0, Gtk.PositionType.BOTTOM, 'Default')
+        sc.add_mark(1.5, Gtk.PositionType.BOTTOM, 'Large')
+        row.pack_start(sc, True, True, 0)
+        v.pack_start(row, False, False, 0)
+        btn = Gtk.Button(label='Apply layout', halign=Gtk.Align.START)
+        btn.get_style_context().add_class('suggested-action')
+        btn.connect('clicked', self.on_apply_layout)
+        v.pack_start(btn, False, False, 0)
+        return v
+
+    def on_apply_layout(self, _b):
+        lid = next(rb.lid for rb in self.layout_group if rb.get_active())
+        self.cfg['layout'] = lid
+        self.cfg['icon_scale'] = round(self.scale_adj.get_value(), 2)
+        cs.save(self.cfg)
+        cl.apply(lid, self.cfg['icon_scale'])
+
+    def page_more(self):
+        v = self.page('Theme', 'Dark or light, and the detailed XFCE settings.')
+        row = Gtk.Box(spacing=12)
+        row.pack_start(Gtk.Label(label='Style', xalign=0), False, False, 0)
+        combo = Gtk.ComboBoxText()
+        combo.append('dark', 'Dark')
+        combo.append('light', 'Light')
+        combo.set_active_id(self.cfg.get('theme', 'dark'))
+        combo.connect('changed', self.on_theme)
+        row.pack_start(combo, False, False, 0)
+        v.pack_start(row, False, False, 0)
+        for label, cmd in (('Colors, icons and fonts', ['xfce4-appearance-settings']),
+                           ('Window borders', ['xfwm4-settings']),
+                           ('Panel layouts (save and switch)', ['xfce4-panel-profiles']),
+                           ('Panel items', ['xfce4-panel', '--preferences']),
+                           ('Desktop icons', ['xfdesktop-settings'])):
+            b = Gtk.Button(label=label, xalign=0)
+            b.connect('clicked', lambda _b, c=cmd: subprocess.Popen(c))
+            v.pack_start(b, False, False, 0)
+        return v
+
+    def on_theme(self, combo):
+        self.cfg['theme'] = combo.get_active_id()
+        cs.save(self.cfg)
+        cl.apply_theme(self.cfg['theme'])
+
+
+def main():
+    win = Appearance()
+    win.connect('destroy', Gtk.main_quit)
+    win.show_all()
+    Gtk.main()
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,14 @@
+#!/bin/sh
+# "Visual Studio Code" menu entry. VS Code's license doesn't allow shipping it inside a shared
+# OS image, so it is installed on first use from Microsoft's signed apt repo, then opened.
+if command -v code >/dev/null 2>&1; then
+    exec code "$@"
+fi
+zenity --question --title="Install Visual Studio Code" --width=420 \
+    --text="VS Code isn't installed yet.\n\nInstall it now from Microsoft's official apt repo? It's covered by Microsoft's license: https://code.visualstudio.com/license\n\nYou'll be asked for your password." \
+    || exit 0
+if pkexec /usr/libexec/cyberdeck/install-vscode; then
+    exec code "$@"
+else
+    zenity --error --width=360 --text="VS Code could not be installed. Check your internet connection and try again."
+fi

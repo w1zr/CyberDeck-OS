@@ -37,6 +37,8 @@ log "Rendering artwork"
 rsvg-convert -w 256 -h 256 "$REPO/branding/logo.svg" -o "$ASSETS/logo.png"
 rsvg-convert -w 2560 -h 1440 "$REPO/branding/wallpaper.svg" -o "$ASSETS/wallpaper.png"
 rsvg-convert -w 800 -h 450 "$REPO/branding/wallpaper.svg" -o "$ASSETS/welcome.png"
+log "Rendering wallpapers and live wallpaper loops"
+python3 "$REPO/branding/wallpapers/render.py" "$ASSETS/wallpapers" --live
 
 # --- base system ---
 log "debootstrap $RELEASE"
@@ -108,7 +110,10 @@ EOF
 # --- hybrid BIOS + UEFI ISO ---
 log "Building ISO"
 TMPISO="$WORK/$ISO_NAME"
-grub-mkrescue -o "$TMPISO" "$ISODIR" -- -volid "$ISO_VOLID"
+# -iso-level 3: filesystem.squashfs can be larger than 4 GiB with the full app and tool set.
+grub-mkrescue -o "$TMPISO" "$ISODIR" -- -volid "$ISO_VOLID" -iso-level 3
 ( cd "$WORK" && sha256sum "$ISO_NAME" > "$ISO_NAME.sha256" )
 cp "$TMPISO" "$WORK/$ISO_NAME.sha256" "$OUT/"
+# What to share: the ISO, its checksum and the install guide.
+cp "$REPO/docs/INSTALL.md" "$OUT/INSTALL.md"
 log "Done: $OUT/$ISO_NAME ($(du -h "$TMPISO" | cut -f1))"

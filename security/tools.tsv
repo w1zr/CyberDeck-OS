@@ -1,0 +1,28 @@
+# CyberDeck Security menu launchers. Columns (tab-separated):
+# id	Name	Command	Icon	Terminal(true/false)	Comment
+# Terminal tools open in a terminal showing their help, then stay open for you to use.
+wireshark	Wireshark	wireshark	org.wireshark.Wireshark	false	Capture and inspect network traffic
+nmap	Nmap	nmap	nmap	true	Port and service scanner
+metasploit	Metasploit	msfconsole	metasploit	true	Exploitation framework
+ettercap	Ettercap	ettercap -G	ettercap	false	Man-in-the-middle suite
+bettercap	Bettercap	bettercap	network-wired	true	Network attacks and monitoring
+aircrack	Aircrack-ng	aircrack-ng	network-wireless	true	Wi-Fi auditing suite
+wifite	Wifite	wifite	network-wireless	true	Automated Wi-Fi auditing
+kismet	Kismet	kismet	kismet	true	Wireless sniffer and IDS (web UI on port 2501)
+hashcat	Hashcat	hashcat	dialog-password	true	GPU password cracking
+john	John the Ripper	john	dialog-password	true	Password cracking
+hydra	Hydra (GUI)	xhydra	dialog-password	false	Online login brute force
+ophcrack	Ophcrack	ophcrack	ophcrack	false	Windows hash cracking
+sqlmap	sqlmap	sqlmap	applications-internet	true	SQL injection testing
+nikto	Nikto	nikto	applications-internet	true	Web server scanner
+gobuster	Gobuster	gobuster	applications-internet	true	Directory and DNS brute force
+ffuf	ffuf	ffuf	applications-internet	true	Web fuzzer
+mitmproxy	mitmproxy	mitmproxy	applications-internet	true	Intercepting HTTP proxy
+radare2	radare2	r2	utilities-terminal	true	Reverse engineering
+edb	EDB Debugger	edb	edb	false	Graphical debugger
+ghex	Hex editor	ghex	org.gnome.GHex	false	Edit binary files
+autopsy	Autopsy	autopsy	autopsy	true	Disk forensics (opens a browser UI)
+guymager	Guymager	pkexec guymager	guymager	false	Forensic disk imaging
+binwalk	Binwalk	binwalk	utilities-terminal	true	Firmware analysis
+gqrx	Gqrx SDR	gqrx	gqrx	false	Software-defined radio receiver
+lynis	Lynis	sudo lynis audit system	security-high	true	Audit this system's hardening

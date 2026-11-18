@@ -1,0 +1,39 @@
+#!/bin/sh
+# Root helper for cyberdeck-vscode: add Microsoft's VS Code apt repo (key fingerprint checked)
+# and install the "code" package. Only "code" may come from that repo.
+set -eu
+FPR=BC528686B50D79E339D3721CEB3E94ADBE1229CF
+KEY=/etc/apt/keyrings/microsoft.asc
+install -d -m 0755 /etc/apt/keyrings
+wget -q https://packages.microsoft.com/keys/microsoft.asc -O "$KEY.new"
+G=$(mktemp -d)
+got=$(GNUPGHOME="$G" gpg -n -q --import --import-options import-show "$KEY.new" 2>/dev/null \
+      | awk '/^pub/{getline; gsub(/[[:space:]]/,""); print; exit}' || true)
+rm -rf "$G"
+if [ "$got" != "$FPR" ]; then
+    rm -f "$KEY.new"
+    echo "Microsoft key fingerprint mismatch: got '$got'" >&2
+    exit 1
+fi
+mv "$KEY.new" "$KEY"
+cat > /etc/apt/sources.list.d/vscode.sources <<EOF
+Types: deb
+URIs: https://packages.microsoft.com/repos/code
+Suites: stable
+Components: main
+Architectures: amd64
+Signed-By: $KEY
+EOF
+cat > /etc/apt/preferences.d/50-vscode.pref <<EOF
+Package: *
+Pin: origin packages.microsoft.com
+Pin-Priority: 1
+
+Package: code
+Pin: origin packages.microsoft.com
+Pin-Priority: 1000
+EOF
+apt-get update
+DEBIAN_FRONTEND=noninteractive apt-get install -y code
+# VS Code's own menu entry replaces the "install on first use" one.
+rm -f /usr/share/applications/cyberdeck-vscode.desktop
