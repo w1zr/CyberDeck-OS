@@ -1,0 +1,29 @@
+#!/bin/sh
+# CyberDeck OS post-install step. Calamares runs this inside the installed system
+# (shellprocess@postinstall), before it installs the bootloader.
+set -e
+
+GRUBDEBS=/var/cache/cyberdeck/grub
+
+# Install the grub package that matches how this machine booted. The live image
+# carries both as .deb files because grub-pc and grub-efi-amd64 conflict.
+if [ -d /sys/firmware/efi ]; then
+    pkg=grub-efi-amd64
+else
+    pkg=grub-pc
+fi
+deb=$(ls "$GRUBDEBS"/${pkg}_*.deb 2>/dev/null | head -n1 || true)
+if [ -n "$deb" ]; then
+    DEBIAN_FRONTEND=noninteractive dpkg -i "$deb"
+else
+    echo "cyberdeck-postinstall: no $pkg .deb found in $GRUBDEBS" >&2
+    exit 1
+fi
+rm -rf /var/cache/cyberdeck
+
+# Remove live-session-only launchers.
+rm -f /usr/share/applications/cyberdeck-install.desktop \
+      /etc/xdg/autostart/cyberdeck-live-installer-icon.desktop \
+      /usr/libexec/cyberdeck/live-installer-icon \
+      /usr/libexec/cyberdeck/postinstall
+exit 0

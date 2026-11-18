@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install CyberDeck OS
+Comment=Install CyberDeck OS to this computer
+Exec=sh -c "sudo -E calamares"
+Icon=cyberdeck-logo
+Terminal=false
+Categories=System;

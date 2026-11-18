@@ -1,0 +1,10 @@
+#!/bin/sh
+# Live session only: put a trusted "Install CyberDeck OS" icon on the desktop.
+[ -d /cdrom/casper ] || exit 0
+desk=$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")
+mkdir -p "$desk"
+f="$desk/cyberdeck-install.desktop"
+cp /usr/share/applications/cyberdeck-install.desktop "$f"
+chmod +x "$f"
+# XFCE only launches desktop files whose checksum is marked trusted.
+gio set "$f" metadata::xfce-exe-checksum "$(sha256sum "$f" | cut -d' ' -f1)" 2>/dev/null || true

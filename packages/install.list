@@ -1,0 +1,94 @@
+# Packages installed into the CyberDeck OS image (apt --no-install-recommends).
+# One app per job. Every line needs a reason; comments say why.
+
+# --- Kernel, firmware, boot ---
+linux-generic-hwe-24.04        # newer kernel for newer hardware
+linux-firmware                 # wifi/gpu firmware on real machines
+intel-microcode
+amd64-microcode
+initramfs-tools
+casper                         # live session boot (removed by the installer)
+grub-common
+grub2-common
+grub-pc-bin                    # BIOS boot support for the installer
+grub-efi-amd64-bin             # UEFI boot support for the installer
+grub-efi-amd64-signed          # Secure Boot capable grub
+shim-signed
+efibootmgr
+os-prober                      # detect other OSes for dual boot
+laptop-detect
+plymouth
+plymouth-theme-spinner         # boot splash
+
+# --- Base system ---
+sudo
+locales
+tzdata
+keyboard-configuration
+console-setup
+systemd-resolved
+systemd-zram-generator         # compressed RAM swap instead of a swap file
+dbus-user-session
+bash-completion
+nano
+less
+ca-certificates
+xdg-user-dirs
+xdg-utils
+policykit-1-gnome              # password prompts for admin actions in the desktop
+
+# --- Network ---
+network-manager
+network-manager-gnome          # tray applet
+wpasupplicant
+
+# --- Display and desktop (XFCE) ---
+xserver-xorg
+x11-xserver-utils
+lightdm
+lightdm-gtk-greeter
+xfce4-session
+xfwm4
+xfdesktop4
+xfce4-panel
+xfce4-settings
+xfconf
+xfce4-terminal                 # terminal
+thunar                         # file manager
+thunar-volman
+thunar-archive-plugin
+tumbler                        # thumbnails
+gvfs
+gvfs-backends
+udisks2
+xfce4-notifyd
+xfce4-whiskermenu-plugin       # app launcher
+xfce4-pulseaudio-plugin
+xfce4-power-manager
+xfce4-power-manager-plugins
+xfce4-screenshooter            # screenshots
+xfce4-taskmanager              # task manager
+mousepad                       # text editor
+ristretto                      # image viewer
+xarchiver                      # archives
+
+# --- Sound ---
+pipewire
+pipewire-pulse
+wireplumber
+pavucontrol
+
+# --- Look ---
+arc-theme                      # Arc-Dark GTK/xfwm theme
+papirus-icon-theme             # large, recognizable app icons
+adwaita-icon-theme             # cursor + fallback icons
+librsvg2-common                # SVG icon rendering
+fonts-dejavu-core
+fonts-noto-core
+fonts-noto-color-emoji
+
+# --- Apps ---
+firefox                        # from Mozilla's signed apt repo (not the snap)
+
+# --- Installer ---
+calamares

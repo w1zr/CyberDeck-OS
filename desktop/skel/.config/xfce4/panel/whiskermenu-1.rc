@@ -1,0 +1,9 @@
+button-icon=cyberdeck-logo
+show-button-title=false
+show-button-icon=true
+# 4 = 48 px app icons (owner spec 48-64 px), 2 = 32 px category icons
+item-icon-size=4
+category-icon-size=2
+launcher-show-name=true
+launcher-show-description=true
+favorites=firefox.desktop,thunar.desktop,xfce4-terminal.desktop,mousepad.desktop,xfce4-settings-manager.desktop

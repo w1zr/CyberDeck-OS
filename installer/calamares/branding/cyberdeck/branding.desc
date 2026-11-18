@@ -1,0 +1,36 @@
+---
+componentName:  cyberdeck
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 900px,620px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+
+strings:
+    productName:         CyberDeck OS
+    shortProductName:    CyberDeck
+    version:             0.1
+    shortVersion:        0.1
+    versionedName:       CyberDeck OS 0.1
+    shortVersionedName:  CyberDeck 0.1
+    bootloaderEntryName: CyberDeck
+    productUrl:          ""
+    supportUrl:          ""
+    knownIssuesUrl:      ""
+    releaseNotesUrl:     ""
+
+images:
+    productLogo:    "logo.png"
+    productIcon:    "logo.png"
+    productWelcome: "welcome.png"
+
+slideshow:
+    - "welcome.png"
+
+style:
+    sidebarBackground:    "#0d1117"
+    sidebarText:          "#e6edf3"
+    sidebarTextCurrent:   "#0d1117"
+    sidebarBackgroundCurrent: "#22d3ee"

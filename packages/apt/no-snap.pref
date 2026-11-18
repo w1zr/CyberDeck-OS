@@ -1,0 +1,4 @@
+# CyberDeck OS ships without snapd (lightweight, one package system).
+Package: snapd
+Pin: release a=*
+Pin-Priority: -10

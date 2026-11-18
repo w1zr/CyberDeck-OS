@@ -1,0 +1,9 @@
+PRETTY_NAME="CyberDeck OS 0.1"
+NAME="CyberDeck OS"
+VERSION_ID="0.1"
+VERSION="0.1 (based on Ubuntu 24.04 LTS)"
+VERSION_CODENAME=noble
+ID=cyberdeck
+ID_LIKE="ubuntu debian"
+UBUNTU_CODENAME=noble
+LOGO=cyberdeck-logo
