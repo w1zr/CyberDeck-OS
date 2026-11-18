@@ -117,6 +117,13 @@ for pair in "10 firefox" "11 thunar" "12 xfce4-terminal"; do
     fi
 done
 
+# --- ReTweaks (PC optimizer, apps/retweaks-linux) ---
+log "Installing ReTweaks"
+mapfile -t RT_PKGS < <(sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^[[:space:]]*$/d' "$SRC/apps/retweaks-linux/packages.list")
+apt-get install -y --no-install-recommends "${RT_PKGS[@]}"
+sh "$SRC/apps/retweaks-linux/install.sh"
+gtk-update-icon-cache -f /usr/share/icons/hicolor 2>/dev/null || true
+
 # --- optimizations ---
 install -m 0644 "$SRC/optimizations/zram-generator.conf" /etc/systemd/zram-generator.conf
 install -m 0644 "$SRC/optimizations/99-cyberdeck.conf" /etc/sysctl.d/99-cyberdeck.conf
