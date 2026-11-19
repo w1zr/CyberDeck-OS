@@ -92,3 +92,9 @@ firefox                        # from Mozilla's signed apt repo (not the snap)
 
 # --- Installer ---
 calamares
+squashfs-tools                 # unsquashfs: the installer copies the system with it
+dosfstools                     # mkfs.fat for the EFI partition on UEFI machines
+btrfs-progs                    # installer offers btrfs
+xfsprogs                       # installer offers xfs
+cryptsetup                     # installer's "Encrypt system" option
+cryptsetup-initramfs           # unlock an encrypted system at boot

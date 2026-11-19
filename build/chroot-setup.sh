@@ -201,6 +201,10 @@ install -D -m 0644 "$T/appearance.json" /etc/cyberdeck/appearance.json
 install -m 0644 "$T/cyberdeck-appearance.desktop" "$T/cyberdeck-vscode.desktop" /usr/share/applications/
 install -m 0644 "$T/cyberdeck-glass-autostart.desktop" /etc/xdg/autostart/cyberdeck-glass.desktop
 install -m 0644 "$T/cyberdeck-livewall-autostart.desktop" /etc/xdg/autostart/cyberdeck-livewall.desktop
+# nm-applet registers both a legacy tray icon and a status-notifier icon, and XFCE's tray shows
+# both (two network icons). --indicator keeps only the status-notifier one.
+sed -i 's/^Exec=nm-applet$/Exec=nm-applet --indicator/' /etc/xdg/autostart/nm-applet.desktop
+grep -q -- '--indicator' /etc/xdg/autostart/nm-applet.desktop || echo "WARNING: nm-applet autostart not patched" >&2
 # picom ships its own autostart entry; CyberDeck starts it only through cyberdeck-glass.
 rm -f /etc/xdg/autostart/picom.desktop
 python3 -m py_compile /usr/lib/cyberdeck/cyberdeck_settings.py /usr/lib/cyberdeck/cyberdeck_layout.py
@@ -232,6 +236,9 @@ install -m 0644 "$SRC/optimizations/99-cyberdeck.conf" /etc/sysctl.d/99-cyberdec
 install -m 0644 "$SRC/installer/casper.conf" /etc/casper.conf
 install -d /etc/calamares
 cp -a "$SRC/installer/calamares/." /etc/calamares/
+# Installer shows the version from config/build.conf.
+sed -i -E "s/^(\s*(version|shortVersion):\s+).*/\1$VERSION/; s/^(\s*versionedName:\s+).*/\1$DISTRO_NAME $VERSION/; s/^(\s*shortVersionedName:\s+).*/\1CyberDeck $VERSION/" \
+    /etc/calamares/branding/cyberdeck/branding.desc
 install -m 0644 "$SRC/assets/logo.png" /etc/calamares/branding/cyberdeck/logo.png
 install -m 0644 "$SRC/assets/welcome.png" /etc/calamares/branding/cyberdeck/welcome.png
 install -D -m 0755 "$SRC/installer/postinstall" /usr/libexec/cyberdeck/postinstall
