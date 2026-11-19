@@ -110,8 +110,9 @@ EOF
 # --- hybrid BIOS + UEFI ISO ---
 log "Building ISO"
 TMPISO="$WORK/$ISO_NAME"
-# -iso-level 3: filesystem.squashfs can be larger than 4 GiB with the full app and tool set.
-grub-mkrescue -o "$TMPISO" "$ISODIR" -- -volid "$ISO_VOLID" -iso-level 3
+# ISO level 3: filesystem.squashfs can be larger than 4 GiB with the full app and tool set.
+# (grub-mkrescue passes these to xorriso in its native command syntax.)
+grub-mkrescue -o "$TMPISO" "$ISODIR" -- -volid "$ISO_VOLID" -compliance iso_9660_level=3
 ( cd "$WORK" && sha256sum "$ISO_NAME" > "$ISO_NAME.sha256" )
 cp "$TMPISO" "$WORK/$ISO_NAME.sha256" "$OUT/"
 # What to share: the ISO, its checksum and the install guide.
