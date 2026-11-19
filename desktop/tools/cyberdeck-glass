@@ -86,27 +86,31 @@ software_gl() {  # true when OpenGL is only a software renderer (VMs without 3D,
     return 1
 }
 
+xfwm_opacity() {  # xfwm_opacity <popup %> <inactive window %>
+    xfconf-query -c xfwm4 -p /general/popup_opacity -n -t int -s "$1"
+    xfconf-query -c xfwm4 -p /general/inactive_opacity -n -t int -s "$2"
+}
+
+start_xfwm_glass() {  # glass without blur, using XFCE's own compositor
+    pkill -x picom 2>/dev/null
+    xfconf-query -c xfwm4 -p /general/use_compositing -n -t bool -s true
+    xfconf-query -c xfwm4 -p /general/show_popup_shadow -n -t bool -s true
+    if [ "$1" = liquid ]; then
+        xfwm_opacity 92 "$(python3 -c "print(int(round(min(1.0, $2 + 0.04) * 100)))")"
+    else
+        xfwm_opacity 92 100
+    fi
+}
+
 start_picom() {
     pkill -x picom 2>/dev/null; sleep 0.3
-    : >"$LOG"
+    xfwm_opacity 100 100
     xfconf-query -c xfwm4 -p /general/use_compositing -n -t bool -s false
-    if software_gl; then
-        # picom's OpenGL mode freezes the screen on software rendering: see-through and
-        # shadows only, no blur.
-        echo "software OpenGL: xrender backend, no blur, no vsync" >>"$LOG"
-        sed -i 's/^vsync = true;/vsync = false;/' "$CONF"
-        picom --config "$CONF" --backend xrender --blur-method none >>"$LOG" 2>&1 &
-        sleep 2
-        pgrep -x picom >/dev/null
-        return
-    fi
     picom --config "$CONF" >>"$LOG" 2>&1 &
     sleep 2
     if ! pgrep -x picom >/dev/null; then
-        # No usable OpenGL (some VMs, very old GPUs): keep transparency and shadows, skip blur.
-        echo "glx backend failed; using xrender without blur" >>"$LOG"
-        picom --config "$CONF" --backend xrender --blur-method none >>"$LOG" 2>&1 &
-        sleep 2
+        echo "picom (glx) did not start" >>"$LOG"
+        return 1
     fi
     pgrep -x picom >/dev/null
 }
@@ -114,21 +118,34 @@ start_picom() {
 stop_glass() {
     pkill -x picom 2>/dev/null
     xfconf-query -c xfwm4 -p /general/use_compositing -n -t bool -s true
+    xfwm_opacity 100 100
     panel_alpha 1.0
     terminal_glass off
 }
 
 apply() {
     level=$(get glass); clarity=$(get transparency)
+    : >"$LOG"
     case "$level" in
         glass|liquid)
+            if software_gl; then
+                # Virtual or software-only graphics: picom freezes or draws a black desktop
+                # there, so use XFCE's compositor (see-through and shadows, no blur).
+                echo "software graphics: xfwm4 compositor, no blur" >>"$LOG"
+                start_xfwm_glass "$level" "$clarity"
+                panel_alpha "$clarity"
+                terminal_glass on "$clarity"
+                return
+            fi
             write_conf "$level" "$clarity"
             if start_picom; then
                 panel_alpha "$clarity"
                 terminal_glass on "$clarity"
             else
-                echo "picom could not start; back to xfwm4 compositing" >>"$LOG"
-                stop_glass
+                echo "picom could not start; using xfwm4 glass instead" >>"$LOG"
+                start_xfwm_glass "$level" "$clarity"
+                panel_alpha "$clarity"
+                terminal_glass on "$clarity"
             fi ;;
         *) stop_glass ;;
     esac

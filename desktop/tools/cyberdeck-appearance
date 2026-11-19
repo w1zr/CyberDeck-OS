@@ -151,7 +151,8 @@ class Appearance(Gtk.Window):
 
     def page_glass(self):
         v = self.page('Glass effects', 'Frosted, see-through surfaces with soft shadows and '
-                      'rounded corners.')
+                      'rounded corners. In virtual machines and on computers without a '
+                      'graphics driver, glass is see-through without the blur.')
         first = None
         for level, label, about in (
                 ('off', 'Off', 'Solid surfaces. The lightest setting for older machines.'),
