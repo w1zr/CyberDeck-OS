@@ -11,6 +11,7 @@ casper                         # live session boot (removed by the installer)
 grub-common
 grub2-common
 grub-pc-bin                    # BIOS boot support for the installer
+grub-gfxpayload-lists          # needed by grub-pc, which the installer adds on BIOS machines
 grub-efi-amd64-bin             # UEFI boot support for the installer
 grub-efi-amd64-signed          # Secure Boot capable grub
 shim-signed

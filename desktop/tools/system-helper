@@ -1,0 +1,34 @@
+#!/bin/sh
+# Root helper for CyberDeck Appearance → System (run through pkexec; asks for your password).
+#   system-helper hostname <name>        rename this computer
+#   system-helper autologin off|<user>   ask for the password at login, or log <user> in automatically
+set -eu
+case "${1:-}" in
+    hostname)
+        name="${2:-}"
+        echo "$name" | grep -Eq '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$' || { echo "bad name" >&2; exit 2; }
+        old=$(hostname)
+        hostnamectl set-hostname "$name"
+        if grep -q '^127\.0\.1\.1' /etc/hosts; then
+            sed -i "s/^127\.0\.1\.1.*/127.0.1.1 $name/" /etc/hosts
+        else
+            echo "127.0.1.1 $name" >> /etc/hosts
+        fi
+        echo "renamed $old -> $name"
+        ;;
+    autologin)
+        conf=/etc/lightdm/lightdm.conf.d/60-cyberdeck-autologin.conf
+        who="${2:-}"
+        if [ "$who" = off ]; then
+            rm -f "$conf"
+        else
+            uid=$(id -u "$who" 2>/dev/null) || { echo "no such user" >&2; exit 2; }
+            [ "$uid" -ge 1000 ] || { echo "not a regular user" >&2; exit 2; }
+            printf '[Seat:*]\nautologin-user=%s\nautologin-user-timeout=0\n' "$who" > "$conf"
+        fi
+        ;;
+    *)
+        echo "usage: system-helper hostname <name> | autologin off|<user>" >&2
+        exit 2
+        ;;
+esac

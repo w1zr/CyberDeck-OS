@@ -131,6 +131,58 @@ guymager             # forensic imaging GUI
 yara                 # malware pattern matching
 sqlitebrowser        # inspect SQLite databases
 
+# --- More recon and network (added 2026-11-18) ---
+arp-scan             # LAN host discovery
+fping                # ping many hosts
+zmap                 # internet-scale single-port scanner
+whois                # domain ownership lookup
+traceroute           # route tracing
+dnsutils             # dig, nslookup
+dnstwist             # look-alike domain finder
+dnswalk              # DNS zone checker
+dnsmap               # subdomain brute force
+polenum              # Windows password policy enumeration
+netsniff-ng          # fast packet toolkit
+tcpick               # TCP stream sniffer
+ssldump              # TLS traffic analyzer
+sslsniff             # TLS man-in-the-middle
+cutycapt             # web page screenshots for recon reports
+siege                # HTTP load testing of your own servers
+weevely              # web shell for authorized tests
+python3-scapy        # packet crafting in Python
+python3-pwntools     # exploit development library
+jq                   # JSON processing for tool output
+
+# --- Tunneling and VPN ---
+proxychains          # older proxychains (some scripts expect it)
+iodine               # IP over DNS (iodined service disabled)
+ptunnel              # TCP over ICMP
+dns2tcp              # TCP over DNS
+udptunnel            # UDP over TCP
+stunnel4             # TLS wrapper (service off by default)
+openvpn              # VPN client
+wireguard-tools      # WireGuard VPN
+
+# --- VoIP, Bluetooth, radio ---
+sipcrack             # SIP login cracking
+sipsak               # SIP testing
+bluez                # Bluetooth stack (also needed for Bluetooth mice and headsets)
+bluez-hcidump        # Bluetooth packet dump
+btscanner            # Bluetooth device scanner
+gr-osmosdr           # SDR hardware support for GNU Radio
+inspectrum           # radio signal analysis
+multimon-ng          # digital radio decoder
+rtl-433              # 433 MHz device decoder
+
+# --- Binary and malware analysis ---
+binutils             # objdump, readelf, strings
+xxd                  # hex dump
+upx-ucl              # packer/unpacker
+pev                  # Windows PE file analysis
+hashrat              # file hashing
+androguard           # Android app analysis
+unhide               # find hidden processes and ports
+
 # --- Defensive checks (run on demand, no daemons) ---
 lynis                # system hardening audit
 chkrootkit           # rootkit check

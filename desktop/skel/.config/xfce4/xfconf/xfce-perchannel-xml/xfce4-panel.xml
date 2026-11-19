@@ -61,7 +61,7 @@
     </property>
     <property name="plugin-8" type="string" value="clock">
       <property name="digital-layout" type="uint" value="3"/>
-      <property name="digital-time-format" type="string" value="%H:%M"/>
+      <property name="digital-time-format" type="string" value="%-I:%M %p"/>
     </property>
     <property name="plugin-9" type="string" value="actions"/>
   </property>

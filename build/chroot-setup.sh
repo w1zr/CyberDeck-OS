@@ -106,7 +106,8 @@ mapfile -t SEC < <(readlist "$SRC/packages/security.list" "$SRC/packages/securit
 apt-get install -y --no-install-recommends "${SEC[@]}"
 
 # No background security services (CLAUDE.md): these ship enabled, turn them off.
-for svc in tor.service clamav-freshclam.service arpwatch.service rkhunter.timer; do
+for svc in tor.service clamav-freshclam.service arpwatch.service rkhunter.timer \
+           iodined.service stunnel4.service openvpn.service; do
     systemctl disable "$svc" 2>/dev/null || true
 done
 # rkhunter and chkrootkit also install daily cron jobs; keep them on-demand only.
@@ -115,15 +116,23 @@ rm -f /etc/cron.daily/rkhunter /etc/cron.weekly/rkhunter /etc/cron.daily/chkroot
 # CyberDeck Security menu folder (security/tools.tsv) with one launcher per tool that exists.
 install -D -m 0644 "$SRC/security/cyberdeck-security.menu" /etc/xdg/menus/applications-merged/cyberdeck-security.menu
 install -D -m 0644 "$SRC/security/cyberdeck-security.directory" /usr/share/desktop-directories/cyberdeck-security.directory
-install -m 0755 "$SRC/security/cyberdeck-tool" /usr/bin/cyberdeck-tool
+install -m 0755 "$SRC/security/cyberdeck-tool" "$SRC/security/cyberdeck-flatpak-tool" /usr/bin/
 while IFS=$'\t' read -r id name cmd icon term comment; do
     [[ -z "$id" || "$id" == \#* ]] && continue
+    if [[ "$cmd" == flatpak:* ]]; then
+        # Flathub tool, installed on first click
+        exec_line="cyberdeck-flatpak-tool ${cmd#flatpak:} \"$name\""
+        icon=security-high
+    else
     bin=${cmd%% *}; [[ "$bin" == sudo || "$bin" == pkexec ]] && bin=$(echo "$cmd" | awk '{print $2}')
     if ! command -v "$bin" >/dev/null 2>&1; then
         echo "WARNING: security tool '$bin' not installed; no menu entry" >&2
         continue
     fi
-    if [[ "$term" == true ]]; then
+    fi
+    if [[ "$cmd" == flatpak:* ]]; then
+        :
+    elif [[ "$term" == true ]]; then
         exec_line="xfce4-terminal --title=\"$name\" -x cyberdeck-tool $cmd"
     else
         exec_line="$cmd"
@@ -195,6 +204,9 @@ install -D -m 0644 "$T/cyberdeck_settings.py" /usr/lib/cyberdeck/cyberdeck_setti
 install -D -m 0644 "$T/cyberdeck_layout.py" /usr/lib/cyberdeck/cyberdeck_layout.py
 install -m 0755 "$T/cyberdeck-appearance" "$T/cyberdeck-livewall" "$T/cyberdeck-glass" "$T/cyberdeck-vscode" /usr/bin/
 install -D -m 0755 "$T/install-vscode" /usr/libexec/cyberdeck/install-vscode
+install -D -m 0755 "$T/system-helper" /usr/libexec/cyberdeck/system-helper
+install -D -m 0644 "$T/org.cyberdeck.system-helper.policy" /usr/share/polkit-1/actions/org.cyberdeck.system-helper.policy
+install -D -m 0644 "$SRC/branding/neofetch-logo.txt" /usr/share/cyberdeck/neofetch-logo.txt
 install -D -m 0644 "$T/org.cyberdeck.install-vscode.policy" /usr/share/polkit-1/actions/org.cyberdeck.install-vscode.policy
 install -D -m 0644 "$T/picom.conf" /usr/share/cyberdeck/picom.conf
 install -D -m 0644 "$T/appearance.json" /etc/cyberdeck/appearance.json

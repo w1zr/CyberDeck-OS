@@ -68,11 +68,25 @@ LAYOUTS = {
     },
 }
 
-CLOCKS = {  # layout 1 = time over date, 3 = time only
-    'time': {'digital-layout': 3, 'digital-time-format': '%H:%M'},
-    'mac': {'digital-layout': 3, 'digital-time-format': '%a %b %-d  %H:%M'},
-    'win': {'digital-layout': 1, 'digital-time-format': '%H:%M', 'digital-date-format': '%-m/%-d/%Y'},
+CLOCKS = {  # layout 1 = time over date, 3 = time only; {T} = the user's time format
+    'time': {'digital-layout': 3, 'digital-time-format': '{T}'},
+    'mac': {'digital-layout': 3, 'digital-time-format': '%a %b %-d  {T}'},
+    'win': {'digital-layout': 1, 'digital-time-format': '{T}', 'digital-date-format': '%-m/%-d/%Y'},
 }
+TIME_FORMATS = {'12h': '%-I:%M %p', '24h': '%H:%M'}
+
+
+def set_clock_format(fmt):
+    """Switch every panel clock between 12-hour and 24-hour time."""
+    t = TIME_FORMATS[fmt]
+    out = subprocess.run(['xfconf-query', '-c', 'xfce4-panel', '-l', '-v'],
+                         capture_output=True, text=True).stdout.splitlines()
+    for line in out:
+        parts = line.split(None, 1)
+        if len(parts) == 2 and parts[0].endswith('/digital-time-format'):
+            cur = parts[1]
+            new = cur.replace('%H:%M', t).replace('%-I:%M %p', t)
+            q('xfce4-panel', parts[0], ('string', new))
 
 
 def q(channel, prop, *typed, create=True):
@@ -102,7 +116,7 @@ def desktop_file(name):
     return None
 
 
-def apply(layout_id, icon_scale=1.0):
+def apply(layout_id, icon_scale=1.0, clock='12h'):
     lay = LAYOUTS[layout_id]
     subprocess.run(['xfce4-panel', '--quit'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(0.5)
@@ -158,6 +172,8 @@ def apply(layout_id, icon_scale=1.0):
                     q('xfce4-panel', p + '/square-icons', ('bool', True))
                 elif kind == 'clock':
                     for k, v in CLOCKS[opts].items():
+                        if isinstance(v, str):
+                            v = v.replace('{T}', TIME_FORMATS.get(clock, TIME_FORMATS['12h']))
                         q('xfce4-panel', p + '/' + k, ('uint' if isinstance(v, int) else 'string', v))
                 pid += 1
         subprocess.run(['xfconf-query', '-c', 'xfce4-panel', '-p', base + '/plugin-ids', '-n', '-a']
@@ -174,6 +190,34 @@ def apply(layout_id, icon_scale=1.0):
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(1.5)
     subprocess.Popen(['cyberdeck-glass'], start_new_session=True)   # re-apply panel glass
+
+
+def set_lock(minutes):
+    """Lock the screen (password needed) after `minutes` idle; 0 turns idle locking off.
+    Also locks before suspend. Uses xscreensaver, which XFCE's lock command (xflock4) calls."""
+    path = os.path.expanduser('~/.xscreensaver')
+    try:
+        with open(path) as fh:
+            lines = fh.read().splitlines()
+    except OSError:
+        lines = []
+    want = {'mode': 'blank', 'lock': 'True' if minutes else 'False',
+            'timeout': f'0:{max(minutes, 1):02d}:00', 'lockTimeout': '0:00:00'}
+    out, seen = [], set()
+    for ln in lines:
+        key = ln.split(':', 1)[0].strip()
+        if key in want:
+            out.append(f'{key}:\t\t{want[key]}')
+            seen.add(key)
+        else:
+            out.append(ln)
+    out += [f'{k}:\t\t{v}' for k, v in want.items() if k not in seen]
+    with open(path, 'w') as fh:
+        fh.write('\n'.join(out) + '\n')
+    subprocess.run(['xscreensaver-command', '-restart'], stdout=subprocess.DEVNULL,
+                   stderr=subprocess.DEVNULL)
+    q('xfce4-session', '/shutdown/LockScreen', ('bool', True))
+    q('xfce4-power-manager', '/xfce4-power-manager/lock-screen-suspend-hibernate', ('bool', True))
 
 
 THEMES = {  # mode -> (GTK theme, xfwm4 theme, icon theme)

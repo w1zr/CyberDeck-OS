@@ -1,0 +1,14 @@
+#!/bin/sh
+# Security menu entry for a tool that ships on Flathub instead of Ubuntu's archive.
+# Opens it if installed; otherwise offers to install it from Flathub first.
+#   cyberdeck-flatpak-tool <flatpak app id> <display name>
+id="$1"; name="$2"
+if flatpak info "$id" >/dev/null 2>&1; then
+    exec flatpak run "$id"
+fi
+zenity --question --title="Install $name" --width=420 \
+    --text="$name isn't installed yet.\n\nInstall it from Flathub now? It's a large download and needs an internet connection.\n\nOnly use security tools on systems you own or have written permission to test." \
+    || exit 0
+if xfce4-terminal --title="Installing $name" --hold -x flatpak install -y --system flathub "$id"; then
+    flatpak info "$id" >/dev/null 2>&1 && exec flatpak run "$id"
+fi

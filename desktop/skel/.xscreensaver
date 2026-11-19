@@ -1,0 +1,6 @@
+# CyberDeck default: blank the screen after 10 minutes idle and ask for the password to unlock.
+# Change it in CyberDeck Appearance → System → "Lock screen after".
+mode:		blank
+timeout:	0:10:00
+lock:		True
+lockTimeout:	0:00:00

@@ -26,3 +26,13 @@ guymager	Guymager	pkexec guymager	guymager	false	Forensic disk imaging
 binwalk	Binwalk	binwalk	utilities-terminal	true	Firmware analysis
 gqrx	Gqrx SDR	gqrx	gqrx	false	Software-defined radio receiver
 lynis	Lynis	sudo lynis audit system	security-high	true	Audit this system's hardening
+arpscan	ARP scan	sudo arp-scan --localnet	network-wired	true	Find every device on your network
+dnstwist	dnstwist	dnstwist	applications-internet	true	Find look-alike phishing domains
+netsniff	netsniff-ng	netsniff-ng	network-wired	true	Fast packet capture and replay
+weevely	Weevely	weevely	utilities-terminal	true	Web shell for authorized tests
+inspectrum	Inspectrum	inspectrum	audio-x-generic	false	Analyze captured radio signals
+rtl433	rtl_433	rtl_433	network-wireless	true	Decode 433 MHz sensors and remotes
+# Tools from Flathub (installed on first click): Command column is flatpak:<app id>
+ghidra	Ghidra	flatpak:org.ghidra_sre.Ghidra	org.ghidra_sre.Ghidra	false	Reverse engineering suite (NSA, from Flathub)
+zap	ZAP	flatpak:org.zaproxy.ZAP	org.zaproxy.ZAP	false	Web app security scanner (from Flathub)
+burp	Burp Suite Community	flatpak:net.portswigger.BurpSuite-Community	net.portswigger.BurpSuite-Community	false	Web security testing proxy (PortSwigger, from Flathub)

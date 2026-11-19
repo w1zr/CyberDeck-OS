@@ -4,5 +4,6 @@
  "live": null,
  "layout": "cyberdeck",
  "theme": "dark",
- "icon_scale": 1.0
+ "icon_scale": 1.0,
+ "clock": "12h"
 }

@@ -67,6 +67,97 @@ class Appearance(Gtk.Window):
         stack.add_titled(self.page_glass(), 'glass', 'Glass effects')
         stack.add_titled(self.page_layout(), 'layout', 'Layout')
         stack.add_titled(self.page_more(), 'more', 'Theme')
+        stack.add_titled(self.page_system(), 'system', 'System')
+
+    # ---------- System: clock, device name, passcode
+    def page_system(self):
+        v = self.page('System', 'Clock, this computer\'s name, and when to ask for your password.')
+        grid = Gtk.Grid(column_spacing=16, row_spacing=14)
+        row = 0
+
+        grid.attach(Gtk.Label(label='Clock', xalign=0), 0, row, 1, 1)
+        clock = Gtk.ComboBoxText()
+        clock.append('12h', '12-hour (3:45 PM)')
+        clock.append('24h', '24-hour (15:45)')
+        clock.set_active_id(self.cfg.get('clock', '12h'))
+        clock.connect('changed', self.on_clock)
+        grid.attach(clock, 1, row, 1, 1)
+        row += 1
+
+        grid.attach(Gtk.Label(label='Device name', xalign=0), 0, row, 1, 1)
+        self.host = Gtk.Entry(text=os.uname().nodename, width_chars=24)
+        grid.attach(self.host, 1, row, 1, 1)
+        hb = Gtk.Button(label='Rename')
+        hb.connect('clicked', self.on_rename)
+        grid.attach(hb, 2, row, 1, 1)
+        row += 1
+
+        grid.attach(Gtk.Label(label='Ask for password at login', xalign=0), 0, row, 1, 1)
+        self.autologin = Gtk.Switch(active=not self.autologin_on(), halign=Gtk.Align.START)
+        self.autologin.connect('notify::active', self.on_login_password)
+        grid.attach(self.autologin, 1, row, 1, 1)
+        row += 1
+
+        grid.attach(Gtk.Label(label='Lock screen after', xalign=0), 0, row, 1, 1)
+        lock = Gtk.ComboBoxText()
+        for mins, label in ((0, 'Never'), (5, '5 minutes'), (10, '10 minutes'),
+                            (15, '15 minutes'), (30, '30 minutes')):
+            lock.append(str(mins), label)
+        lock.set_active_id(str(self.cfg.get('lock_minutes', 10)))
+        lock.connect('changed', self.on_lock)
+        grid.attach(lock, 1, row, 1, 1)
+        row += 1
+
+        v.pack_start(grid, False, False, 0)
+        self.sys_note = Gtk.Label(xalign=0, wrap=True)
+        self.sys_note.get_style_context().add_class('dim-label')
+        v.pack_start(self.sys_note, False, False, 0)
+        return v
+
+    def on_clock(self, combo):
+        self.cfg['clock'] = combo.get_active_id()
+        cs.save(self.cfg)
+        cl.set_clock_format(self.cfg['clock'])
+
+    def on_rename(self, _b):
+        name = self.host.get_text().strip().lower()
+        if not re.fullmatch(r'[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?', name):
+            self.sys_note.set_text('Use letters, numbers and dashes only (up to 63 characters, '
+                                   'not starting or ending with a dash).')
+            return
+        r = subprocess.run(['pkexec', '/usr/libexec/cyberdeck/system-helper', 'hostname', name],
+                           capture_output=True, text=True)
+        self.sys_note.set_text(f'This computer is now called "{name}".' if r.returncode == 0
+                               else 'The name was not changed.')
+
+    @staticmethod
+    def autologin_on():
+        try:
+            with open('/etc/lightdm/lightdm.conf.d/60-cyberdeck-autologin.conf') as fh:
+                return 'autologin-user=' in fh.read()
+        except OSError:
+            return False
+
+    def on_login_password(self, sw, _p):
+        ask = sw.get_active()
+        r = subprocess.run(['pkexec', '/usr/libexec/cyberdeck/system-helper', 'autologin',
+                            'off' if ask else os.environ.get('USER', '')],
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            sw.handler_block_by_func(self.on_login_password)
+            sw.set_active(not ask)
+            sw.handler_unblock_by_func(self.on_login_password)
+            self.sys_note.set_text('The login setting was not changed.')
+        else:
+            self.sys_note.set_text('Your password will be asked for at login.' if ask else
+                                   'You will be logged in automatically. Anyone with this '
+                                   'computer can then use your account.')
+
+    def on_lock(self, combo):
+        mins = int(combo.get_active_id())
+        self.cfg['lock_minutes'] = mins
+        cs.save(self.cfg)
+        cl.set_lock(mins)
 
     # ---------- helpers
     @staticmethod
@@ -230,7 +321,7 @@ class Appearance(Gtk.Window):
         self.cfg['layout'] = lid
         self.cfg['icon_scale'] = round(self.scale_adj.get_value(), 2)
         cs.save(self.cfg)
-        cl.apply(lid, self.cfg['icon_scale'])
+        cl.apply(lid, self.cfg['icon_scale'], self.cfg.get('clock', '12h'))
 
     def page_more(self):
         v = self.page('Theme', 'Dark or light, and the detailed XFCE settings.')
