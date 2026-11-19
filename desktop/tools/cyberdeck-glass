@@ -70,10 +70,28 @@ EOF
     fi
 }
 
+software_gl() {  # true when OpenGL is only a software renderer (VMs without 3D, missing GPU driver)
+    r=$(glxinfo -B 2>/dev/null | sed -n 's/.*OpenGL renderer string: //p')
+    echo "OpenGL renderer: ${r:-none}" >>"$LOG"
+    case "$r" in ""|*llvmpipe*|*softpipe*|*Software*|*swrast*) return 0 ;; esac
+    return 1
+}
+
 start_picom() {
     pkill -x picom 2>/dev/null; sleep 0.3
+    : >"$LOG"
     xfconf-query -c xfwm4 -p /general/use_compositing -n -t bool -s false
-    picom --config "$CONF" >"$LOG" 2>&1 &
+    if software_gl; then
+        # picom's OpenGL mode freezes the screen on software rendering: see-through and
+        # shadows only, no blur.
+        echo "software OpenGL: xrender backend, no blur, no vsync" >>"$LOG"
+        sed -i 's/^vsync = true;/vsync = false;/' "$CONF"
+        picom --config "$CONF" --backend xrender --blur-method none >>"$LOG" 2>&1 &
+        sleep 2
+        pgrep -x picom >/dev/null
+        return
+    fi
+    picom --config "$CONF" >>"$LOG" 2>&1 &
     sleep 2
     if ! pgrep -x picom >/dev/null; then
         # No usable OpenGL (some VMs, very old GPUs): keep transparency and shadows, skip blur.

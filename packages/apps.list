@@ -45,6 +45,7 @@ podman                   # container engine for distrobox
 
 # --- Customization ---
 picom                    # compositor with blur: CyberDeck glass effects
+mesa-utils               # glxinfo: glass picks a safe mode on software-only graphics
 mpv                      # plays live wallpapers (hardware-decoded)
 gir1.2-wnck-3.0          # live wallpaper pauses when a window covers the desktop
 python3-gi               # CyberDeck Appearance app
