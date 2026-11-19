@@ -5,5 +5,7 @@
  "layout": "cyberdeck",
  "theme": "dark",
  "icon_scale": 1.0,
- "clock": "12h"
+ "clock": "12h",
+ "panel_style": "graphite",
+ "lock_minutes": 10
 }

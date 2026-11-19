@@ -1,0 +1,49 @@
+/* CyberDeck glass: see-through tints for the surfaces GTK3 on X11 can make translucent
+   (panel, start menu, menus, popovers, notifications, client-side-decorated dialogs).
+   cyberdeck-glass copies this into ~/.config/gtk-3.0/gtk.css between CyberDeck markers and
+   replaces @ALPHA@ with the user's "Clarity" setting. With blur (picom on a real GPU) these
+   look frosted; in VMs they look like smoked glass. Alpha never goes below 0.75 so text stays
+   readable over busy wallpapers. */
+
+#whiskermenu-window {
+    background-color: rgba(16, 18, 24, @ALPHA@);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+}
+#whiskermenu-window button,
+#whiskermenu-window treeview,
+#whiskermenu-window iconview,
+#whiskermenu-window scrolledwindow,
+#whiskermenu-window viewport,
+#whiskermenu-window frame,
+#whiskermenu-window box {
+    background: transparent;
+}
+#whiskermenu-window treeview:selected,
+#whiskermenu-window button:hover {
+    background-color: rgba(255, 255, 255, 0.10);
+}
+
+menu, .menu, .context-menu {
+    background-color: rgba(18, 20, 28, @ALPHA@);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+popover, popover.background {
+    background-color: rgba(18, 20, 28, @ALPHA@);
+}
+tooltip, tooltip.background {
+    background-color: rgba(10, 12, 16, 0.88);
+    border-radius: 8px;
+}
+
+#XfceNotifyWindow {
+    background-color: rgba(18, 20, 28, @ALPHA@);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+}
+
+/* Client-side-decorated dialogs (XFCE settings dialogs): a light tint on the header only, so
+   the content stays solid and readable. */
+.csd headerbar, .csd .titlebar {
+    background-color: rgba(22, 24, 32, 0.90);
+}

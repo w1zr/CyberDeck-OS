@@ -17,7 +17,7 @@ T="$REPO/desktop/tools"
 install -m 0644 "$T/cyberdeck_settings.py" "$T/cyberdeck_layout.py" "$CHROOT/usr/lib/cyberdeck/"
 install -m 0755 "$T/cyberdeck-appearance" "$T/cyberdeck-livewall" "$T/cyberdeck-glass" "$T/cyberdeck-vscode" "$CHROOT/usr/bin/"
 install -m 0755 "$T/install-vscode" "$T/system-helper" "$CHROOT/usr/libexec/cyberdeck/"
-install -m 0644 "$T/picom.conf" "$CHROOT/usr/share/cyberdeck/picom.conf"
+install -m 0644 "$T/picom.conf" "$T/glass.css" "$CHROOT/usr/share/cyberdeck/"
 install -m 0644 "$T/appearance.json" "$CHROOT/etc/cyberdeck/appearance.json"
 install -m 0755 "$REPO/security/cyberdeck-tool" "$REPO/security/cyberdeck-flatpak-tool" "$CHROOT/usr/bin/"
 

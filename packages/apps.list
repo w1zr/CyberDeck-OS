@@ -51,6 +51,8 @@ gir1.2-wnck-3.0          # live wallpaper pauses when a window covers the deskto
 python3-gi               # CyberDeck Appearance app
 gir1.2-gtk-3.0
 redshift-gtk             # night light
+qt5-style-kvantum        # dark Qt style so Qt apps (installer, VLC, Wireshark) match the desktop
+qt5-style-kvantum-themes # includes KvArcDark, matching the Arc-Dark GTK theme
 fonts-inter              # clean UI font for the Mac-style layout
 
 # --- Utilities ---

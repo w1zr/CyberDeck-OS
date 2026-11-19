@@ -102,7 +102,7 @@ class LiveWall:
         return False
 
     def update_pause(self):
-        pause = self.covered()
+        pause = self.covered() or self.on_battery()
         if pause != self.paused:
             self.paused = pause
             for _, _, sock in self.players:
@@ -123,18 +123,28 @@ class LiveWall:
             pass
 
     def on_click(self, _w, ev):
-        if ev.button != 3:
+        """Behave like the desktop underneath: right-click opens XFCE's desktop menu (apps,
+        settings, CyberDeck Appearance), middle-click the window list."""
+        if ev.button == 3:
+            subprocess.Popen(['xfdesktop', '--menu'])
+            return True
+        if ev.button == 2:
+            subprocess.Popen(['xfdesktop', '--windowlist'])
+            return True
+        return False
+
+    def on_battery(self):
+        """True when a laptop is running on battery (UPower)."""
+        try:
+            from gi.repository import Gio
+            bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+            res = bus.call_sync('org.freedesktop.UPower', '/org/freedesktop/UPower',
+                                'org.freedesktop.DBus.Properties', 'Get',
+                                GLib.Variant('(ss)', ('org.freedesktop.UPower', 'OnBattery')),
+                                GLib.VariantType('(v)'), Gio.DBusCallFlags.NONE, 1000, None)
+            return bool(res.unpack()[0])
+        except Exception:
             return False
-        menu = Gtk.Menu()
-        for label, cb in (('Change wallpaper…', lambda *a: subprocess.Popen(['cyberdeck-appearance'])),
-                          ('Turn off live wallpaper', self.turn_off)):
-            item = Gtk.MenuItem(label=label)
-            item.connect('activate', cb)
-            menu.append(item)
-        menu.show_all()
-        menu.popup_at_pointer(ev)
-        self._menu = menu
-        return True
 
     def turn_off(self, *_):
         cfg = cs.load()

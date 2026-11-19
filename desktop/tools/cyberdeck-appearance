@@ -209,8 +209,10 @@ class Appearance(Gtk.Window):
     def page_live(self):
         v = self.page('Live wallpaper',
                       'Animated wallpapers. They pause while a maximized or full-screen window '
-                      'covers the desktop. Desktop icons are hidden while one plays. '
-                      'Leave this off on older or battery-powered machines.')
+                      'covers the desktop and while a laptop runs on battery. Right-click the '
+                      'desktop for the usual desktop menu. Desktop icons are hidden while one '
+                      'plays (XFCE can\'t draw icons over video); pick a still wallpaper to get '
+                      'them back. In virtual machines without 3D, animation uses a lot of CPU.')
         self.live_off = Gtk.RadioButton.new_with_label(None, 'Off (still wallpaper)')
         self.live_off.set_active(not self.cfg.get('live'))
         self.live_off.connect('toggled', lambda b: b.get_active() and self.set_live(None))
@@ -334,6 +336,16 @@ class Appearance(Gtk.Window):
         combo.connect('changed', self.on_theme)
         row.pack_start(combo, False, False, 0)
         v.pack_start(row, False, False, 0)
+        row = Gtk.Box(spacing=12)
+        row.pack_start(Gtk.Label(label='Taskbar', xalign=0), False, False, 0)
+        pc = Gtk.ComboBoxText()
+        for sid, label in (('graphite', 'Graphite'), ('black', 'Black'), ('light', 'Light'),
+                           ('cyan', 'Deep cyan')):
+            pc.append(sid, label)
+        pc.set_active_id(self.cfg.get('panel_style', 'graphite'))
+        pc.connect('changed', self.on_panel_style)
+        row.pack_start(pc, False, False, 0)
+        v.pack_start(row, False, False, 0)
         for label, cmd in (('Colors, icons and fonts', ['xfce4-appearance-settings']),
                            ('Window borders', ['xfwm4-settings']),
                            ('Panel layouts (save and switch)', ['xfce4-panel-profiles']),
@@ -343,6 +355,11 @@ class Appearance(Gtk.Window):
             b.connect('clicked', lambda _b, c=cmd: subprocess.Popen(c))
             v.pack_start(b, False, False, 0)
         return v
+
+    def on_panel_style(self, combo):
+        self.cfg['panel_style'] = combo.get_active_id()
+        cs.save(self.cfg)
+        subprocess.Popen(['cyberdeck-glass'])
 
     def on_theme(self, combo):
         self.cfg['theme'] = combo.get_active_id()

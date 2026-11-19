@@ -209,10 +209,14 @@ install -D -m 0644 "$T/org.cyberdeck.system-helper.policy" /usr/share/polkit-1/a
 install -D -m 0644 "$SRC/branding/neofetch-logo.txt" /usr/share/cyberdeck/neofetch-logo.txt
 install -D -m 0644 "$T/org.cyberdeck.install-vscode.policy" /usr/share/polkit-1/actions/org.cyberdeck.install-vscode.policy
 install -D -m 0644 "$T/picom.conf" /usr/share/cyberdeck/picom.conf
+install -D -m 0644 "$T/glass.css" /usr/share/cyberdeck/glass.css
 install -D -m 0644 "$T/appearance.json" /etc/cyberdeck/appearance.json
 install -m 0644 "$T/cyberdeck-appearance.desktop" "$T/cyberdeck-vscode.desktop" /usr/share/applications/
 install -m 0644 "$T/cyberdeck-glass-autostart.desktop" /etc/xdg/autostart/cyberdeck-glass.desktop
 install -m 0644 "$T/cyberdeck-livewall-autostart.desktop" /etc/xdg/autostart/cyberdeck-livewall.desktop
+# Qt apps (installer, VLC, Wireshark, KDE Connect) use Kvantum's Arc-Dark style to match GTK.
+echo "QT_STYLE_OVERRIDE=kvantum" >> /etc/environment
+install -D -m 0644 "$SRC/desktop/skel/.config/Kvantum/kvantum.kvconfig" /root/.config/Kvantum/kvantum.kvconfig
 # nm-applet registers both a legacy tray icon and a status-notifier icon, and XFCE's tray shows
 # both (two network icons). --indicator keeps only the status-notifier one.
 sed -i 's/^Exec=nm-applet$/Exec=nm-applet --indicator/' /etc/xdg/autostart/nm-applet.desktop

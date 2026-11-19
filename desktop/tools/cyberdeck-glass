@@ -17,12 +17,40 @@ save_level() {
     python3 -c "import sys; sys.path.insert(0,'/usr/lib/cyberdeck'); import cyberdeck_settings as c; d=c.load(); d['glass']='$1'; c.save(d)"
 }
 
-panel_alpha() {  # dark panel #0d1117 at the given opacity, on every panel
+panel_alpha() {  # taskbar color (CyberDeck Appearance → Theme) at the given opacity, every panel
+    case "$(get panel_style)" in
+        black) rgb="0.0 0.0 0.0";       dark=true ;;
+        light) rgb="0.953 0.957 0.965"; dark=false ;;
+        cyan)  rgb="0.031 0.212 0.251"; dark=true ;;
+        *)     rgb="0.051 0.067 0.090"; dark=true ;;   # graphite (default)
+    esac
+    set -- "$1" $rgb
     for p in $(xfconf-query -c xfce4-panel -p /panels 2>/dev/null | tail -n +3); do
         xfconf-query -c xfce4-panel -p "/panels/panel-$p/background-style" -n -t uint -s 1
         xfconf-query -c xfce4-panel -p "/panels/panel-$p/background-rgba" -n \
-            -t double -s 0.051 -t double -s 0.067 -t double -s 0.090 -t double -s "$1"
+            -t double -s "$2" -t double -s "$3" -t double -s "$4" -t double -s "$1"
     done
+    xfconf-query -c xfce4-panel -p /panels/dark-mode -n -t bool -s "$dark"
+}
+
+gtk_glass() {  # gtk_glass on <clarity> | off : CyberDeck block in ~/.config/gtk-3.0/gtk.css
+    css="$HOME/.config/gtk-3.0/gtk.css"
+    mkdir -p "$(dirname "$css")"; touch "$css"
+    before=$(md5sum < "$css")
+    sed -i '/\/\* CYBERDECK-GLASS-BEGIN \*\//,/\/\* CYBERDECK-GLASS-END \*\//d' "$css"
+    if [ "$1" = on ]; then
+        a=$(python3 -c "print(round(max(0.75, min(0.97, $2)), 2))")
+        {
+            echo '/* CYBERDECK-GLASS-BEGIN */'
+            sed "s/@ALPHA@/$a/g" /usr/share/cyberdeck/glass.css
+            echo '/* CYBERDECK-GLASS-END */'
+        } >> "$css"
+    fi
+    # Re-read the CSS if it changed: the panel (with the start menu) and the notification daemon.
+    if [ "$(md5sum < "$css")" != "$before" ]; then
+        xfce4-panel -r >/dev/null 2>&1 &
+        pkill -x xfce4-notifyd 2>/dev/null
+    fi
 }
 
 terminal_glass() {
@@ -121,6 +149,7 @@ stop_glass() {
     xfwm_opacity 100 100
     panel_alpha 1.0
     terminal_glass off
+    gtk_glass off
 }
 
 apply() {
@@ -135,17 +164,20 @@ apply() {
                 start_xfwm_glass "$level" "$clarity"
                 panel_alpha "$clarity"
                 terminal_glass on "$clarity"
+                gtk_glass on "$clarity"
                 return
             fi
             write_conf "$level" "$clarity"
             if start_picom; then
                 panel_alpha "$clarity"
                 terminal_glass on "$clarity"
+                gtk_glass on "$clarity"
             else
                 echo "picom could not start; using xfwm4 glass instead" >>"$LOG"
                 start_xfwm_glass "$level" "$clarity"
                 panel_alpha "$clarity"
                 terminal_glass on "$clarity"
+                gtk_glass on "$clarity"
             fi ;;
         *) stop_glass ;;
     esac
