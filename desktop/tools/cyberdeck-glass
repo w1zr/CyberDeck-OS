@@ -71,7 +71,16 @@ EOF
 }
 
 software_gl() {  # true when OpenGL is only a software renderer (VMs without 3D, missing GPU driver)
-    r=$(glxinfo -B 2>/dev/null | sed -n 's/.*OpenGL renderer string: //p')
+    # Virtual GPUs: don't touch OpenGL at all. On VirtualBox's VMSVGA with 3D off, any GL call
+    # (even glxinfo) freezes the display.
+    for drv in /sys/class/drm/card*/device/driver; do
+        case "$(basename "$(readlink -f "$drv")")" in
+            vmwgfx|vboxvideo|qxl|virtio*|bochs*|cirrus*|hyperv_drm|simpledrm)
+                echo "virtual GPU driver $(basename "$(readlink -f "$drv")"): no OpenGL probe" >>"$LOG"
+                return 0 ;;
+        esac
+    done
+    r=$(timeout 5 glxinfo -B 2>/dev/null | sed -n 's/.*OpenGL renderer string: //p')
     echo "OpenGL renderer: ${r:-none}" >>"$LOG"
     case "$r" in ""|*llvmpipe*|*softpipe*|*Software*|*swrast*) return 0 ;; esac
     return 1

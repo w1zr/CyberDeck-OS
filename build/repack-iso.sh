@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Quick rebuild after small changes to CyberDeck's own files: copy them into the chroot left
+# by the last build-iso.sh run, then redo squashfs + ISO (minutes instead of a full rebuild).
+# Only for files in desktop/tools and security/; package changes need build-iso.sh.
+#   sudo bash build/repack-iso.sh
+set -euo pipefail
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$REPO/config/build.conf"
+WORK="${WORK:-/var/tmp/cyberdeck-build}"
+CHROOT="$WORK/chroot"; ISODIR="$WORK/iso"; OUT="$REPO/out"
+ISO_NAME="cyberdeck-os-${VERSION}-${ARCH}.iso"
+[[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
+[[ -d "$CHROOT/usr" && -d "$ISODIR/casper" ]] || { echo "No previous build in $WORK; run build-iso.sh." >&2; exit 1; }
+log() { echo "[$(date +%T)] $*"; }
+
+T="$REPO/desktop/tools"
+install -m 0644 "$T/cyberdeck_settings.py" "$T/cyberdeck_layout.py" "$CHROOT/usr/lib/cyberdeck/"
+install -m 0755 "$T/cyberdeck-appearance" "$T/cyberdeck-livewall" "$T/cyberdeck-glass" "$T/cyberdeck-vscode" "$CHROOT/usr/bin/"
+install -m 0755 "$T/install-vscode" "$CHROOT/usr/libexec/cyberdeck/install-vscode"
+install -m 0644 "$T/picom.conf" "$CHROOT/usr/share/cyberdeck/picom.conf"
+install -m 0644 "$T/appearance.json" "$CHROOT/etc/cyberdeck/appearance.json"
+install -m 0755 "$REPO/security/cyberdeck-tool" "$CHROOT/usr/bin/cyberdeck-tool"
+
+log "Repacking filesystem.squashfs"
+mksquashfs "$CHROOT" "$ISODIR/casper/filesystem.squashfs" -noappend -comp xz -b 1M -processors "$(nproc)" -quiet
+du -sx --block-size=1 "$CHROOT" | cut -f1 > "$ISODIR/casper/filesystem.size"
+log "Building ISO"
+grub-mkrescue -o "$WORK/$ISO_NAME" "$ISODIR" -- -volid "$ISO_VOLID" -compliance iso_9660_level=3
+( cd "$WORK" && sha256sum "$ISO_NAME" > "$ISO_NAME.sha256" )
+cp "$WORK/$ISO_NAME" "$WORK/$ISO_NAME.sha256" "$OUT/"
+cp "$REPO/docs/INSTALL.md" "$OUT/INSTALL.md"
+log "Done: $OUT/$ISO_NAME ($(du -h "$WORK/$ISO_NAME" | cut -f1))"
