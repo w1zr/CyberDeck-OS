@@ -65,6 +65,9 @@ inter-font                  # UI font
 firefox
 thunar
 xdg-user-dirs
+starship                    # clean terminal prompt
+eza                         # ls with colours and icons
+bash-completion             # Tab completes commands and options
 thunar-archive-plugin
 tumbler                     # thumbnails
 gvfs

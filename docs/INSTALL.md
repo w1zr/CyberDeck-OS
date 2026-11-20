@@ -79,6 +79,8 @@ tools are included too.
   (https://github.com/ValveSoftware/steam-for-linux/issues/13893), seen on many distributions.
   Close every Steam process and start Steam again; on laptops with NVIDIA graphics, starting it
   on the built-in graphics has helped others.
+- **Smooth in virtual machines**: Settings > Look > Effects is Automatic, which turns off blur and
+  shadows and shortens animations in a VM (their 3D is slow); choose Full for the glass look.
 - **Weather**: click the weather pill for a 3-day forecast (from wttr.in; turn it off in Settings > Bar).
 - **SSH server**: off by default. Turn it on with `sudo systemctl enable --now sshd`.
 

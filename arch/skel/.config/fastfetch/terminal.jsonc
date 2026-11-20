@@ -1,0 +1,25 @@
+// Compact fastfetch shown when a terminal window opens (the full one: run "fastfetch").
+{
+    "logo": {
+        "type": "file",
+        "source": "/usr/share/cyberdeck/fastfetch-logo-small.txt",
+        "color": { "1": "white", "2": "cyan" },
+        "padding": { "top": 0, "left": 1, "right": 3 }
+    },
+    "display": {
+        "separator": "  ",
+        "color": { "keys": "cyan", "title": "cyan" },
+        "key": { "width": 11 }
+    },
+    "modules": [
+        "title",
+        { "type": "os", "key": "OS", "format": "{pretty-name}" },
+        { "type": "kernel", "key": "Kernel" },
+        { "type": "uptime", "key": "Uptime" },
+        { "type": "packages", "key": "Packages" },
+        { "type": "wm", "key": "WM" },
+        { "type": "memory", "key": "Memory" },
+        "break",
+        "colors"
+    ]
+}

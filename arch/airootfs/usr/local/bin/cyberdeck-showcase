@@ -15,6 +15,6 @@ open_pane() {
 }
 hyprctl dispatch 'hl.dsp.focus({ workspace = 4 })' >/dev/null
 open_pane "btop"
-open_pane "--hold sh -c 'fastfetch; exec bash'"
+open_pane "--hold sh -c 'fastfetch; CYBERDECK_FETCHED=1 exec bash'"
 open_pane "cmatrix -b -u 4 -C $MATRIX"
 open_pane "cava"

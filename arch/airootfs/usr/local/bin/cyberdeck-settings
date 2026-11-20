@@ -185,8 +185,16 @@ class Settings(Adw.ApplicationWindow):
         g.add(self.theme_row)
         page.add(g)
 
-        g = Adw.PreferencesGroup(title="Glass")
         self.rows = []
+        g = Adw.PreferencesGroup(title="Performance")
+        r = self.combo("Effects", "Light turns off blur and shadows and shortens animations. "
+                       "Automatic uses Light in virtual machines.",
+                       [("auto", "Automatic"), ("full", "Full"), ("light", "Light")], "effects")
+        self.rows.append(r)
+        g.add(r)
+        page.add(g)
+
+        g = Adw.PreferencesGroup(title="Glass")
         self.rows.append(self.slider("Transparency", "0 = solid, 100 = clear glass",
                                      "transparency", 0, 100, 5))
         self.rows.append(self.combo("Blur behind glass", None,
@@ -198,7 +206,10 @@ class Settings(Adw.ApplicationWindow):
         g = Adw.PreferencesGroup(title="Windows")
         for r in (self.slider("Corner rounding", None, "rounding", 0, 30),
                   self.slider("Gaps", "Space around windows", "gaps", 0, 40),
-                  self.switch("Animations", None, "animations")):
+                  self.switch("Animations", None, "animations"),
+                  self.switch("System info in new terminals",
+                              "Shows the CyberDeck logo and system details when a terminal opens",
+                              "terminal_fetch")):
             self.rows.append(r)
             g.add(r)
         page.add(g)

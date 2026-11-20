@@ -31,6 +31,8 @@ DEFAULTS = {
     "rounding": 14,               # window corner radius, px
     "gaps": 14,                   # space around windows, px
     "animations": True,
+    "effects": "auto",            # auto | full | light (light: no blur or shadows, quick motion)
+    "terminal_fetch": True,       # system info (fastfetch) when a terminal window opens
     "scale": 1.0,                 # display scale
     "bar_position": "top",        # top | bottom | left | right
     "bar_style": "pills",         # pills (floating, one per item) | panel (one solid strip)
@@ -39,7 +41,7 @@ DEFAULTS = {
     "pinned": ["firefox", "thunar", "foot", "cyberdeck-settings"],  # dock apps
     "taskbar": False,             # open apps in the main bar (Windows-style)
     "items": {
-        "workspaces": True, "media": True, "weather": True, "system": True, "volume": True,
+        "workspaces": True, "media": True, "weather": True, "system": False, "volume": True,
         "network": True, "bluetooth": True, "battery": True, "tray": True,
         "notifications": True, "power": True,
     },
@@ -184,6 +186,19 @@ def bar_config(s):
         right.append("custom/notifications")
     if it["power"]:
         right.append("custom/power")
+    # Cleaner look: volume, network, bluetooth, battery, notifications and power share one pill
+    status_mods = ["pulseaudio", "network", "bluetooth", "battery", "custom/notifications",
+                   "custom/power"]
+    grouped = [m for m in right if m in status_mods]
+    if len(grouped) >= 2 and s["layout"] != "mac":
+        first = right.index(grouped[0])
+        right = [m for m in right if m not in grouped]
+        right.insert(first, "group/status")
+        if "tray" in right:                 # app icons sit before the status pill
+            right.remove("tray")
+            right.insert(right.index("group/status"), "tray")
+    else:
+        grouped = []
     if s["layout"] == "mac" and not vertical:
         # Mac-style: apps and workspaces on the left, everything else on the right, clock last
         right = [m for m in right if m != "custom/power"] + ["clock"] + \
@@ -237,6 +252,7 @@ def bar_config(s):
                         "'curl -s --max-time 10 \"https://wttr.in/?nF\" || echo Weather is not available right now.; read _'",
         },
         "group/system": {"orientation": "inherit", "modules": ["cpu", "memory"]},
+        "group/status": {"orientation": "inherit", "modules": grouped},
         "cpu": {"format": I["cpu"] + (" {usage}%" if not vertical else ""), "interval": 3,
                 "tooltip-format": "CPU {usage}%"},
         "memory": {"format": I["mem"] + (" {used:0.1f}G" if not vertical else ""), "interval": 5,
@@ -359,6 +375,21 @@ def bar_style(s):
 
 {pill}
 
+#status {{
+    background: {"alpha(@bg, " + str(alpha) + ")" if pills else "transparent"};
+    border: {"1px solid alpha(@fg, 0.08)" if pills else "none"};
+    border-radius: {radius}px;
+    padding: {"4px 2px" if vertical else "2px 6px"};
+    margin: 2px 0;
+}}
+#status #pulseaudio, #status #network, #status #bluetooth, #status #battery,
+#status #custom-notifications, #status #custom-power {{
+    background: transparent;
+    border: none;
+    margin: 0;
+    padding: {"4px 0" if vertical else "0 7px"};
+}}
+
 #custom-logo {{ color: @accent; font-size: {font + 2}px; }}
 #workspaces {{ padding: 2px 3px; }}
 #workspaces button {{
@@ -422,11 +453,29 @@ tooltip label {{ color: @fg; }}
 
 
 # ---------------------------------------------------------------- Hyprland
+def in_vm():
+    try:
+        out = subprocess.run(["systemd-detect-virt", "--vm"], capture_output=True, text=True,
+                             timeout=5).stdout.strip()
+        return bool(out) and out != "none"
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def light_effects(s):
+    """Light effects in virtual machines (their 3D is slow) unless the user chose Full."""
+    e = s.get("effects", "auto")
+    return e == "light" or (e == "auto" and in_vm())
+
+
 def hypr_look(s):
     t = clamp(int(s["transparency"]), 0, 100)
     active = round(1.0 - 0.22 * t / 100, 2)
     inactive = round(1.0 - 0.32 * t / 100, 2)
     blur = {"off": (False, 4, 1), "soft": (True, 5, 2), "strong": (True, 8, 3)}[s["blur"]]
+    light = light_effects(s)
+    if light:
+        blur = (False, 4, 1)
     gaps = clamp(int(s["gaps"]), 0, 40)
     return f"""-- Written by cyberdeck-apply from ~/.config/cyberdeck/settings.json (CyberDeck Settings).
 -- Edits here are replaced; put your own changes in user.lua.
@@ -440,6 +489,8 @@ return {{
     blur_size = {blur[1]},
     blur_passes = {blur[2]},
     animations = {str(bool(s["animations"])).lower()},
+    shadows = {str(not light).lower()},
+    quick_motion = {str(light).lower()},     -- shorter, simpler animations
     scale = {float(s["scale"])},
 }}
 """
@@ -500,6 +551,12 @@ def apply(s, start=False):
     write(os.path.join(CFG, "hypr", "cyberdeck_look.lua"), hypr_look(s))
     write(os.path.join(CFG, "hypr", "hypridle.conf"), hypridle(s))
     write(os.path.join(STATE, "term_alpha"), term_alpha(s))
+    marker = os.path.join(STATE, "no-terminal-fetch")
+    if s.get("terminal_fetch", True):
+        if os.path.exists(marker):
+            os.remove(marker)
+    else:
+        write(marker, "set by CyberDeck Settings > Look > System info in new terminals\n")
     if not os.path.exists(SETTINGS):
         save(s)
     # colors + terminal alpha (no reload of its own while starting up)

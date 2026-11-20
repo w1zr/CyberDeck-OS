@@ -19,3 +19,4 @@
   ["/usr/local/bin/cyberdeck-security"]="0:0:755"
   ["/usr/local/bin/cyberdeck-lock"]="0:0:755"
   ["/usr/local/bin/cyberdeck-keys"]="0:0:755"
+  ["/usr/share/cyberdeck/fastfetch-logo-small.txt"]="0:0:644"

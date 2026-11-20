@@ -11,7 +11,7 @@ end
 -- Gaps, rounding, transparency, blur, animations, scale: CyberDeck Settings (cyberdeck-apply).
 local look = { gaps_in = 6, gaps_out = 14, rounding = 14, active_opacity = 0.96,
                inactive_opacity = 0.88, blur = true, blur_size = 8, blur_passes = 3,
-               animations = true, scale = 1 }
+               animations = true, shadows = true, quick_motion = false, scale = 1 }
 local ok2, l = pcall(dofile, home .. "/.config/hypr/cyberdeck_look.lua")
 if ok2 and type(l) == "table" then for k, v in pairs(l) do look[k] = v end end
 
@@ -52,7 +52,7 @@ hl.config({
         active_opacity = look.active_opacity,
         inactive_opacity = look.inactive_opacity,
         fullscreen_opacity = 1.0,
-        shadow = { enabled = true, range = 22, render_power = 3, color = 0x66000000 },
+        shadow = { enabled = look.shadows, range = 18, render_power = 3, color = 0x66000000 },
         blur = {
             enabled = look.blur,
             size = look.blur_size,
@@ -83,12 +83,21 @@ hl.config({
 
 hl.curve("smooth", { type = "bezier", points = { {0.25, 1}, {0.5, 1} } })
 hl.curve("pop", { type = "spring", mass = 1, stiffness = 260, damping = 22 })
-hl.animation({ leaf = "windowsIn", enabled = true, speed = 4, spring = "pop", style = "popin 85%" })
-hl.animation({ leaf = "windowsOut", enabled = true, speed = 3, bezier = "smooth", style = "popin 85%" })
-hl.animation({ leaf = "border", enabled = true, speed = 6, bezier = "smooth" })
-hl.animation({ leaf = "fade", enabled = true, speed = 4, bezier = "smooth" })
-hl.animation({ leaf = "layers", enabled = true, speed = 4, bezier = "smooth" })
-hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "smooth", style = "slide" })
+if look.quick_motion then
+    -- Light effects (virtual machines, slow graphics): short, simple motion
+    hl.animation({ leaf = "windows", enabled = true, speed = 2, bezier = "smooth", style = "popin 92%" })
+    hl.animation({ leaf = "border", enabled = false })
+    hl.animation({ leaf = "fade", enabled = true, speed = 2, bezier = "smooth" })
+    hl.animation({ leaf = "layers", enabled = true, speed = 2, bezier = "smooth" })
+    hl.animation({ leaf = "workspaces", enabled = true, speed = 2, bezier = "smooth", style = "slide" })
+else
+    hl.animation({ leaf = "windowsIn", enabled = true, speed = 4, spring = "pop", style = "popin 85%" })
+    hl.animation({ leaf = "windowsOut", enabled = true, speed = 3, bezier = "smooth", style = "popin 85%" })
+    hl.animation({ leaf = "border", enabled = true, speed = 6, bezier = "smooth" })
+    hl.animation({ leaf = "fade", enabled = true, speed = 4, bezier = "smooth" })
+    hl.animation({ leaf = "layers", enabled = true, speed = 4, bezier = "smooth" })
+    hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "smooth", style = "slide" })
+end
 
 hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 
