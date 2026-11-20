@@ -1,0 +1,19 @@
+#!/bin/sh
+# CyberDeck Lite (Xfce): show the same wallpaper as the Hyprland session (chosen with Super+W,
+# saved in ~/.config/cyberdeck/wallpaper) on every monitor and workspace. Runs at Xfce login.
+WALL=$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/cyberdeck/wallpaper" 2>/dev/null)
+[ -f "$WALL" ] || WALL=/usr/share/backgrounds/cyberdeck/still-lake.png
+[ -f "$WALL" ] || exit 0
+
+# xfdesktop keys backdrops by monitor name (Virtual-1, eDP-1, HDMI-A-1, ...).
+monitors=$(xrandr --listmonitors 2>/dev/null | awk 'NR > 1 { print $NF }')
+[ -n "$monitors" ] || exit 0
+for m in $monitors; do
+    for ws in 0 1 2 3; do
+        base="/backdrop/screen0/monitor$m/workspace$ws"
+        xfconf-query -c xfce4-desktop -p "$base/last-image" -n -t string -s "$WALL" 2>/dev/null ||
+            xfconf-query -c xfce4-desktop -p "$base/last-image" -s "$WALL"
+        xfconf-query -c xfce4-desktop -p "$base/image-style" -n -t int -s 5 2>/dev/null ||   # zoomed
+            xfconf-query -c xfce4-desktop -p "$base/image-style" -s 5
+    done
+done

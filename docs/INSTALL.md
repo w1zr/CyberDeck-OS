@@ -1,15 +1,17 @@
 # Installing CyberDeck OS
 
-CyberDeck OS is a free Linux system based on Ubuntu 24.04 LTS with the XFCE desktop.
+CyberDeck OS is a free Linux system built on **Arch Linux**, with the Hyprland desktop.
 You can try it from a USB stick without changing your computer, then install it if you like it.
 
+(The older Ubuntu-based CyberDeck 0.2 is kept in git as tag `ubuntu-0.2`.)
+
 ## What you need
-- A 64-bit PC (Intel or AMD), 4 GB RAM or more, 40 GB free disk space.
-- A USB stick of 16 GB or more. **Everything on the stick will be erased.**
-- The files: `cyberdeck-os-<version>-amd64.iso` and `cyberdeck-os-<version>-amd64.iso.sha256`.
+- A 64-bit PC (Intel or AMD), 4 GB RAM or more, 20 GB free disk space.
+- A USB stick of 4 GB or more. **Everything on the stick will be erased.**
+- The files: `cyberdeck-os-<version>-x86_64.iso` and `cyberdeck-os-<version>-x86_64.iso.sha256`.
 
 ## 1. Check the download
-The ISO is large; a damaged download won't boot. Compare its checksum with the `.sha256` file.
+A damaged download won't boot. Compare its checksum with the `.sha256` file.
 
 Windows (PowerShell, in the download folder):
 
@@ -29,30 +31,57 @@ Pick one tool:
 - **Ventoy** (Windows, Linux): install Ventoy on the stick once, then just copy the ISO onto it.
 
 ## 3. Start from the USB stick
-1. Plug in the stick and restart the computer.
-2. Open the boot menu while it starts (often **F12**, **F11**, **F10**, **Esc** or **F8**, depending on the maker) and choose the USB stick.
-3. Choose **Try or install CyberDeck OS**. If the screen stays black, restart and choose **safe graphics**.
+1. Turn **Secure Boot off** in the PC's firmware settings (see below).
+2. Plug in the stick and restart. Open the boot menu while it starts (often **F12**, **F11**,
+   **F10**, **Esc** or **F8**) and choose the USB stick.
+3. Choose **CyberDeck OS (x86_64, UEFI)** (or **BIOS** on older PCs).
 
-The live desktop runs from the stick. Nothing is installed yet.
+The live desktop starts on its own and runs from the stick. Nothing is installed yet.
 
 ## 4. Install
-1. Double-click **Install CyberDeck OS** on the desktop.
+1. Click **Install** in the top bar (or open **Install CyberDeck OS** from the app launcher, Super+Space).
 2. Choose language, time zone and keyboard.
 3. Choose where to install:
    - **Erase disk** removes everything on the chosen disk.
    - **Install alongside** keeps Windows (or another system) and lets you pick at start-up.
-   - **Manual** is for people who know partitions.
-   Back up anything important first. The installer never changes a disk until you confirm on the summary page.
-4. Create your user name and password.
-5. When it finishes, restart and remove the USB stick when asked.
+   - **Manual partitioning** is for people who know partitions.
+   Back up anything important first. Nothing on a disk changes until you press **Install**
+   on the summary page and confirm.
+4. Enter your name, login name, computer name and password.
+5. When it finishes, restart and remove the USB stick.
+
+The installed system asks for your password on the CyberDeck sign-in screen. The live session's
+auto-login, the Install button and the installer itself are removed during installation.
 
 ## Secure Boot
-CyberDeck OS boots with Secure Boot on most PCs. If a PC refuses to start it, turn Secure Boot off in the firmware settings.
+This ISO is not Secure Boot signed (Arch's install media isn't either), so turn Secure Boot off
+in the firmware settings before starting from the stick.
+
+## In a virtual machine
+VirtualBox: enable **3D acceleration** and give the VM 4 GB RAM or more. VMware and Hyper-V guest
+tools are included too.
 
 ## After installing
-- **CyberDeck Appearance** (in Settings): wallpapers, live wallpapers, clear and liquid glass, layouts (CyberDeck, Mac-style, Windows 11-style, Windows 10-style, Classic), dark or light.
-- **Software**: more apps, including Flathub.
-- **ReTweaks**: tune and clean up the system.
-- **CyberDeck Security** menu: security tools. Use them only on systems you own or have written permission to test.
-- **Visual Studio Code** installs from Microsoft the first time you open it.
-- **Steam** downloads its runtime from Valve the first time you open it.
+- **Software**: `sudo pacman -Syu` updates everything; `sudo pacman -S <name>` installs an app
+  from Arch's official repositories.
+- **Sign-in screen**: pick **Hyprland** (the normal desktop) or **Xfce Session** (lighter, for PCs
+  whose graphics struggle) in the bottom-left menu.
+- **SSH server**: off by default. Turn it on with `sudo systemctl enable --now sshd`.
+
+### Keyboard shortcuts (Super is the Windows key)
+| Keys | Does |
+|---|---|
+| Super+Space | app launcher |
+| Super+Enter | terminal |
+| Super+E / Super+B | files / Firefox |
+| Super+Q | close window |
+| Super+F / Super+V | fullscreen / float window |
+| Super+T | colour theme (Mono, Forest, Ember, Cyber) |
+| Super+W | wallpaper (add your own to `~/Pictures/Wallpapers`) |
+| Super+Shift+Enter | showcase layout (btop, fastfetch, matrix, cava) |
+| Super+N | notifications |
+| Super+L | lock screen |
+| Super+X | power menu |
+| Super+Shift+S / Print | screenshot of an area (to clipboard) / whole screen (to Pictures) |
+| Super+Ctrl+V | clipboard history |
+| Super+1…9 | switch workspace (Super+Shift+number moves the window) |
