@@ -1,0 +1,19 @@
+{
+    "positionX": "right",
+    "positionY": "top",
+    "control-center-margin-top": 10,
+    "control-center-margin-right": 10,
+    "control-center-width": 400,
+    "notification-window-width": 380,
+    "timeout": 6,
+    "fit-to-screen": false,
+    "control-center-height": 640,
+    "widgets": ["title", "dnd", "mpris", "volume", "backlight", "notifications"],
+    "widget-config": {
+        "title": { "text": "Notifications", "clear-all-button": true, "button-text": "Clear" },
+        "dnd": { "text": "Do not disturb" },
+        "mpris": { "image-size": 64, "image-radius": 12 },
+        "volume": { "label": "Volume" },
+        "backlight": { "label": "Brightness" }
+    }
+}

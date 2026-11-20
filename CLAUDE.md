@@ -1,14 +1,19 @@
 # CyberDeck OS
 
-A real, bootable, installable Linux distribution: lightweight, dark-first, inspired by Zorin OS Lite.
-Built on **Ubuntu 24.04 LTS (noble)**, the same base as Zorin OS 18, with **XFCE** and the **Calamares** installer.
-Owner decisions (2026-11-17): XFCE desktop, VirtualBox for testing, WSL2 Ubuntu 24.04 as the build machine, code in `C:\CyberDeck OS`.
+A real, bootable, installable Linux distribution: dark-first, very customizable ("riced" look).
+**Base: Arch Linux** (owner decision 2026-11-19: "Please just build it off of Arch"), built with
+Arch's official `archiso`, Hyprland desktop (XFCE "Lite" session for machines without working 3D),
+and the Calamares installer built from its official source. The earlier Ubuntu 24.04 build is tag
+`ubuntu-0.2` (its files stay in `build/`, `packages/` etc. until the Arch build replaces them; the
+Arch build lives in `arch/`).
+Owner decisions (2026-11-17): VirtualBox for testing, WSL2 Ubuntu 24.04 as the build machine (Arch
+builds run in an official Arch container there), code in `C:\CyberDeck OS`.
 
 ## Hard rules
 - Real OS only: no mockups, fake launchers, placeholder buttons or invented numbers. Don't call anything working until it's been tested in the VM.
 - Never copy Zorin's proprietary parts or its branding/trademarks. Use open-source equivalents and CyberDeck's own artwork.
 - Lightweight first: every package and service needs a reason. One app per job.
-- Packages come only from Ubuntu's official archive (or a vendor's signed apt repo). Never download unverified binaries or scripts, and never add Kali repos (they break Ubuntu).
+- Packages come only from Arch's official repositories (or a vendor's signed repo). Software Arch doesn't package is built from its official upstream source with a CyberDeck PKGBUILD and pinned checksums. Never download unverified binaries or scripts. (Ubuntu build: Ubuntu's official archive only, never Kali repos.)
 - Never run destructive disk commands on the host. The installer never auto-formats a disk.
 - Never overwrite existing VMs or disks. Ask before anything that needs admin rights.
 - Use Opus 5.5 for subagents. Ask the owner before using a lower model for implementation.

@@ -1,0 +1,40 @@
+#!/bin/sh
+# CyberDeck wallpapers on Hyprland.
+#   cyberdeck-wallpaper --pick     choose with thumbnails (Super+W); your own pictures included
+#   cyberdeck-wallpaper <file>     set a picture
+# Your own pictures: put them in ~/Pictures/Wallpapers (any png/jpg/webp).
+set -eu
+SYS=/usr/share/backgrounds/cyberdeck
+USR="$HOME/Pictures/Wallpapers"
+CONF="$HOME/.config/hypr/hyprpaper.conf"
+mkdir -p "$USR"
+
+set_wall() {
+    f="$1"
+    printf 'preload = %s\nwallpaper = , %s\nsplash = false\nipc = on\n' "$f" "$f" > "$CONF"
+    if pgrep -x hyprpaper >/dev/null; then
+        hyprctl hyprpaper preload "$f" >/dev/null
+        hyprctl hyprpaper wallpaper ",$f" >/dev/null
+        hyprctl hyprpaper unload unused >/dev/null 2>&1 || true
+    else
+        (hyprpaper >/dev/null 2>&1 &)
+    fi
+}
+
+if [ "${1:-}" = --pick ]; then
+    # rofi with thumbnails: "name\0icon\x1f/path"
+    choice=$(
+        for f in "$SYS"/*.png "$USR"/*.png "$USR"/*.jpg "$USR"/*.jpeg "$USR"/*.webp; do
+            [ -f "$f" ] || continue
+            n=$(basename "$f"); n=${n%.*}
+            printf '%s\0icon\037%s\n' "$n" "$f"
+        done | rofi -dmenu -i -p "Wallpaper" -show-icons \
+            -theme-str 'window {width: 860px;} listview {columns: 3; lines: 3;} element {orientation: vertical;} element-icon {size: 150px;} element-text {horizontal-align: 0.5;}'
+    ) || exit 0
+    for f in "$SYS/$choice.png" "$USR/$choice".*; do
+        [ -f "$f" ] && { set_wall "$f"; exit 0; }
+    done
+    exit 1
+fi
+[ -f "${1:-}" ] || { echo "usage: cyberdeck-wallpaper --pick | <file>" >&2; exit 2; }
+set_wall "$(realpath "$1")"

@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Runs inside the official Arch container (started by arch/build.sh). Builds the CyberDeck ISO
+# from Arch's "releng" profile plus CyberDeck's packages, files and branding.
+#   /src  = repo (read-only)   /work = scratch   /out = ISO output
+set -euo pipefail
+log() { echo "[$(date +%T)] $*"; }
+source /src/arch/cyberdeck.conf
+
+log "Updating the build container and installing archiso"
+pacman-key --init >/dev/null
+pacman-key --populate archlinux >/dev/null
+# Mirrors sometimes hand out a truncated package mid-sync; retry.
+for i in 1 2 3; do pacman -Syu --noconfirm --needed archiso python python-cairo librsvg && break; sleep 15; done
+
+P=/work/profile
+rm -rf "$P" /work/w
+cp -a /usr/share/archiso/configs/releng "$P"
+
+log "Packages"
+# Arch's live/rescue base, plus CyberDeck's list (comments and blank lines stripped).
+sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^$/d' /src/arch/packages.x86_64 >> "$P/packages.x86_64"
+sort -u -o "$P/packages.x86_64" "$P/packages.x86_64"
+# CyberDeck uses NetworkManager instead of releng's systemd-networkd + iwd setup.
+sed -i '/^iwd$/d' "$P/packages.x86_64"
+
+log "Files"
+# Arch's live system auto-logs-in root on the console and starts networkd/iwd; CyberDeck boots
+# to the desktop with NetworkManager instead.
+rm -rf "$P/airootfs/etc/systemd/system/multi-user.target.wants/iwd.service" \
+       "$P/airootfs/etc/systemd/system/multi-user.target.wants/systemd-networkd.service" \
+       "$P/airootfs/etc/systemd/system/sockets.target.wants/systemd-networkd.socket" \
+       "$P/airootfs/etc/systemd/system/systemd-networkd-wait-online.service.d" \
+       "$P/airootfs/etc/systemd/network" \
+       "$P/airootfs/etc/systemd/system/getty@tty1.service.d" \
+       "$P/airootfs/root/.automated_script.sh" "$P/airootfs/root/.zlogin" \
+       "$P/airootfs/etc/motd"
+cp -a /src/arch/airootfs/. "$P/airootfs/"
+# Services (symlinks are made here: the repo is edited on Windows, which doesn't keep symlinks).
+S="$P/airootfs/etc/systemd/system"
+mkdir -p "$S/multi-user.target.wants" "$S/bluetooth.target.wants"
+ln -sf /usr/lib/systemd/system/graphical.target "$S/default.target"
+ln -sf /usr/lib/systemd/system/sddm.service "$S/display-manager.service"
+ln -sf /usr/lib/systemd/system/NetworkManager.service "$S/multi-user.target.wants/NetworkManager.service"
+ln -sf /usr/lib/systemd/system/bluetooth.service "$S/bluetooth.target.wants/bluetooth.service"
+ln -sf /usr/lib/systemd/system/vboxservice.service "$S/multi-user.target.wants/vboxservice.service"
+# Identity: CyberDeck on an Arch base.
+cat > "$P/airootfs/etc/os-release" <<EOF
+NAME="CyberDeck OS"
+PRETTY_NAME="CyberDeck OS ${VERSION}"
+ID=cyberdeck
+ID_LIKE=arch
+BUILD_ID=rolling
+VERSION_ID=${VERSION}
+ANSI_COLOR="38;2;34;211;238"
+HOME_URL="https://archlinux.org/"
+LOGO=cyberdeck-logo
+EOF
+# The live user "cyberdeck" (no password; sudo without a password in the live session only).
+# Start from Arch's stock group files (same filesystem package as this container) so every
+# standard group exists, then add the user. Packages installed later add their own groups.
+echo "${LIVE_USER}:x:1000:1000:CyberDeck live user:/home/${LIVE_USER}:/bin/bash" >> "$P/airootfs/etc/passwd"
+echo "${LIVE_USER}::14871::::::" >> "$P/airootfs/etc/shadow"
+cp /etc/group /etc/gshadow "$P/airootfs/etc/"
+echo "${LIVE_USER}:x:1000:" >> "$P/airootfs/etc/group"
+echo "${LIVE_USER}:!::" >> "$P/airootfs/etc/gshadow"
+for g in wheel video audio input; do
+    sed -i -E "s/^(${g}:[^:]*:[0-9]+:)(.*)$/\1\2,${LIVE_USER}/; s/^(${g}:[^:]*:[0-9]+:),/\1/" "$P/airootfs/etc/group"
+done
+# Every user (and the live user) starts with CyberDeck's settings.
+mkdir -p "$P/airootfs/etc/skel" "$P/airootfs/home/cyberdeck"
+cp -a /src/arch/skel/. "$P/airootfs/etc/skel/"
+cp -a /src/arch/skel/. "$P/airootfs/home/cyberdeck/"
+mkdir -p "$P/airootfs/usr/share/cyberdeck/themes"
+cp /src/arch/themes/*.theme "$P/airootfs/usr/share/cyberdeck/themes/"
+
+log "Artwork"
+A="$P/airootfs/usr/share"
+mkdir -p "$A/backgrounds/cyberdeck" "$A/pixmaps" "$A/icons/hicolor/scalable/apps"
+rsvg-convert -w 2560 -h 1440 /src/branding/wallpaper.svg -o "$A/backgrounds/cyberdeck/wallpaper.png"
+python3 /src/branding/wallpapers/render.py "$A/backgrounds/cyberdeck"
+rsvg-convert -w 256 -h 256 /src/branding/logo.svg -o "$A/pixmaps/cyberdeck-logo.png"
+cp /src/branding/logo.svg "$A/icons/hicolor/scalable/apps/cyberdeck-logo.svg"
+cp /src/branding/logo-mark.svg "$A/icons/hicolor/scalable/apps/cyberdeck-mark.svg"
+cp /src/branding/logo-mark-dark.svg "$A/icons/hicolor/scalable/apps/cyberdeck-mark-dark.svg"
+
+log "Branding the boot menus"
+for f in "$P"/syslinux/*.cfg "$P"/grub/*.cfg "$P"/efiboot/loader/entries/*.conf; do
+    sed -i -e 's/Arch Linux install medium/CyberDeck OS/g' -e 's/Arch Linux/CyberDeck OS/g' "$f"
+done
+
+log "profiledef"
+sed -i \
+    -e "s|^iso_name=.*|iso_name=\"cyberdeck-os\"|" \
+    -e "s|^iso_label=.*|iso_label=\"CYBERDECK_${VERSION//./}\"|" \
+    -e "s|^iso_publisher=.*|iso_publisher=\"CyberDeck OS\"|" \
+    -e "s|^iso_application=.*|iso_application=\"CyberDeck OS live and installer\"|" \
+    -e "s|^iso_version=.*|iso_version=\"${VERSION}\"|" \
+    "$P/profiledef.sh"
+# Ownership/permissions for the live user's home and CyberDeck's scripts.
+sed -i '/^file_permissions=(/r /src/arch/file_permissions.txt' "$P/profiledef.sh"
+
+log "Building the ISO (mkarchiso)"
+mkarchiso -v -w /work/w -o /out "$P"
+cd /out && for iso in cyberdeck-os-"${VERSION}"-x86_64.iso; do sha256sum "$iso" > "$iso.sha256"; done
+log "Done: $(ls -lh /out/cyberdeck-os-"${VERSION}"-x86_64.iso | awk '{print $5, $9}')"

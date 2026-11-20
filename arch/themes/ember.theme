@@ -1,0 +1,11 @@
+# CyberDeck Rice theme: Ember (warm dark brown with a peach accent)
+NAME="Ember"
+BG="#16100e"
+BG_ALT="#261b17"
+FG="#f3e6df"
+FG_DIM="#a88f84"
+ACCENT="#f2a98d"
+ACCENT_FG="#16100e"
+URGENT="#ff6b6b"
+ALPHA="d9"
+TERM_ALPHA="0.74"

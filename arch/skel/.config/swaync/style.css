@@ -1,0 +1,53 @@
+/* CyberDeck notifications and control center: rounded, see-through cards in the theme colors. */
+@import "../cyberdeck/colors.css";
+
+* { font-family: "Inter", sans-serif; font-size: 13px; }
+
+.notification-row { outline: none; }
+.notification {
+    background: alpha(@bg, 0.86);
+    border: 1px solid alpha(@fg, 0.08);
+    border-radius: 14px;
+    margin: 6px 10px;
+    padding: 0;
+}
+.notification-content { padding: 10px; color: @fg; }
+.summary { font-weight: 700; color: @fg; }
+.body { color: @fg-dim; }
+.close-button {
+    background: alpha(@fg, 0.10);
+    color: @fg;
+    border-radius: 999px;
+    margin: 8px;
+}
+
+.control-center {
+    background: alpha(@bg, 0.84);
+    border: 1px solid alpha(@fg, 0.08);
+    border-radius: 18px;
+    margin: 10px;
+    padding: 10px;
+}
+.widget-title { color: @fg; font-weight: 700; font-size: 15px; margin: 6px; }
+.widget-title > button {
+    background: alpha(@fg, 0.08);
+    color: @fg;
+    border-radius: 10px;
+    padding: 4px 10px;
+}
+.widget-dnd { color: @fg; margin: 6px; }
+.widget-dnd > switch { border-radius: 999px; background: alpha(@fg, 0.12); }
+.widget-dnd > switch:checked { background: @accent; }
+.widget-mpris-player {
+    background: alpha(@bg-alt, 0.9);
+    border-radius: 14px;
+    padding: 10px;
+    margin: 6px;
+}
+.widget-volume, .widget-backlight {
+    background: alpha(@bg-alt, 0.9);
+    border-radius: 14px;
+    padding: 8px 12px;
+    margin: 6px;
+}
+trough highlight { background: @accent; border-radius: 99px; }

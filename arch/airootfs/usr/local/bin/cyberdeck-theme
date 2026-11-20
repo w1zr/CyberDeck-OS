@@ -1,0 +1,85 @@
+#!/bin/sh
+# CyberDeck theme: one color theme across window borders, bar, launcher, notifications, terminal.
+#   cyberdeck-theme <mono|forest|ember|cyber>   switch
+#   cyberdeck-theme                             (re)apply the current theme (runs at login)
+#   cyberdeck-theme --pick                      choose from a menu (Super+T)
+#   cyberdeck-theme --list
+set -eu
+THEMES=/usr/share/cyberdeck/themes
+CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
+STATE="$CFG/cyberdeck"
+mkdir -p "$STATE" "$CFG/hypr" "$CFG/rofi" "$CFG/kitty"
+
+case "${1:-}" in
+    --list) for t in "$THEMES"/*.theme; do basename "$t" .theme; done; exit 0 ;;
+    --pick)
+        choice=$(for t in "$THEMES"/*.theme; do n=$(basename "$t" .theme); . "$t"; echo "$NAME ($n)"; done \
+                 | rofi -dmenu -i -p "Theme") || exit 0
+        set -- "$(echo "$choice" | sed 's/.*(\(.*\))/\1/')" ;;
+esac
+name="${1:-$(cat "$STATE/theme" 2>/dev/null || echo cyber)}"
+[ -f "$THEMES/$name.theme" ] || { echo "no theme '$name' (try --list)" >&2; exit 2; }
+# shellcheck disable=SC1090
+. "$THEMES/$name.theme"
+echo "$name" > "$STATE/theme"
+hex() { echo "${1#\#}"; }
+
+# GTK CSS colors (waybar, swaync)
+cat > "$STATE/colors.css" <<EOF
+/* CyberDeck theme: $NAME (written by cyberdeck-theme) */
+@define-color bg ${BG};
+@define-color bg-alt ${BG_ALT};
+@define-color fg ${FG};
+@define-color fg-dim ${FG_DIM};
+@define-color accent ${ACCENT};
+@define-color accent-fg ${ACCENT_FG};
+@define-color urgent ${URGENT};
+EOF
+
+# Hyprland window borders
+cat > "$CFG/hypr/cyberdeck-colors.conf" <<EOF
+# CyberDeck theme: $NAME (written by cyberdeck-theme)
+\$accent = rgb($(hex "$ACCENT"))
+\$accent2 = rgb($(hex "$FG_DIM"))
+\$border = rgba($(hex "$BG_ALT")aa)
+EOF
+
+# rofi
+cat > "$CFG/rofi/colors.rasi" <<EOF
+* {
+    bg: ${BG}d9;
+    bg-alt: ${BG_ALT};
+    fg: ${FG};
+    fg-dim: ${FG_DIM};
+    accent: ${ACCENT};
+    accent-fg: ${ACCENT_FG};
+}
+EOF
+
+# kitty
+cat > "$CFG/kitty/colors.conf" <<EOF
+# CyberDeck theme: $NAME (written by cyberdeck-theme)
+background ${BG}
+foreground ${FG}
+background_opacity ${TERM_ALPHA}
+cursor ${ACCENT}
+selection_background ${ACCENT}
+selection_foreground ${ACCENT_FG}
+active_border_color ${ACCENT}
+url_color ${ACCENT}
+color0 ${BG_ALT}
+color8 ${FG_DIM}
+color6 ${ACCENT}
+color14 ${ACCENT}
+color7 ${FG}
+color15 #ffffff
+EOF
+
+# Apply live if the desktop is running
+if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+    hyprctl reload >/dev/null 2>&1 || true
+    pkill -SIGUSR2 -x waybar 2>/dev/null || true       # waybar reloads its style
+    swaync-client -rs >/dev/null 2>&1 || true
+    pkill -SIGUSR1 -x kitty 2>/dev/null || true         # kitty reloads its config
+    [ "${1:-}" ] && notify-send -a CyberDeck "Theme: $NAME" 2>/dev/null || true
+fi

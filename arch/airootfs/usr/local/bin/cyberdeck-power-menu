@@ -1,0 +1,10 @@
+#!/bin/sh
+# Power menu (Super+X or the power pill): lock, log out, restart, shut down.
+choice=$(printf '%s\n' "Lock" "Log out" "Restart" "Shut down" \
+         | rofi -dmenu -i -p "Power" -theme-str 'window {width: 300px;} listview {lines: 4;}') || exit 0
+case "$choice" in
+    Lock)        loginctl lock-session ;;
+    "Log out")   hyprctl dispatch exit ;;
+    Restart)     systemctl reboot ;;
+    "Shut down") systemctl poweroff ;;
+esac

@@ -1,0 +1,55 @@
+/* CyberDeck launcher: a floating see-through card (blurred behind on Hyprland). */
+configuration {
+    modi: "drun,run,window";
+    show-icons: true;
+    icon-theme: "Papirus-Dark";
+    display-drun: "";
+    drun-display-format: "{name}";
+    font: "Inter 11";
+}
+
+@import "colors.rasi"
+
+* {
+    background-color: transparent;
+    text-color: @fg;
+}
+
+window {
+    width: 560px;
+    border-radius: 18px;
+    border: 1px;
+    border-color: rgba(255, 255, 255, 0.10);
+    background-color: @bg;
+    padding: 18px;
+}
+
+inputbar {
+    background-color: @bg-alt;
+    border-radius: 12px;
+    padding: 10px 14px;
+    spacing: 10px;
+    children: [ prompt, entry ];
+}
+prompt { text-color: @accent; }
+entry { placeholder: "Search apps"; placeholder-color: @fg-dim; }
+
+listview {
+    lines: 7;
+    columns: 1;
+    spacing: 4px;
+    margin: 14px 0 0 0;
+    scrollbar: false;
+}
+
+element {
+    padding: 9px 12px;
+    border-radius: 10px;
+    spacing: 12px;
+}
+element-icon { size: 26px; }
+element selected {
+    background-color: @accent;
+    text-color: @accent-fg;
+}
+element-text selected { text-color: @accent-fg; }

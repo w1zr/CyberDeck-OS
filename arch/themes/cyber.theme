@@ -1,0 +1,11 @@
+# CyberDeck Rice theme: Cyber (CyberDeck's own graphite with the cyan logo accent)
+NAME="Cyber"
+BG="#0d1015"
+BG_ALT="#171c24"
+FG="#e6edf3"
+FG_DIM="#7d8794"
+ACCENT="#22d3ee"
+ACCENT_FG="#0d1015"
+URGENT="#ff5c7a"
+ALPHA="d9"
+TERM_ALPHA="0.72"

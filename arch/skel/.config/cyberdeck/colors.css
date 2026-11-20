@@ -1,0 +1,8 @@
+/* CyberDeck theme: Cyber (default; cyberdeck-theme rewrites this file) */
+@define-color bg #0d1015;
+@define-color bg-alt #171c24;
+@define-color fg #e6edf3;
+@define-color fg-dim #7d8794;
+@define-color accent #22d3ee;
+@define-color accent-fg #0d1015;
+@define-color urgent #ff5c7a;

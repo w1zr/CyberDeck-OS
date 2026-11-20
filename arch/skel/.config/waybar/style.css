@@ -1,0 +1,66 @@
+/* CyberDeck OS bar: every module is its own floating, see-through pill.
+   @bg @bg-alt @fg @fg-dim @accent @accent-fg @urgent come from the active CyberDeck theme. */
+@import "../cyberdeck/colors.css";
+
+* {
+    font-family: "JetBrainsMono Nerd Font", "Inter", sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    border: none;
+    min-height: 0;
+}
+
+window#waybar {
+    background: transparent;
+    color: @fg;
+}
+
+#custom-logo, #workspaces, #mpris, #clock, #custom-weather, #system,
+#pulseaudio, #network, #bluetooth, #battery, #tray, #custom-notifications, #custom-power {
+    background: alpha(@bg, 0.78);
+    border: 1px solid alpha(@fg, 0.08);
+    border-radius: 12px;
+    padding: 2px 12px;
+    margin: 2px 0;
+}
+
+#custom-logo {
+    color: @accent;
+    font-size: 17px;
+    padding: 0 14px 0 12px;
+}
+
+#workspaces { padding: 2px 4px; }
+#workspaces button {
+    color: @fg-dim;
+    padding: 0 9px;
+    border-radius: 9px;
+    margin: 2px 1px;
+    background: transparent;
+}
+#workspaces button.active {
+    color: @accent-fg;
+    background: @accent;
+}
+#workspaces button:hover {
+    background: alpha(@fg, 0.12);
+    color: @fg;
+}
+
+#clock { font-size: 14px; }
+#custom-weather { color: @fg-dim; }
+#system { padding: 2px 6px; }
+#cpu, #memory, #temperature { padding: 0 6px; color: @fg-dim; }
+
+#pulseaudio, #network, #bluetooth { color: @fg; }
+#battery.warning { color: #f5c26b; }
+#battery.critical { color: @urgent; }
+#custom-power { color: @accent; padding: 2px 14px 2px 12px; }
+#custom-notifications { padding: 2px 12px; }
+
+tooltip {
+    background: alpha(@bg, 0.92);
+    border: 1px solid alpha(@fg, 0.10);
+    border-radius: 10px;
+}
+tooltip label { color: @fg; }

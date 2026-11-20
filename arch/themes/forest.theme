@@ -1,0 +1,11 @@
+# CyberDeck Rice theme: Forest (deep green with a soft mint accent)
+NAME="Forest"
+BG="#0f1512"
+BG_ALT="#1a241e"
+FG="#e4efe6"
+FG_DIM="#86a08d"
+ACCENT="#a7e3b4"
+ACCENT_FG="#0f1512"
+URGENT="#ff7a6b"
+ALPHA="d9"
+TERM_ALPHA="0.70"

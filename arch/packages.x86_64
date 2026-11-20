@@ -1,0 +1,84 @@
+# CyberDeck OS (Arch): packages added to Arch's live/rescue base (releng). Arch official repos only.
+
+# --- Login and session ---
+sddm                        # login screen (Qt6, themeable)
+qt6-svg                     # SDDM theme graphics
+qt6-declarative
+hyprland                    # main desktop: tiling compositor with blur, gaps, rounded corners
+xdg-desktop-portal-hyprland # screen sharing, file pickers
+xdg-desktop-portal-gtk
+hyprlock                    # lock screen
+hypridle                    # lock / screen off when idle
+hyprpaper                   # still wallpapers
+polkit-gnome                # password prompts for admin actions
+qt5-wayland                 # Qt apps on Wayland
+qt6-wayland
+
+# --- Shell pieces (the "rice") ---
+waybar                      # floating pill bar
+rofi                        # app launcher, wallpaper and power menus
+swaync                      # notifications and quick-settings center
+kitty                       # see-through GPU terminal
+fastfetch                   # system info with the CyberDeck logo
+cava                        # audio visualizer
+btop                        # system monitor
+cmatrix                     # matrix rain
+playerctl                   # media controls for the bar
+brightnessctl               # brightness keys
+grim                        # screenshots
+slurp                       # pick a screen area
+hyprshot                    # screenshot tool
+wl-clipboard                # clipboard
+cliphist                    # clipboard history
+nwg-look                    # GTK theme settings on Wayland
+matugen                     # color theme from your wallpaper
+gtk-layer-shell             # CyberDeck live wallpaper behind everything
+python-gobject              # CyberDeck tools
+gst-plugins-good            # live wallpaper video
+gst-plugin-gtk
+gst-libav
+
+# --- Lite session (machines without working 3D graphics) ---
+xorg-server
+xorg-xinit
+xfce4-session
+xfwm4
+xfce4-panel
+xfdesktop
+xfce4-settings
+xfce4-terminal
+xfce4-whiskermenu-plugin
+
+# --- Look ---
+papirus-icon-theme
+noto-fonts
+noto-fonts-emoji
+ttf-jetbrains-mono-nerd     # bar and terminal font with icons
+inter-font                  # UI font
+
+# --- Core apps ---
+firefox
+thunar
+thunar-archive-plugin
+tumbler                     # thumbnails
+gvfs
+file-roller
+mousepad
+ristretto
+mpv                         # video player
+pavucontrol
+network-manager-applet
+blueman
+
+# --- System ---
+networkmanager
+pipewire
+pipewire-pulse
+wireplumber
+bluez
+bluez-utils
+sudo
+zram-generator              # compressed RAM swap
+mesa
+vulkan-swrast               # software Vulkan for VMs without 3D
+virtualbox-guest-utils      # VM screen resize, clipboard (only active inside VirtualBox)

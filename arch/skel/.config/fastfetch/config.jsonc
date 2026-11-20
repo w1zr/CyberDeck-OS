@@ -1,0 +1,32 @@
+// CyberDeck OS fastfetch: the CyberDeck mark beside your system info (Arch-style layout).
+{
+    "logo": {
+        "type": "file",
+        "source": "/usr/share/cyberdeck/fastfetch-logo.txt",
+        "color": { "1": "white", "2": "cyan" },
+        "padding": { "top": 1, "left": 2, "right": 4 }
+    },
+    "display": {
+        "separator": "  ",
+        "color": { "keys": "cyan", "title": "cyan" },
+        "key": { "width": 11 }
+    },
+    "modules": [
+        "title",
+        "separator",
+        { "type": "os", "key": "OS" },
+        { "type": "kernel", "key": "Kernel" },
+        { "type": "uptime", "key": "Uptime" },
+        { "type": "packages", "key": "Packages" },
+        { "type": "shell", "key": "Shell" },
+        { "type": "display", "key": "Display" },
+        { "type": "wm", "key": "WM" },
+        { "type": "theme", "key": "Theme" },
+        { "type": "terminal", "key": "Terminal" },
+        { "type": "cpu", "key": "CPU" },
+        { "type": "gpu", "key": "GPU" },
+        { "type": "memory", "key": "Memory" },
+        "break",
+        "colors"
+    ]
+}
