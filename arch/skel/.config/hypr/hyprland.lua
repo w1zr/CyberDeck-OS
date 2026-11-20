@@ -8,9 +8,15 @@ local ok, c = pcall(dofile, home .. "/.config/hypr/cyberdeck_colors.lua")
 if not ok then
     c = { accent = "rgba(22d3eeff)", accent2 = "rgba(7d8794ff)", border = "rgba(171c24aa)" }
 end
+-- Gaps, rounding, transparency, blur, animations, scale: CyberDeck Settings (cyberdeck-apply).
+local look = { gaps_in = 6, gaps_out = 14, rounding = 14, active_opacity = 0.96,
+               inactive_opacity = 0.88, blur = true, blur_size = 8, blur_passes = 3,
+               animations = true, scale = 1 }
+local ok2, l = pcall(dofile, home .. "/.config/hypr/cyberdeck_look.lua")
+if ok2 and type(l) == "table" then for k, v in pairs(l) do look[k] = v end end
 
--- scale 1: "auto" picked 2x in VirtualBox, doubling everything. Change it in user.lua for HiDPI screens.
-hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
+-- Scale 1 by default ("auto" picked 2x in VirtualBox). Change it in CyberDeck Settings > System.
+hl.monitor({ output = "", mode = "preferred", position = "auto", scale = look.scale })
 
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
@@ -19,9 +25,8 @@ hl.env("GDK_BACKEND", "wayland,x11")
 
 ---------------- start-up ----------------
 hl.on("hyprland.start", function()
-    hl.exec_cmd("cyberdeck-theme")
+    hl.exec_cmd("cyberdeck-apply --start")      -- theme colors, bar settings, then starts the bar
     hl.exec_cmd("cyberdeck-wallpaper --restore")
-    hl.exec_cmd("waybar")
     hl.exec_cmd("swaync")
     hl.exec_cmd("hypridle")
     hl.exec_cmd("/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1")
@@ -31,8 +36,8 @@ end)
 ---------------- look ----------------
 hl.config({
     general = {
-        gaps_in = 6,
-        gaps_out = 14,
+        gaps_in = look.gaps_in,
+        gaps_out = look.gaps_out,
         border_size = 2,
         col = {
             active_border = { colors = { c.accent, c.accent2 }, angle = 45 },
@@ -42,16 +47,16 @@ hl.config({
         layout = "dwindle",
     },
     decoration = {
-        rounding = 14,
+        rounding = look.rounding,
         rounding_power = 2,
-        active_opacity = 0.96,
-        inactive_opacity = 0.88,
+        active_opacity = look.active_opacity,
+        inactive_opacity = look.inactive_opacity,
         fullscreen_opacity = 1.0,
         shadow = { enabled = true, range = 22, render_power = 3, color = 0x66000000 },
         blur = {
-            enabled = true,
-            size = 8,
-            passes = 3,
+            enabled = look.blur,
+            size = look.blur_size,
+            passes = look.blur_passes,
             new_optimizations = true,
             ignore_opacity = true,
             xray = false,
@@ -59,7 +64,7 @@ hl.config({
             vibrancy = 0.17,
         },
     },
-    animations = { enabled = true },
+    animations = { enabled = look.animations },
     dwindle = { preserve_split = true },
     misc = {
         force_default_wallpaper = 0,
@@ -89,14 +94,14 @@ hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 ---------------- blur behind the bar, launcher and notifications ----------------
 for _, ns in ipairs({ "waybar", "rofi", "swaync-control-center", "swaync-notification-window" }) do
     hl.layer_rule({ name = "glass-" .. ns, match = { namespace = "^" .. ns .. "$" },
-                    blur = true, ignore_alpha = 0.0 })
+                    blur = look.blur, ignore_alpha = 0.0 })
 end
 
 ---------------- window rules ----------------
 hl.window_rule({ name = "float-tools",
     match = { class = "^(pavucontrol|org.pulseaudio.pavucontrol|blueman-manager|nm-connection-editor)$" },
     float = true, size = "760 520" })
-hl.window_rule({ name = "glass-terminal", match = { class = "^(foot)$" }, opacity = "0.92 0.85" })
+-- (foot's own see-through background comes from the theme / Transparency setting)
 
 ---------------- keys (Super = the Windows key) ----------------
 local mod = "SUPER"
@@ -112,6 +117,7 @@ hl.bind(mod .. " + F", hl.dsp.window.fullscreen())
 hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mod .. " + J", hl.dsp.layout("togglesplit"))
+hl.bind(mod .. " + I", run("cyberdeck-settings"))
 hl.bind(mod .. " + T", run("cyberdeck-theme --pick"))
 hl.bind(mod .. " + W", run("cyberdeck-wallpaper --pick"))
 hl.bind(mod .. " + N", run("swaync-client -t -sw"))

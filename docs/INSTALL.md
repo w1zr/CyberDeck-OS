@@ -76,8 +76,9 @@ tools are included too.
 | Super+E / Super+B | files / Firefox |
 | Super+Q | close window |
 | Super+F / Super+V | fullscreen / float window |
+| Super+I | **CyberDeck Settings**: layout (CyberDeck, Mac-style, Windows-style), theme, transparency and blur, bar position/style/items, dock, clock, wallpaper, device name, lock timer, display scale |
 | Super+T | colour theme (Mono, Forest, Ember, Cyber) |
-| Super+W | wallpaper (add your own to `~/Pictures/Wallpapers`) |
+| Super+W | wallpaper (add your own in Settings > Wallpaper, or to `~/Pictures/Wallpapers`) |
 | Super+Shift+Enter | showcase layout (btop, fastfetch, matrix, cava) |
 | Super+N | notifications |
 | Super+L | lock screen |

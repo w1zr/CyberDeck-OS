@@ -1,0 +1,464 @@
+#!/usr/bin/env python3
+"""CyberDeck Settings: layout, colors, glass, bar, dock, wallpaper and system options.
+
+Every change is saved to ~/.config/cyberdeck/settings.json and applied right away by
+cyberdeck-apply (colors by cyberdeck-theme, wallpapers by cyberdeck-wallpaper).
+"""
+import glob
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
+
+HOME = os.path.expanduser("~")
+CFG = os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config"))
+STATE = os.path.join(CFG, "cyberdeck")
+SETTINGS = os.path.join(STATE, "settings.json")
+THEMES = "/usr/share/cyberdeck/themes"
+WALL_DIRS = ["/usr/share/backgrounds/cyberdeck", os.path.join(HOME, "Pictures", "Wallpapers")]
+USER_WALLS = WALL_DIRS[1]
+PICTURE_EXT = (".png", ".jpg", ".jpeg", ".webp")
+
+
+def current_settings():
+    try:
+        out = subprocess.run(["cyberdeck-apply", "--dump"], capture_output=True, text=True,
+                             timeout=10).stdout
+        return json.loads(out)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return {}
+
+
+def read_theme_names():
+    names = []
+    for path in sorted(glob.glob(os.path.join(THEMES, "*.theme"))):
+        tid = os.path.basename(path)[:-6]
+        label = tid.title()
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("NAME="):
+                    label = line.split("=", 1)[1].strip().strip('"')
+        names.append((tid, label))
+    return names
+
+
+def os_name():
+    try:
+        with open("/etc/os-release", encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("PRETTY_NAME="):
+                    return line.split("=", 1)[1].strip().strip('"')
+    except OSError:
+        pass
+    return "CyberDeck OS"
+
+
+class Settings(Adw.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title="CyberDeck Settings")
+        self.set_default_size(780, 680)
+        self.s = current_settings()
+        self.pending = {}
+        self.timer = 0
+        self.loading = False
+
+        self.toasts = Adw.ToastOverlay()
+        stack = Adw.ViewStack()
+        for name, title, icon, page in (
+            ("look", "Look", "preferences-desktop-appearance-symbolic", self.look_page()),
+            ("bar", "Bar", "view-app-grid-symbolic", self.bar_page()),
+            ("wallpaper", "Wallpaper", "preferences-desktop-wallpaper-symbolic", self.wall_page()),
+            ("system", "System", "computer-symbolic", self.system_page()),
+        ):
+            stack.add_titled_with_icon(page, name, title, icon)
+        header = Adw.HeaderBar()
+        switcher = Adw.ViewSwitcher(stack=stack, policy=Adw.ViewSwitcherPolicy.WIDE)
+        header.set_title_widget(switcher)
+        view = Adw.ToolbarView()
+        view.add_top_bar(header)
+        view.set_content(stack)
+        self.toasts.set_child(view)
+        self.set_content(self.toasts)
+        self.refresh()
+
+    # ---------------------------------------------------------- helpers
+    def toast(self, text):
+        self.toasts.add_toast(Adw.Toast(title=text, timeout=3))
+
+    def queue(self, key, value):
+        """Save + apply after a short pause, so sliders don't restart the bar on every step."""
+        if self.loading:
+            return
+        self.s[key] = value
+        self.pending[key] = value
+        if self.timer:
+            GLib.source_remove(self.timer)
+        self.timer = GLib.timeout_add(450, self.flush)
+
+    def flush(self):
+        self.timer = 0
+        if not self.pending:
+            return False
+        args = ["cyberdeck-apply", "--set"]
+        for k, v in self.pending.items():
+            if isinstance(v, bool):
+                v = "true" if v else "false"
+            args.append(f"{k}={v}")
+        self.pending = {}
+        try:
+            subprocess.Popen(args, start_new_session=True)
+        except OSError as e:
+            self.toast(f"Could not apply: {e}")
+        return False
+
+    def combo(self, title, subtitle, options, key, on_change=None):
+        """options: list of (value, label)"""
+        row = Adw.ComboRow(title=title, subtitle=subtitle or "")
+        row.set_model(Gtk.StringList.new([label for _, label in options]))
+        row._options = options
+        row._key = key
+
+        def changed(r, _p):
+            if self.loading:
+                return
+            value = r._options[r.get_selected()][0]
+            if on_change:
+                on_change(value)
+            else:
+                self.queue(key, value)
+        row.connect("notify::selected", changed)
+        return row
+
+    def switch(self, title, subtitle, key):
+        row = Adw.SwitchRow(title=title, subtitle=subtitle or "")
+        row._key = key
+        row.connect("notify::active", lambda r, _p: self.queue(key, r.get_active()))
+        return row
+
+    def slider(self, title, subtitle, key, lo, hi, step=1):
+        row = Adw.ActionRow(title=title, subtitle=subtitle or "")
+        scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, lo, hi, step)
+        scale.set_size_request(240, -1)
+        scale.set_draw_value(True)
+        scale.set_value_pos(Gtk.PositionType.RIGHT)
+        scale.set_valign(Gtk.Align.CENTER)
+        scale.connect("value-changed", lambda sc: self.queue(key, int(sc.get_value())))
+        row.add_suffix(scale)
+        row._scale = scale
+        row._key = key
+        return row
+
+    # ---------------------------------------------------------- pages
+    def look_page(self):
+        page = Adw.PreferencesPage()
+
+        g = Adw.PreferencesGroup(title="Layout",
+                                 description="Sets the bar and dock at once; fine-tune them on the Bar page.")
+        self.layout_row = self.combo(
+            "Desktop layout", "CyberDeck: floating pills. Mac: top bar and dock. Windows: taskbar.",
+            [("cyberdeck", "CyberDeck"), ("mac", "Mac-style"), ("windows", "Windows-style")],
+            "layout", on_change=self.set_layout)
+        g.add(self.layout_row)
+        page.add(g)
+
+        g = Adw.PreferencesGroup(title="Colors")
+        self.themes = read_theme_names()
+        self.theme_row = self.combo("Theme", "Window borders, bar, launcher, notifications, terminal",
+                                    self.themes, "theme", on_change=self.set_theme)
+        g.add(self.theme_row)
+        page.add(g)
+
+        g = Adw.PreferencesGroup(title="Glass")
+        self.rows = []
+        self.rows.append(self.slider("Transparency", "0 = solid, 100 = clear glass",
+                                     "transparency", 0, 100, 5))
+        self.rows.append(self.combo("Blur behind glass", None,
+                                    [("off", "Off"), ("soft", "Soft"), ("strong", "Strong")], "blur"))
+        for r in self.rows[-2:]:
+            g.add(r)
+        page.add(g)
+
+        g = Adw.PreferencesGroup(title="Windows")
+        for r in (self.slider("Corner rounding", None, "rounding", 0, 30),
+                  self.slider("Gaps", "Space around windows", "gaps", 0, 40),
+                  self.switch("Animations", None, "animations")):
+            self.rows.append(r)
+            g.add(r)
+        page.add(g)
+        return page
+
+    def bar_page(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(title="Bar")
+        for r in (
+            self.combo("Position", None, [("top", "Top"), ("bottom", "Bottom"),
+                                          ("left", "Left"), ("right", "Right")], "bar_position"),
+            self.combo("Style", None, [("pills", "Floating pills"), ("panel", "Solid panel")],
+                       "bar_style"),
+            self.combo("Size", None, [("compact", "Compact"), ("normal", "Normal"),
+                                      ("large", "Large")], "bar_size"),
+            self.switch("Open apps in the bar", "Like a Windows taskbar", "taskbar"),
+            self.switch("Dock", "Pinned and open apps along the bottom, like a Mac", "dock"),
+        ):
+            self.rows.append(r)
+            g.add(r)
+        page.add(g)
+
+        g = Adw.PreferencesGroup(title="Show in the bar")
+        self.item_rows = []
+        for key, title, sub in (
+            ("workspaces", "Workspaces", None), ("media", "Now playing", "Music and video controls"),
+            ("weather", "Weather", "From wttr.in, which estimates your location from your IP"),
+            ("system", "CPU and memory", None), ("volume", "Volume", None),
+            ("network", "Network", "Shows Ethernet or Wi-Fi"), ("bluetooth", "Bluetooth", None),
+            ("battery", "Battery", "Only shows on laptops"), ("tray", "App icons (tray)", None),
+            ("notifications", "Notifications", None), ("power", "Power button", None),
+        ):
+            row = Adw.SwitchRow(title=title, subtitle=sub or "")
+            row._item = key
+            row.connect("notify::active", self.item_changed)
+            self.item_rows.append(row)
+            g.add(row)
+        page.add(g)
+
+        g = Adw.PreferencesGroup(title="Clock")
+        for r in (self.switch("24-hour clock", None, "clock_24h"),
+                  self.switch("Show seconds", None, "clock_seconds"),
+                  self.switch("Show the date", None, "clock_date")):
+            self.rows.append(r)
+            g.add(r)
+        page.add(g)
+        return page
+
+    def wall_page(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(title="Wallpaper",
+                                 description="Click a picture to use it. Super+W also picks one.")
+        add = Gtk.Button(label="Add pictures...", valign=Gtk.Align.CENTER)
+        add.add_css_class("suggested-action")
+        add.connect("clicked", self.add_pictures)
+        g.set_header_suffix(add)
+        self.flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=4,
+                                min_children_per_line=2, row_spacing=12, column_spacing=12,
+                                homogeneous=True)
+        g.add(self.flow)
+        page.add(g)
+        self.fill_walls()
+        return page
+
+    def system_page(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(title="This computer")
+        self.host_row = Adw.EntryRow(title="Device name", show_apply_button=True)
+        self.host_row.set_text(GLib.get_host_name())
+        self.host_row.connect("apply", self.set_hostname)
+        g.add(self.host_row)
+        about = Adw.ActionRow(title="System", subtitle=os_name())
+        g.add(about)
+        page.add(g)
+
+        g = Adw.PreferencesGroup(title="Security")
+        r = self.combo("Lock the screen after", "Unlocking asks for your password",
+                       [(5, "5 minutes"), (10, "10 minutes"), (15, "15 minutes"),
+                        (30, "30 minutes"), (0, "Never")], "lock_minutes")
+        self.rows.append(r)
+        g.add(r)
+        pw = Adw.ActionRow(title="Password", subtitle="Used to sign in, unlock and for sudo")
+        b = Gtk.Button(label="Change...", valign=Gtk.Align.CENTER)
+        b.connect("clicked", lambda _b: subprocess.Popen(
+            ["foot", "--title", "Change password", "sh", "-c",
+             "passwd; echo; echo Press Enter to close.; read _"], start_new_session=True))
+        pw.add_suffix(b)
+        g.add(pw)
+        lock = Adw.ActionRow(title="Lock now", subtitle="Super+L")
+        b = Gtk.Button(label="Lock", valign=Gtk.Align.CENTER)
+        b.connect("clicked", lambda _b: subprocess.Popen(["loginctl", "lock-session"]))
+        lock.add_suffix(b)
+        g.add(lock)
+        page.add(g)
+
+        g = Adw.PreferencesGroup(title="Display")
+        r = self.combo("Scale", "Bigger text and controls on high-resolution screens",
+                       [(1.0, "100%"), (1.25, "125%"), (1.5, "150%"), (2.0, "200%")], "scale")
+        self.rows.append(r)
+        g.add(r)
+        page.add(g)
+        return page
+
+    # ---------------------------------------------------------- state
+    def refresh(self):
+        """Show the current settings in every control."""
+        self.loading = True
+        s = self.s
+        for r in self.rows:
+            v = s.get(r._key)
+            if isinstance(r, Adw.ComboRow):
+                for i, (val, _l) in enumerate(r._options):
+                    if val == v:
+                        r.set_selected(i)
+            elif isinstance(r, Adw.SwitchRow):
+                r.set_active(bool(v))
+            elif hasattr(r, "_scale") and v is not None:
+                r._scale.set_value(v)
+        for r in self.item_rows:
+            r.set_active(bool(s.get("items", {}).get(r._item, True)))
+        for i, (val, _l) in enumerate(self.layout_row._options):
+            if val == s.get("layout"):
+                self.layout_row.set_selected(i)
+        try:
+            with open(os.path.join(STATE, "theme"), encoding="utf-8") as f:
+                cur = f.read().strip()
+        except OSError:
+            cur = "cyber"
+        for i, (tid, _l) in enumerate(self.themes):
+            if tid == cur:
+                self.theme_row.set_selected(i)
+        self.loading = False
+
+    def set_layout(self, value):
+        self.flush()
+        subprocess.run(["cyberdeck-apply", "--set", f"layout={value}"])
+        self.s = current_settings()
+        self.refresh()
+        self.toast("Layout applied")
+
+    def set_theme(self, value):
+        subprocess.run(["cyberdeck-theme", value])
+        App.load_theme_colors()
+
+    def item_changed(self, row, _p):
+        if self.loading:
+            return
+        self.s.setdefault("items", {})[row._item] = row.get_active()
+        self.pending[f"items.{row._item}"] = row.get_active()
+        if self.timer:
+            GLib.source_remove(self.timer)
+        self.timer = GLib.timeout_add(450, self.flush)
+
+    def set_hostname(self, row):
+        name = row.get_text().strip()
+        valid = name and len(name) <= 63 and all(c.isalnum() or c == "-" for c in name) \
+            and not name.startswith("-") and not name.endswith("-")
+        if not valid:
+            self.toast("Use letters, numbers and dashes (up to 63)")
+            return
+        # systemd-hostnamed asks for your password through the desktop's polkit agent; run it
+        # without blocking so this window keeps drawing while the password prompt is open.
+        proc = Gio.Subprocess.new(["hostnamectl", "set-hostname", name],
+                                  Gio.SubprocessFlags.STDERR_PIPE)
+
+        def done(p, res):
+            try:
+                _ok, _out, err = p.communicate_utf8_finish(res)
+            except GLib.Error as e:
+                err = e.message
+            if p.get_successful():
+                self.toast(f"Device name: {name}")
+            else:
+                msg = (err or "").strip().splitlines()
+                self.toast("Not changed: " + (msg[-1] if msg else "cancelled"))
+                row.set_text(GLib.get_host_name())
+        proc.communicate_utf8_async(None, None, done)
+
+    # ---------------------------------------------------------- wallpapers
+    def fill_walls(self):
+        child = self.flow.get_first_child()
+        while child:
+            nxt = child.get_next_sibling()
+            self.flow.remove(child)
+            child = nxt
+        files = []
+        for d in WALL_DIRS:
+            files += sorted(p for p in glob.glob(os.path.join(d, "*"))
+                            if p.lower().endswith(PICTURE_EXT) and not p.endswith("/wallpaper.png"))
+        for path in files:
+            pic = Gtk.Picture.new_for_filename(path)
+            pic.set_content_fit(Gtk.ContentFit.COVER)
+            pic.set_size_request(160, 90)
+            frame = Gtk.Button(child=pic, tooltip_text=os.path.basename(path))
+            frame.add_css_class("flat")
+            frame.connect("clicked", lambda _b, p=path: self.set_wall(p))
+            self.flow.append(frame)
+
+    def set_wall(self, path):
+        subprocess.Popen(["cyberdeck-wallpaper", path], start_new_session=True)
+        self.toast(os.path.basename(path))
+
+    def add_pictures(self, _btn):
+        dialog = Gtk.FileDialog(title="Add wallpapers")
+        f = Gtk.FileFilter(name="Pictures")
+        for ext in PICTURE_EXT:
+            f.add_suffix(ext[1:])
+        filters = Gio.ListStore.new(Gtk.FileFilter)
+        filters.append(f)
+        dialog.set_filters(filters)
+        dialog.open_multiple(self, None, self.pictures_chosen)
+
+    def pictures_chosen(self, dialog, result):
+        try:
+            files = dialog.open_multiple_finish(result)
+        except GLib.Error:
+            return
+        os.makedirs(USER_WALLS, exist_ok=True)
+        n = 0
+        for i in range(files.get_n_items()):
+            src = files.get_item(i).get_path()
+            if src and src.lower().endswith(PICTURE_EXT):
+                shutil.copy2(src, os.path.join(USER_WALLS, os.path.basename(src)))
+                n += 1
+        self.fill_walls()
+        self.toast(f"Added {n} picture(s) to Pictures/Wallpapers")
+
+
+class App(Adw.Application):
+    provider = None
+
+    def __init__(self):
+        super().__init__(application_id="org.cyberdeck.Settings",
+                         flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK)
+        self.load_theme_colors()
+
+    @staticmethod
+    def load_theme_colors():
+        """Use the CyberDeck theme's accent instead of the default blue."""
+        colors = {}
+        try:
+            with open(os.path.join(STATE, "colors.css"), encoding="utf-8") as f:
+                for line in f:
+                    parts = line.strip().rstrip(";").split()
+                    if len(parts) == 3 and parts[0] == "@define-color":
+                        colors[parts[1]] = parts[2]
+        except OSError:
+            return
+        if "accent" not in colors:
+            return
+        a, afg = colors["accent"], colors.get("accent-fg", "#000000")
+        css = (f"@define-color accent_bg_color {a}; @define-color accent_color {a}; "
+               f"@define-color accent_fg_color {afg}; "
+               f":root {{ --accent-bg-color: {a}; --accent-color: {a}; --accent-fg-color: {afg}; }}")
+        display = Gdk.Display.get_default()
+        if App.provider is not None:
+            Gtk.StyleContext.remove_provider_for_display(display, App.provider)
+        App.provider = Gtk.CssProvider()
+        App.provider.load_from_string(css)
+        Gtk.StyleContext.add_provider_for_display(
+            display, App.provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+    def do_activate(self):
+        win = self.props.active_window or Settings(self)
+        win.present()
+
+
+if __name__ == "__main__":
+    sys.exit(App().run(sys.argv))

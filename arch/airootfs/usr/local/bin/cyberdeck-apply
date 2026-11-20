@@ -1,0 +1,564 @@
+#!/usr/bin/env python3
+"""CyberDeck look and layout: turns ~/.config/cyberdeck/settings.json into the real config files.
+
+    cyberdeck-apply            write the files and reload the running desktop
+    cyberdeck-apply --start    at login (Hyprland start-up): write the files, start the bar
+    cyberdeck-apply --get KEY  print one setting (for scripts)
+    cyberdeck-apply --dump     print all settings as JSON (CyberDeck Settings reads this)
+    cyberdeck-apply --set KEY=VALUE [...]   change settings, then apply
+
+What it writes (all in ~/.config):
+    waybar/config.jsonc, waybar/style.css   the bar (position, style, size, items, clock)
+    hypr/cyberdeck_look.lua                  gaps, rounding, transparency, blur, animations, scale
+    hypr/hypridle.conf                       lock after N minutes
+    cyberdeck/term_alpha                     terminal see-through amount (read by cyberdeck-theme)
+Your own edits belong in hypr/user.lua; the files above are regenerated.
+"""
+import json
+import os
+import subprocess
+import sys
+
+HOME = os.path.expanduser("~")
+CFG = os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config"))
+STATE = os.path.join(CFG, "cyberdeck")
+SETTINGS = os.path.join(STATE, "settings.json")
+
+DEFAULTS = {
+    "layout": "cyberdeck",        # cyberdeck | mac | windows  (presets; see LAYOUTS)
+    "transparency": 40,           # 0 solid .. 100 very see-through (bar, windows, terminal)
+    "blur": "strong",             # off | soft | strong
+    "rounding": 14,               # window corner radius, px
+    "gaps": 14,                   # space around windows, px
+    "animations": True,
+    "scale": 1.0,                 # display scale
+    "bar_position": "top",        # top | bottom | left | right
+    "bar_style": "pills",         # pills (floating, one per item) | panel (one solid strip)
+    "bar_size": "normal",         # compact | normal | large
+    "dock": False,                # a second bar with open apps (Mac-style dock)
+    "pinned": ["firefox", "thunar", "foot", "cyberdeck-settings"],  # dock apps
+    "taskbar": False,             # open apps in the main bar (Windows-style)
+    "items": {
+        "workspaces": True, "media": True, "weather": True, "system": True, "volume": True,
+        "network": True, "bluetooth": True, "battery": True, "tray": True,
+        "notifications": True, "power": True,
+    },
+    "clock_24h": False,
+    "clock_seconds": False,
+    "clock_date": False,
+    "lock_minutes": 10,           # 0 = never lock by itself
+}
+
+# Layout presets only change these keys; everything else stays as the user set it.
+LAYOUTS = {
+    "cyberdeck": {"bar_position": "top", "bar_style": "pills", "bar_size": "normal", "dock": False,
+                  "taskbar": False},
+    "mac": {"bar_position": "top", "bar_style": "panel", "bar_size": "compact", "dock": True,
+            "taskbar": False},
+    "windows": {"bar_position": "bottom", "bar_style": "panel", "bar_size": "large", "dock": False,
+                "taskbar": True},
+}
+
+# JetBrainsMono Nerd Font icons
+I = {
+    "logo": "⬢", "play": "", "pause": "", "cpu": "", "mem": "\U000f035b",
+    "mute": "", "vol": ["", "", ""], "wifi": "",
+    "eth": "\U000f0200", "nonet": "\U000f0201", "bt": "", "plug": "",
+    "bat": ["", "", "", "", ""], "bell": "",
+    "bell_off": "", "power": "",
+}
+
+
+def load():
+    s = json.loads(json.dumps(DEFAULTS))
+    try:
+        with open(SETTINGS, encoding="utf-8") as f:
+            user = json.load(f)
+        items = user.pop("items", {})
+        s.update({k: v for k, v in user.items() if k in DEFAULTS})
+        s["items"].update({k: bool(v) for k, v in items.items() if k in DEFAULTS["items"]})
+    except (OSError, ValueError):
+        pass
+    return s
+
+
+def save(s):
+    os.makedirs(STATE, exist_ok=True)
+    tmp = SETTINGS + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(s, f, indent=2)
+    os.replace(tmp, SETTINGS)
+
+
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
+def clamp(v, lo, hi):
+    return max(lo, min(hi, v))
+
+
+# ---------------------------------------------------------------- bar
+def desktop_entry(app_id):
+    """(name, icon path, command) for an installed app, or None."""
+    dirs = [os.path.join(HOME, ".local/share/applications"), "/usr/share/applications"]
+    for d in dirs:
+        path = os.path.join(d, app_id + ".desktop")
+        if not os.path.exists(path):
+            continue
+        name = icon = cmd = None
+        with open(path, encoding="utf-8", errors="replace") as f:
+            in_main = False
+            for line in f:
+                line = line.strip()
+                if line.startswith("["):
+                    in_main = line == "[Desktop Entry]"
+                elif in_main and "=" in line:
+                    k, v = line.split("=", 1)
+                    if k == "Name" and name is None:
+                        name = v
+                    elif k == "Icon":
+                        icon = v
+                    elif k == "Exec":
+                        cmd = " ".join(w for w in v.split() if not w.startswith("%"))
+        if not cmd:
+            return None
+        return name or app_id, icon_path(icon or app_id), cmd
+    return None
+
+
+def icon_path(icon):
+    if icon.startswith("/"):
+        return icon
+    for cand in ("/usr/share/icons/Papirus/48x48/apps/%s.svg",
+                 "/usr/share/icons/hicolor/scalable/apps/%s.svg",
+                 "/usr/share/icons/hicolor/256x256/apps/%s.png",
+                 "/usr/share/icons/hicolor/48x48/apps/%s.png",
+                 "/usr/share/pixmaps/%s.png", "/usr/share/pixmaps/%s.svg"):
+        if os.path.exists(cand % icon):
+            return cand % icon
+    return "/usr/share/icons/Papirus/48x48/apps/application-x-executable.svg"
+
+
+def bar_config(s):
+    pos = s["bar_position"]
+    vertical = pos in ("left", "right")
+    pills = s["bar_style"] == "pills"
+    it = s["items"]
+    size = {"compact": 28, "normal": 34, "large": 42}[s["bar_size"]]
+
+    if s["clock_24h"]:
+        fmt = "%H:%M:%S" if s["clock_seconds"] else "%H:%M"
+    else:
+        fmt = "%I:%M:%S %p" if s["clock_seconds"] else "%I:%M %p"
+    if vertical:   # narrow bar: stack hours over minutes
+        fmt = "%H\n%M" if s["clock_24h"] else "%I\n%M"
+    elif s["clock_date"]:
+        fmt = "%a %b %d  " + fmt
+
+    left = ["custom/logo"]
+    if it["workspaces"]:
+        left.append("hyprland/workspaces")
+    left.append("custom/install")
+    center = ["clock"]
+    right = []
+    if s["taskbar"] and not vertical:
+        center = ["wlr/taskbar"]
+    if it["media"] and not vertical:
+        (left if not s["taskbar"] else right).append("mpris")
+    if it["weather"] and not vertical:
+        right.append("custom/weather")
+    if it["system"]:
+        right.append("group/system")
+    for key, mod in (("volume", "pulseaudio"), ("network", "network"),
+                     ("bluetooth", "bluetooth"), ("battery", "battery"), ("tray", "tray")):
+        if it[key]:
+            right.append(mod)
+    if s["taskbar"] and not vertical:
+        right.append("clock")
+    if it["notifications"]:
+        right.append("custom/notifications")
+    if it["power"]:
+        right.append("custom/power")
+    if s["layout"] == "mac" and not vertical:
+        # Mac-style: apps and workspaces on the left, everything else on the right, clock last
+        right = [m for m in right if m != "custom/power"] + ["clock"] + \
+                (["custom/power"] if it["power"] else [])
+        center = []
+
+    margin = 8 if pills else 0
+    bar = {
+        "name": "main",
+        "layer": "top",
+        "position": pos,
+        "spacing": 4 if pills else 0,
+        "exclusive": True,
+        "modules-left": left,
+        "modules-center": center,
+        "modules-right": right,
+        "custom/logo": {
+            "format": I["logo"],
+            "tooltip-format": "Apps (Super+Space) - right-click: CyberDeck Settings",
+            "on-click": "rofi -show drun",
+            "on-click-right": "cyberdeck-settings",
+        },
+        "custom/install": {
+            "exec": "echo Install", "exec-if": "test -d /run/archiso", "interval": "once",
+            "tooltip-format": "Install CyberDeck OS on this computer",
+            "on-click": "cyberdeck-install",
+        },
+        "hyprland/workspaces": {"format": "{name}", "on-click": "activate",
+                                "persistent-workspaces": {"*": 4}},
+        "wlr/taskbar": {"format": "{icon}", "icon-size": max(16, size - 14),
+                        "tooltip-format": "{title}", "on-click": "activate",
+                        "on-click-middle": "close", "ignore-list": []},
+        "mpris": {
+            "format": "{status_icon}  {dynamic}", "dynamic-order": ["artist", "title"],
+            "dynamic-len": 34, "status-icons": {"playing": I["play"], "paused": I["pause"]},
+            "on-click": "playerctl play-pause", "on-scroll-up": "playerctl next",
+            "on-scroll-down": "playerctl previous",
+        },
+        "clock": {
+            "format": "{:" + fmt + "}",
+            "format-alt": "{:%A, %B %d}",
+            "tooltip-format": "<tt>{calendar}</tt>",
+            "calendar": {"mode": "month", "format": {"today": "<b><u>{}</u></b>"}},
+            "interval": 1 if s["clock_seconds"] else 60,
+        },
+        "custom/weather": {
+            # wttr.in estimates your location from your IP address; turn Weather off to stop it.
+            "exec": "curl -sf --max-time 6 'https://wttr.in/?format=%c%t' | sed 's/+//; s/  */ /'",
+            "interval": 900, "tooltip": False,
+        },
+        "group/system": {"orientation": "inherit", "modules": ["cpu", "memory"]},
+        "cpu": {"format": I["cpu"] + (" {usage}%" if not vertical else ""), "interval": 3,
+                "tooltip-format": "CPU {usage}%"},
+        "memory": {"format": I["mem"] + (" {used:0.1f}G" if not vertical else ""), "interval": 5,
+                   "tooltip-format": "Memory {used:0.1f} of {total:0.1f} GB"},
+        "pulseaudio": {
+            "format": "{icon}" + (" {volume}%" if not vertical else ""),
+            "format-muted": I["mute"], "format-icons": {"default": I["vol"]},
+            "tooltip-format": "Volume {volume}%",
+            "on-click": "pavucontrol", "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+        },
+        "network": {
+            "format-wifi": I["wifi"] + (" {signalStrength}%" if not vertical else ""),
+            "format-ethernet": I["eth"], "format-disconnected": I["nonet"],
+            "tooltip-format-wifi": "Wi-Fi: {essid} ({signalStrength}%) {ipaddr}",
+            "tooltip-format-ethernet": "Ethernet: {ifname} {ipaddr}",
+            "tooltip-format-disconnected": "Not connected",
+            "on-click": "nm-connection-editor",
+        },
+        "bluetooth": {"format": "", "format-connected": I["bt"] + (" {device_alias}" if not vertical else ""),
+                      "format-disabled": "", "on-click": "blueman-manager"},
+        "battery": {
+            "states": {"warning": 25, "critical": 12},
+            "format": "{icon}" + (" {capacity}%" if not vertical else ""),
+            "format-charging": I["plug"] + (" {capacity}%" if not vertical else ""),
+            "format-icons": I["bat"],
+        },
+        "tray": {"icon-size": 16, "spacing": 8},
+        "custom/notifications": {
+            "exec": "swaync-client -swb", "return-type": "json", "format": "{icon}",
+            "format-icons": {"notification": I["bell"], "none": I["bell"],
+                             "dnd-notification": I["bell_off"], "dnd-none": I["bell_off"]},
+            "on-click": "swaync-client -t -sw", "escape": True,
+        },
+        "custom/power": {"format": I["power"], "tooltip-format": "Lock, log out, restart, shut down",
+                         "on-click": "cyberdeck-power-menu"},
+    }
+    if vertical:
+        bar["width"] = size + 10
+        bar.update({"margin-top": margin, "margin-bottom": margin,
+                    "margin-left" if pos == "left" else "margin-right": margin})
+    else:
+        bar["height"] = size
+        bar.update({"margin-left": margin, "margin-right": margin,
+                    "margin-top" if pos == "top" else "margin-bottom": margin})
+    bars = [bar]
+
+    if s["dock"]:
+        dock_pos = "bottom" if pos != "bottom" else "top"
+        dock = {
+            "name": "dock",
+            "layer": "top",
+            "position": dock_pos,
+            "height": 56,
+            "exclusive": True,                # windows stay above the dock
+            "margin-bottom" if dock_pos == "bottom" else "margin-top": 8,
+            "modules-center": ["group/dock"],
+            "group/dock": {"orientation": "horizontal", "modules": []},
+            "wlr/taskbar": {"format": "{icon}", "icon-size": 40, "tooltip-format": "{title}",
+                            "on-click": "activate", "on-click-middle": "close"},
+        }
+        # pinned apps first (click to open), then the open windows
+        for n, app in enumerate(s.get("pinned", [])):
+            e = desktop_entry(app)
+            if not e:
+                continue
+            key = "image#pin%d" % n
+            dock["group/dock"]["modules"].append(key)
+            dock[key] = {"path": e[1], "size": 38, "on-click": e[2], "tooltip": False}
+        dock["group/dock"]["modules"].append("wlr/taskbar")
+        bars.append(dock)
+    return bars
+
+
+def bar_style(s):
+    t = clamp(int(s["transparency"]), 0, 100)
+    alpha = round(0.96 - 0.62 * t / 100, 2)          # 0.96 solid .. 0.34 very clear
+    pills = s["bar_style"] == "pills"
+    size = s["bar_size"]
+    font = {"compact": 12, "normal": 13, "large": 14}[size]
+    radius = {"compact": 10, "normal": 12, "large": 14}[size]
+    vertical = s["bar_position"] in ("left", "right")
+    pad = "6px 10px" if vertical else "2px 11px"
+    items = ("#custom-logo, #workspaces, #mpris, #clock, #custom-weather, #system, #pulseaudio, "
+             "#network, #bluetooth, #battery, #tray, #custom-notifications, #custom-power, #taskbar")
+    if pills:
+        window = "window#waybar.main { background: transparent; color: @fg; }"
+        pill = f"""{items} {{
+    background: alpha(@bg, {alpha});
+    border: 1px solid alpha(@fg, 0.08);
+    border-radius: {radius}px;
+    padding: {pad};
+    margin: 2px 0;
+}}"""
+    else:
+        edge = {"top": "border-bottom", "bottom": "border-top", "left": "border-right",
+                "right": "border-left"}[s["bar_position"]]
+        window = f"""window#waybar.main {{
+    background: alpha(@bg, {alpha});
+    color: @fg;
+    {edge}: 1px solid alpha(@fg, 0.08);
+}}"""
+        pill = f"""{items} {{
+    background: transparent;
+    padding: {pad};
+    margin: 0 2px;
+}}"""
+    return f"""/* CyberDeck bar - written by cyberdeck-apply from ~/.config/cyberdeck/settings.json.
+   Change it in CyberDeck Settings; edits here are replaced. Colors come from the active theme. */
+@import "../cyberdeck/colors.css";
+
+* {{
+    font-family: "JetBrainsMono Nerd Font", "Inter", sans-serif;
+    font-size: {font}px;
+    font-weight: 600;
+    border: none;
+    min-height: 0;
+}}
+
+{window}
+
+{pill}
+
+#custom-logo {{ color: @accent; font-size: {font + 2}px; }}
+#workspaces {{ padding: 2px 3px; }}
+#workspaces button {{
+    color: @fg-dim;
+    padding: {"2px 0" if vertical else "0 6px"};
+    border-radius: {radius - 3}px;
+    margin: 2px 1px;
+    background: transparent;
+}}
+#workspaces button.active {{ color: @accent-fg; background: @accent; }}
+#workspaces button:hover {{ background: alpha(@fg, 0.12); color: @fg; }}
+
+#taskbar button {{
+    padding: 2px 6px;
+    margin: 2px 2px;
+    border-radius: {radius - 3}px;
+    background: transparent;
+    border-bottom: 2px solid transparent;
+}}
+#taskbar button.active {{ background: alpha(@fg, 0.14); border-bottom: 2px solid @accent; }}
+#taskbar button:hover {{ background: alpha(@fg, 0.10); }}
+
+#clock {{ font-size: {font + 1}px; }}
+#custom-weather {{ color: @fg-dim; }}
+#system {{ padding: {"4px 2px" if vertical else "2px 6px"}; }}
+#cpu, #memory {{ padding: {"2px 0" if vertical else "0 6px"}; color: @fg-dim; }}
+#battery.warning {{ color: #f5c26b; }}
+#battery.critical {{ color: @urgent; }}
+#custom-power {{ color: @accent; }}
+
+#custom-install {{
+    background: @accent;
+    color: @accent-fg;
+    border-radius: {radius}px;
+    padding: 1px 12px;
+    margin: 2px 0;
+    font-weight: 700;
+}}
+
+/* Dock (Mac-style layout) */
+window#waybar.dock {{ background: transparent; }}
+window#waybar.dock #dock {{
+    background: alpha(@bg, {alpha});
+    border: 1px solid alpha(@fg, 0.10);
+    border-radius: 18px;
+    padding: 4px 8px;
+}}
+window#waybar.dock #image {{ padding: 0 6px; }}
+window#waybar.dock #taskbar {{ background: transparent; border: none; padding: 0 0 0 6px;
+    border-left: 1px solid alpha(@fg, 0.12); margin-left: 4px; }}
+window#waybar.dock #taskbar.empty {{ border: none; margin: 0; padding: 0; }}
+window#waybar.dock #taskbar button {{ padding: 2px 6px; border-radius: 12px; }}
+
+tooltip {{
+    background: alpha(@bg, 0.94);
+    border: 1px solid alpha(@fg, 0.10);
+    border-radius: 10px;
+}}
+tooltip label {{ color: @fg; }}
+"""
+
+
+# ---------------------------------------------------------------- Hyprland
+def hypr_look(s):
+    t = clamp(int(s["transparency"]), 0, 100)
+    active = round(1.0 - 0.22 * t / 100, 2)
+    inactive = round(1.0 - 0.32 * t / 100, 2)
+    blur = {"off": (False, 4, 1), "soft": (True, 5, 2), "strong": (True, 8, 3)}[s["blur"]]
+    gaps = clamp(int(s["gaps"]), 0, 40)
+    return f"""-- Written by cyberdeck-apply from ~/.config/cyberdeck/settings.json (CyberDeck Settings).
+-- Edits here are replaced; put your own changes in user.lua.
+return {{
+    gaps_in = {max(0, gaps // 2 - 1)},
+    gaps_out = {gaps},
+    rounding = {clamp(int(s["rounding"]), 0, 30)},
+    active_opacity = {active},
+    inactive_opacity = {inactive},
+    blur = {str(blur[0]).lower()},
+    blur_size = {blur[1]},
+    blur_passes = {blur[2]},
+    animations = {str(bool(s["animations"])).lower()},
+    scale = {float(s["scale"])},
+}}
+"""
+
+
+def hypridle(s):
+    m = int(s["lock_minutes"])
+    out = """# Written by cyberdeck-apply (CyberDeck Settings > System > Lock screen).
+general {
+    lock_cmd = pidof hyprlock || hyprlock
+    before_sleep_cmd = loginctl lock-session
+}
+"""
+    if m > 0:
+        out += f"""listener {{
+    timeout = {m * 60}            # {m} minutes idle: lock (asks for your password)
+    on-timeout = loginctl lock-session
+}}
+"""
+    return out
+
+
+def term_alpha(s):
+    t = clamp(int(s["transparency"]), 0, 100)
+    return f"{round(1.0 - 0.5 * t / 100, 2)}\n"       # 1.0 solid .. 0.5
+
+
+# ---------------------------------------------------------------- apply
+def sh(*cmd):
+    try:
+        subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
+def start_waybar():
+    try:
+        subprocess.Popen(["waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+    except OSError:
+        pass
+
+
+def apply(s, start=False):
+    write(os.path.join(CFG, "waybar", "config.jsonc"),
+          "// Written by cyberdeck-apply from ~/.config/cyberdeck/settings.json.\n"
+          "// Change the bar in CyberDeck Settings; edits here are replaced.\n"
+          + json.dumps(bar_config(s), indent=4) + "\n")
+    write(os.path.join(CFG, "waybar", "style.css"), bar_style(s))
+    write(os.path.join(CFG, "hypr", "cyberdeck_look.lua"), hypr_look(s))
+    write(os.path.join(CFG, "hypr", "hypridle.conf"), hypridle(s))
+    write(os.path.join(STATE, "term_alpha"), term_alpha(s))
+    if not os.path.exists(SETTINGS):
+        save(s)
+    # colors + terminal alpha (no reload of its own while starting up)
+    env = dict(os.environ)
+    env.pop("HYPRLAND_INSTANCE_SIGNATURE", None)    # this script does the reloading
+    try:
+        subprocess.run(["cyberdeck-theme"], env=env, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, timeout=20)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    if start:
+        start_waybar()
+        return
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        sh("hyprctl", "reload")
+        sh("swaync-client", "-rs")
+        sh("pkill", "-x", "waybar")
+        start_waybar()
+        sh("pkill", "-x", "hypridle")
+        try:
+            subprocess.Popen(["hypridle"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)
+        except OSError:
+            pass
+
+
+def parse_value(v):
+    low = v.lower()
+    if low in ("true", "on", "yes"):
+        return True
+    if low in ("false", "off", "no"):
+        return False
+    try:
+        return int(v)
+    except ValueError:
+        try:
+            return float(v)
+        except ValueError:
+            return v
+
+
+def main(argv):
+    s = load()
+    if argv[:1] == ["--dump"]:
+        print(json.dumps(s))
+        return 0
+    if argv[:1] == ["--get"] and len(argv) == 2:
+        k = argv[1]
+        print(s["items"].get(k[6:]) if k.startswith("items.") else s.get(k))
+        return 0
+    if argv[:1] == ["--set"]:
+        for pair in argv[1:]:
+            k, _, v = pair.partition("=")
+            v = parse_value(v)
+            if k == "layout" and v in LAYOUTS:
+                s.update(LAYOUTS[v])
+            if k.startswith("items.") and k[6:] in s["items"]:
+                s["items"][k[6:]] = bool(v)
+            elif k in DEFAULTS:
+                s[k] = v
+            else:
+                print(f"unknown setting: {k}", file=sys.stderr)
+                return 2
+        save(s)
+        apply(s)
+        return 0
+    apply(s, start="--start" in argv)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

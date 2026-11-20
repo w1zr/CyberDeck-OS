@@ -54,7 +54,9 @@ cat > "$CFG/rofi/colors.rasi" <<EOF
 }
 EOF
 
-# foot terminal (new windows pick it up)
+# foot terminal (new windows pick it up). See-through amount: CyberDeck Settings > Look >
+# Transparency (cyberdeck-apply writes it to term_alpha); otherwise the theme's own value.
+TERM_ALPHA=$(cat "$STATE/term_alpha" 2>/dev/null || echo "$TERM_ALPHA")
 mkdir -p "$CFG/foot"
 cat > "$CFG/foot/colors.ini" <<EOF
 # CyberDeck theme: $NAME (written by cyberdeck-theme)

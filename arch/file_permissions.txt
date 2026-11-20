@@ -11,3 +11,5 @@
   ["/usr/share/sddm/themes/cyberdeck/metadata.desktop"]="0:0:644"
   ["/usr/share/sddm/themes/cyberdeck/theme.conf"]="0:0:644"
   ["/usr/local/bin/cyberdeck-xfce-wallpaper"]="0:0:755"
+  ["/usr/local/bin/cyberdeck-apply"]="0:0:755"
+  ["/usr/local/bin/cyberdeck-settings"]="0:0:755"

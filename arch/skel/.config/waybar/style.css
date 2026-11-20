@@ -1,5 +1,5 @@
-/* CyberDeck OS bar: every module is its own floating, see-through pill.
-   @bg @bg-alt @fg @fg-dim @accent @accent-fg @urgent come from the active CyberDeck theme. */
+/* CyberDeck bar - written by cyberdeck-apply from ~/.config/cyberdeck/settings.json.
+   Change it in CyberDeck Settings; edits here are replaced. Colors come from the active theme. */
 @import "../cyberdeck/colors.css";
 
 * {
@@ -10,26 +10,17 @@
     min-height: 0;
 }
 
-window#waybar {
-    background: transparent;
-    color: @fg;
-}
+window#waybar.main { background: transparent; color: @fg; }
 
-#custom-logo, #workspaces, #mpris, #clock, #custom-weather, #system,
-#pulseaudio, #network, #bluetooth, #battery, #tray, #custom-notifications, #custom-power {
-    background: alpha(@bg, 0.78);
+#custom-logo, #workspaces, #mpris, #clock, #custom-weather, #system, #pulseaudio, #network, #bluetooth, #battery, #tray, #custom-notifications, #custom-power, #taskbar {
+    background: alpha(@bg, 0.71);
     border: 1px solid alpha(@fg, 0.08);
     border-radius: 12px;
     padding: 2px 11px;
     margin: 2px 0;
 }
 
-#custom-logo {
-    color: @accent;
-    font-size: 15px;
-    padding: 0 14px 0 12px;
-}
-
+#custom-logo { color: @accent; font-size: 15px; }
 #workspaces { padding: 2px 3px; }
 #workspaces button {
     color: @fg-dim;
@@ -38,32 +29,26 @@ window#waybar {
     margin: 2px 1px;
     background: transparent;
 }
-#workspaces button.active {
-    color: @accent-fg;
-    background: @accent;
+#workspaces button.active { color: @accent-fg; background: @accent; }
+#workspaces button:hover { background: alpha(@fg, 0.12); color: @fg; }
+
+#taskbar button {
+    padding: 2px 6px;
+    margin: 2px 2px;
+    border-radius: 9px;
+    background: transparent;
+    border-bottom: 2px solid transparent;
 }
-#workspaces button:hover {
-    background: alpha(@fg, 0.12);
-    color: @fg;
-}
+#taskbar button.active { background: alpha(@fg, 0.14); border-bottom: 2px solid @accent; }
+#taskbar button:hover { background: alpha(@fg, 0.10); }
 
 #clock { font-size: 14px; }
 #custom-weather { color: @fg-dim; }
 #system { padding: 2px 6px; }
-#cpu, #memory, #temperature { padding: 0 6px; color: @fg-dim; }
-
-#pulseaudio, #network, #bluetooth { color: @fg; }
+#cpu, #memory { padding: 0 6px; color: @fg-dim; }
 #battery.warning { color: #f5c26b; }
 #battery.critical { color: @urgent; }
-#custom-power { color: @accent; padding: 2px 14px 2px 12px; }
-#custom-notifications { padding: 2px 12px; }
-
-tooltip {
-    background: alpha(@bg, 0.92);
-    border: 1px solid alpha(@fg, 0.10);
-    border-radius: 10px;
-}
-tooltip label { color: @fg; }
+#custom-power { color: @accent; }
 
 #custom-install {
     background: @accent;
@@ -73,3 +58,24 @@ tooltip label { color: @fg; }
     margin: 2px 0;
     font-weight: 700;
 }
+
+/* Dock (Mac-style layout) */
+window#waybar.dock { background: transparent; }
+window#waybar.dock #dock {
+    background: alpha(@bg, 0.71);
+    border: 1px solid alpha(@fg, 0.10);
+    border-radius: 18px;
+    padding: 4px 8px;
+}
+window#waybar.dock #image { padding: 0 6px; }
+window#waybar.dock #taskbar { background: transparent; border: none; padding: 0 0 0 6px;
+    border-left: 1px solid alpha(@fg, 0.12); margin-left: 4px; }
+window#waybar.dock #taskbar.empty { border: none; margin: 0; padding: 0; }
+window#waybar.dock #taskbar button { padding: 2px 6px; border-radius: 12px; }
+
+tooltip {
+    background: alpha(@bg, 0.94);
+    border: 1px solid alpha(@fg, 0.10);
+    border-radius: 10px;
+}
+tooltip label { color: @fg; }

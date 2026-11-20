@@ -1,104 +1,178 @@
-// CyberDeck OS bar: floating rounded pills (styles in style.css, colors from the active theme).
-// Icons are JetBrainsMono Nerd Font code points, written as \u escapes.
-{
-    "layer": "top",
-    "position": "top",
-    "height": 34,
-    "margin-top": 8,
-    "margin-left": 8,
-    "margin-right": 8,
-    "spacing": 4,
-    "exclusive": true,
-
-    "modules-left": ["custom/logo", "hyprland/workspaces", "custom/install", "mpris"],
-    "modules-center": ["clock"],
-    "modules-right": ["custom/weather", "group/system", "pulseaudio", "network", "bluetooth", "battery", "tray", "custom/notifications", "custom/power"],
-
-    "custom/logo": {
-        "format": "⬢",
-        "tooltip-format": "Apps (Super+Space) - right-click: wallpapers",
-        "on-click": "rofi -show drun",
-        "on-click-right": "cyberdeck-wallpaper --pick"
-    },
-    "custom/install": {
-        // Only in the live session (running from the USB stick / ISO).
-        "exec": "echo Install",
-        "exec-if": "test -d /run/archiso",
-        "interval": "once",
-        "tooltip-format": "Install CyberDeck OS on this computer",
-        "on-click": "cyberdeck-install"
-    },
-    "hyprland/workspaces": {
-        "format": "{name}",
-        "on-click": "activate",
-        "persistent-workspaces": { "*": 4 }
-    },
-    "mpris": {
-        "format": "{status_icon}  {dynamic}",
-        "dynamic-order": ["artist", "title"],
-        "dynamic-len": 34,
-        "status-icons": { "playing": "", "paused": "" },
-        "on-click": "playerctl play-pause",
-        "on-scroll-up": "playerctl next",
-        "on-scroll-down": "playerctl previous"
-    },
-    "clock": {
-        "format": "{:%I:%M %p}",
-        "format-alt": "{:%A, %B %d}",
-        "tooltip-format": "<tt>{calendar}</tt>",
-        "calendar": { "mode": "month", "format": { "today": "<b><u>{}</u></b>" } }
-    },
-    "custom/weather": {
-        // wttr.in estimates your location from your IP address. Remove this module to turn it off.
-        "exec": "curl -sf --max-time 6 'https://wttr.in/?format=%c%t' | sed 's/+//; s/  */ /'",
-        "interval": 900,
-        "tooltip": false
-    },
-    "group/system": {
-        "orientation": "horizontal",
-        "modules": ["cpu", "memory"]
-    },
-    "cpu": { "format": " {usage}%", "interval": 3 },
-    "memory": { "format": "\udb80\udf5b {used:0.1f}G", "interval": 5 },
-    "temperature": { "format": " {temperatureC}°", "critical-threshold": 85 },
-    "pulseaudio": {
-        "format": "{icon} {volume}%",
-        "format-muted": " muted",
-        "format-icons": { "default": ["", "", ""] },
-        "on-click": "pavucontrol",
-        "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
-    },
-    "network": {
-        "format-wifi": "\uf1eb {signalStrength}%",
-        "format-ethernet": "\udb80\ude00",
-        "format-disconnected": "\udb80\ude01",
-        "tooltip-format": "{essid} {ifname} {ipaddr}",
-        "on-click": "nm-connection-editor"
-    },
-    "bluetooth": {
-        "format": "",
-        "format-connected": " {device_alias}",
-        "format-disabled": "",
-        "on-click": "blueman-manager"
-    },
-    "battery": {
-        "states": { "warning": 25, "critical": 12 },
-        "format": "{icon} {capacity}%",
-        "format-charging": " {capacity}%",
-        "format-icons": ["", "", "", "", ""]
-    },
-    "tray": { "icon-size": 16, "spacing": 8 },
-    "custom/notifications": {
-        "exec": "swaync-client -swb",
-        "return-type": "json",
-        "format": "{icon}",
-        "format-icons": { "notification": "", "none": "", "dnd-notification": "", "dnd-none": "" },
-        "on-click": "swaync-client -t -sw",
-        "escape": true
-    },
-    "custom/power": {
-        "format": "",
-        "tooltip-format": "Lock, log out, restart, shut down",
-        "on-click": "cyberdeck-power-menu"
+// Written by cyberdeck-apply from ~/.config/cyberdeck/settings.json.
+// Change the bar in CyberDeck Settings; edits here are replaced.
+[
+    {
+        "name": "main",
+        "layer": "top",
+        "position": "top",
+        "spacing": 4,
+        "exclusive": true,
+        "modules-left": [
+            "custom/logo",
+            "hyprland/workspaces",
+            "custom/install",
+            "mpris"
+        ],
+        "modules-center": [
+            "clock"
+        ],
+        "modules-right": [
+            "custom/weather",
+            "group/system",
+            "pulseaudio",
+            "network",
+            "bluetooth",
+            "battery",
+            "tray",
+            "custom/notifications",
+            "custom/power"
+        ],
+        "custom/logo": {
+            "format": "\u2b22",
+            "tooltip-format": "Apps (Super+Space) - right-click: CyberDeck Settings",
+            "on-click": "rofi -show drun",
+            "on-click-right": "cyberdeck-settings"
+        },
+        "custom/install": {
+            "exec": "echo Install",
+            "exec-if": "test -d /run/archiso",
+            "interval": "once",
+            "tooltip-format": "Install CyberDeck OS on this computer",
+            "on-click": "cyberdeck-install"
+        },
+        "hyprland/workspaces": {
+            "format": "{name}",
+            "on-click": "activate",
+            "persistent-workspaces": {
+                "*": 4
+            }
+        },
+        "wlr/taskbar": {
+            "format": "{icon}",
+            "icon-size": 20,
+            "tooltip-format": "{title}",
+            "on-click": "activate",
+            "on-click-middle": "close",
+            "ignore-list": []
+        },
+        "mpris": {
+            "format": "{status_icon}  {dynamic}",
+            "dynamic-order": [
+                "artist",
+                "title"
+            ],
+            "dynamic-len": 34,
+            "status-icons": {
+                "playing": "\uf04b",
+                "paused": "\uf04c"
+            },
+            "on-click": "playerctl play-pause",
+            "on-scroll-up": "playerctl next",
+            "on-scroll-down": "playerctl previous"
+        },
+        "clock": {
+            "format": "{:%I:%M %p}",
+            "format-alt": "{:%A, %B %d}",
+            "tooltip-format": "<tt>{calendar}</tt>",
+            "calendar": {
+                "mode": "month",
+                "format": {
+                    "today": "<b><u>{}</u></b>"
+                }
+            },
+            "interval": 60
+        },
+        "custom/weather": {
+            "exec": "curl -sf --max-time 6 'https://wttr.in/?format=%c%t' | sed 's/+//; s/  */ /'",
+            "interval": 900,
+            "tooltip": false
+        },
+        "group/system": {
+            "orientation": "inherit",
+            "modules": [
+                "cpu",
+                "memory"
+            ]
+        },
+        "cpu": {
+            "format": "\uf2db {usage}%",
+            "interval": 3,
+            "tooltip-format": "CPU {usage}%"
+        },
+        "memory": {
+            "format": "\udb80\udf5b {used:0.1f}G",
+            "interval": 5,
+            "tooltip-format": "Memory {used:0.1f} of {total:0.1f} GB"
+        },
+        "pulseaudio": {
+            "format": "{icon} {volume}%",
+            "format-muted": "\uf6a9",
+            "format-icons": {
+                "default": [
+                    "\uf026",
+                    "\uf027",
+                    "\uf028"
+                ]
+            },
+            "tooltip-format": "Volume {volume}%",
+            "on-click": "pavucontrol",
+            "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+        },
+        "network": {
+            "format-wifi": "\uf1eb {signalStrength}%",
+            "format-ethernet": "\udb80\ude00",
+            "format-disconnected": "\udb80\ude01",
+            "tooltip-format-wifi": "Wi-Fi: {essid} ({signalStrength}%) {ipaddr}",
+            "tooltip-format-ethernet": "Ethernet: {ifname} {ipaddr}",
+            "tooltip-format-disconnected": "Not connected",
+            "on-click": "nm-connection-editor"
+        },
+        "bluetooth": {
+            "format": "",
+            "format-connected": "\uf293 {device_alias}",
+            "format-disabled": "",
+            "on-click": "blueman-manager"
+        },
+        "battery": {
+            "states": {
+                "warning": 25,
+                "critical": 12
+            },
+            "format": "{icon} {capacity}%",
+            "format-charging": "\uf0e7 {capacity}%",
+            "format-icons": [
+                "\uf244",
+                "\uf243",
+                "\uf242",
+                "\uf241",
+                "\uf240"
+            ]
+        },
+        "tray": {
+            "icon-size": 16,
+            "spacing": 8
+        },
+        "custom/notifications": {
+            "exec": "swaync-client -swb",
+            "return-type": "json",
+            "format": "{icon}",
+            "format-icons": {
+                "notification": "\uf0f3",
+                "none": "\uf0f3",
+                "dnd-notification": "\uf1f6",
+                "dnd-none": "\uf1f6"
+            },
+            "on-click": "swaync-client -t -sw",
+            "escape": true
+        },
+        "custom/power": {
+            "format": "\uf011",
+            "tooltip-format": "Lock, log out, restart, shut down",
+            "on-click": "cyberdeck-power-menu"
+        },
+        "height": 34,
+        "margin-left": 8,
+        "margin-right": 8,
+        "margin-top": 8
     }
-}
+]
