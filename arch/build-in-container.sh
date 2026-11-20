@@ -10,7 +10,7 @@ log "Updating the build container and installing archiso"
 pacman-key --init >/dev/null
 pacman-key --populate archlinux >/dev/null
 # Mirrors sometimes hand out a truncated package mid-sync; retry.
-for i in 1 2 3; do pacman -Syu --noconfirm --needed archiso python python-cairo librsvg inter-font ffmpeg && break; sleep 15; done
+for i in 1 2 3; do pacman -Syu --noconfirm --needed archiso python python-cairo librsvg inter-font ffmpeg grub freetype2 && break; sleep 15; done
 
 P=/work/profile
 rm -rf "$P" /work/w
@@ -127,6 +127,15 @@ cp /src/branding/plymouth/cyberdeck.plymouth /src/branding/plymouth/cyberdeck.sc
 rsvg-convert -w 150 -h 150 /src/branding/logo-mark.svg -o "$T/logo.png"
 printf '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><circle cx="6" cy="6" r="5" fill="#22d3ee"/></svg>' > /tmp/dot.svg
 rsvg-convert /tmp/dot.svg -o "$T/dot.png"
+
+# Boot menu (GRUB theme): postinstall points installed systems at it
+G="$A/grub/themes/cyberdeck"
+mkdir -p "$G"
+cp /src/branding/grub/theme.txt "$G/"
+python3 /src/branding/grub/render.py "$G"
+for size in 16 20; do
+    grub-mkfont -n CyberDeck -s "$size" -o "$G/CyberDeck-$size.pf2" /usr/share/fonts/inter/InterVariable.ttf 2>/dev/null
+done
 
 log "Installer (Calamares) settings and look"
 C="$P/airootfs/etc/calamares"

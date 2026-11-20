@@ -60,6 +60,19 @@ EOF
     rm -rf /etc/systemd/system/getty@tty1.service.d
     rm -f /usr/local/bin/choose-mirror /usr/local/bin/Installation_guide /usr/local/bin/livecd-sound
 
+    log "CyberDeck boot menu (GRUB theme, 3-second menu)"
+    # Set here, not in grubcfg.conf: Calamares only fills in keys that /etc/default/grub lacks,
+    # and Arch's file already has GRUB_TIMEOUT=5. grubcfg and bootloader run after this step.
+    if [ -f /usr/share/grub/themes/cyberdeck/theme.txt ] && [ -f /etc/default/grub ]; then
+        sed -i -e '/^GRUB_THEME=/d' -e '/^GRUB_TIMEOUT=/d' -e '/^GRUB_GFXMODE=/d' \
+               -e '/^GRUB_TERMINAL_OUTPUT=/d' /etc/default/grub
+        cat >> /etc/default/grub <<'GRUBEOF'
+GRUB_TIMEOUT=3
+GRUB_GFXMODE=1920x1080,1600x900,1366x768,1280x800,1024x768,auto
+GRUB_THEME=/usr/share/grub/themes/cyberdeck/theme.txt
+GRUBEOF
+    fi
+
     log "keeping CyberDeck's identity across Arch updates"
     # /usr/lib/os-release is what os-prober, systemd and most tools read. The filesystem package
     # owns it; NoUpgrade makes pacman write updates to .pacnew instead of turning the system back
