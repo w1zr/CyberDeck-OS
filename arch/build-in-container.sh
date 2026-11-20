@@ -10,7 +10,7 @@ log "Updating the build container and installing archiso"
 pacman-key --init >/dev/null
 pacman-key --populate archlinux >/dev/null
 # Mirrors sometimes hand out a truncated package mid-sync; retry.
-for i in 1 2 3; do pacman -Syu --noconfirm --needed archiso python python-cairo librsvg inter-font && break; sleep 15; done
+for i in 1 2 3; do pacman -Syu --noconfirm --needed archiso python python-cairo librsvg inter-font ffmpeg && break; sleep 15; done
 
 P=/work/profile
 rm -rf "$P" /work/w
@@ -110,7 +110,9 @@ log "Artwork"
 A="$P/airootfs/usr/share"
 mkdir -p "$A/backgrounds/cyberdeck" "$A/pixmaps" "$A/icons/hicolor/scalable/apps"
 rsvg-convert -w 2560 -h 1440 /src/branding/wallpaper.svg -o "$A/backgrounds/cyberdeck/wallpaper.png"
-python3 /src/branding/wallpapers/render.py "$A/backgrounds/cyberdeck"
+# stills + seamless 24 s live loops (MP4, 1080p) of each CyberDeck wallpaper. Live wallpapers are
+# off by default; pick one in CyberDeck Settings > Wallpaper or with Super+W.
+python3 /src/branding/wallpapers/render.py "$A/backgrounds/cyberdeck" --live
 rsvg-convert -w 256 -h 256 /src/branding/logo.svg -o "$A/pixmaps/cyberdeck-logo.png"
 cp /src/branding/logo.svg "$A/icons/hicolor/scalable/apps/cyberdeck-logo.svg"
 cp /src/branding/logo-mark.svg "$A/icons/hicolor/scalable/apps/cyberdeck-mark.svg"

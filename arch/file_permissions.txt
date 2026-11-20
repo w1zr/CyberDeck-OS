@@ -13,3 +13,6 @@
   ["/usr/local/bin/cyberdeck-xfce-wallpaper"]="0:0:755"
   ["/usr/local/bin/cyberdeck-apply"]="0:0:755"
   ["/usr/local/bin/cyberdeck-settings"]="0:0:755"
+  ["/usr/local/bin/cyberdeck-livewall"]="0:0:755"
+  ["/usr/local/lib/cyberdeck/install-bundle"]="0:0:755"
+  ["/usr/share/polkit-1/actions/org.cyberdeck.install-bundle.policy"]="0:0:644"

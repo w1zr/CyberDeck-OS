@@ -25,6 +25,14 @@ THEMES = "/usr/share/cyberdeck/themes"
 WALL_DIRS = ["/usr/share/backgrounds/cyberdeck", os.path.join(HOME, "Pictures", "Wallpapers")]
 USER_WALLS = WALL_DIRS[1]
 PICTURE_EXT = (".png", ".jpg", ".jpeg", ".webp")
+VIDEO_EXT = (".mp4", ".webm", ".mkv", ".mov", ".m4v")
+THUMBS = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.join(HOME, ".cache")),
+                      "cyberdeck", "thumbs")
+BUNDLES = "/usr/local/lib/cyberdeck/install-bundle"
+LIVE_CSS = """
+.live-badge { background: alpha(black, 0.65); color: white; border-radius: 6px;
+              padding: 1px 6px; margin: 6px; font-size: 9pt; font-weight: 700; }
+"""
 
 
 def current_settings():
@@ -75,11 +83,13 @@ class Settings(Adw.ApplicationWindow):
             ("look", "Look", "preferences-desktop-appearance-symbolic", self.look_page()),
             ("bar", "Bar", "view-app-grid-symbolic", self.bar_page()),
             ("wallpaper", "Wallpaper", "preferences-desktop-wallpaper-symbolic", self.wall_page()),
+            ("apps", "Apps", "system-software-install-symbolic", self.apps_page()),
             ("system", "System", "computer-symbolic", self.system_page()),
         ):
             stack.add_titled_with_icon(page, name, title, icon)
         header = Adw.HeaderBar()
-        switcher = Adw.ViewSwitcher(stack=stack, policy=Adw.ViewSwitcherPolicy.WIDE)
+        # icons over labels: fits five pages even when the window has half the screen
+        switcher = Adw.ViewSwitcher(stack=stack, policy=Adw.ViewSwitcherPolicy.NARROW)
         header.set_title_widget(switcher)
         view = Adw.ToolbarView()
         view.add_top_bar(header)
@@ -239,19 +249,86 @@ class Settings(Adw.ApplicationWindow):
 
     def wall_page(self):
         page = Adw.PreferencesPage()
-        g = Adw.PreferencesGroup(title="Wallpaper",
-                                 description="Click a picture to use it. Super+W also picks one.")
-        add = Gtk.Button(label="Add pictures...", valign=Gtk.Align.CENTER)
+        g = Adw.PreferencesGroup(title="Pictures",
+                                 description="Click one to use it. Super+W also picks one.")
+        add = Gtk.Button(label="Add pictures or videos...", valign=Gtk.Align.CENTER)
         add.add_css_class("suggested-action")
         add.connect("clicked", self.add_pictures)
         g.set_header_suffix(add)
-        self.flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=4,
-                                min_children_per_line=2, row_spacing=12, column_spacing=12,
-                                homogeneous=True)
+        self.flow = self.new_flow()
         g.add(self.flow)
+        page.add(g)
+        g = Adw.PreferencesGroup(
+            title="Live wallpapers",
+            description="A video playing behind your windows, without sound. It pauses while a "
+                        "full-screen app or game is open and on battery. Pick a picture to stop it.")
+        self.live_flow = self.new_flow()
+        g.add(self.live_flow)
         page.add(g)
         self.fill_walls()
         return page
+
+    @staticmethod
+    def new_flow():
+        return Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=4,
+                           min_children_per_line=2, row_spacing=12, column_spacing=12,
+                           homogeneous=True)
+
+    def apps_page(self):
+        page = Adw.PreferencesPage()
+        self.apps_group = Adw.PreferencesGroup(
+            title="Add apps",
+            description="Installed from Arch's official repositories, together with any waiting "
+                        "updates. You'll be asked for your password.")
+        page.add(self.apps_group)
+        self.app_rows = []
+        self.fill_apps()
+        return page
+
+    def fill_apps(self):
+        for r in self.app_rows:
+            self.apps_group.remove(r)
+        self.app_rows = []
+        try:
+            out = subprocess.run([BUNDLES, "--list"], capture_output=True, text=True,
+                                 timeout=20).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            out = ""
+        for line in out.splitlines():
+            parts = line.split("\t")
+            if len(parts) != 4:
+                continue
+            bid, state, title, desc = parts
+            row = Adw.ActionRow(title=title, subtitle=desc)
+            row.set_subtitle_lines(2)
+            if state == "yes":
+                done = Gtk.Label(label="Installed", valign=Gtk.Align.CENTER)
+                done.add_css_class("dim-label")
+                row.add_suffix(done)
+            else:
+                b = Gtk.Button(label="Install", valign=Gtk.Align.CENTER)
+                b.add_css_class("suggested-action")
+                b.connect("clicked", lambda _b, i=bid, t=title: self.install_bundle(i, t))
+                row.add_suffix(b)
+            self.apps_group.add(row)
+            self.app_rows.append(row)
+
+    def install_bundle(self, bid, title):
+        # Progress shows in a terminal. The live session (no password) uses sudo; installed
+        # systems ask for the password through polkit.
+        root = "sudo" if os.path.isdir("/run/archiso") else "pkexec"
+        script = f"{root} {BUNDLES} {bid}; echo; echo 'Press Enter to close this window.'; read _"
+        proc = Gio.Subprocess.new(["foot", "--title", f"Installing {title}", "sh", "-c", script],
+                                  Gio.SubprocessFlags.NONE)
+        self.toast(f"Installing {title}...")
+
+        def finished(p, res):
+            try:
+                p.wait_finish(res)
+            except GLib.Error:
+                pass
+            self.fill_apps()
+        proc.wait_async(None, finished)
 
     def system_page(self):
         page = Adw.PreferencesPage()
@@ -369,23 +446,59 @@ class Settings(Adw.ApplicationWindow):
 
     # ---------------------------------------------------------- wallpapers
     def fill_walls(self):
-        child = self.flow.get_first_child()
-        while child:
-            nxt = child.get_next_sibling()
-            self.flow.remove(child)
-            child = nxt
-        files = []
+        for flow in (self.flow, self.live_flow):
+            child = flow.get_first_child()
+            while child:
+                nxt = child.get_next_sibling()
+                flow.remove(child)
+                child = nxt
+        pictures, videos = [], []
         for d in WALL_DIRS:
-            files += sorted(p for p in glob.glob(os.path.join(d, "*"))
-                            if p.lower().endswith(PICTURE_EXT) and not p.endswith("/wallpaper.png"))
-        for path in files:
-            pic = Gtk.Picture.new_for_filename(path)
+            for p in sorted(glob.glob(os.path.join(d, "*"))):
+                low = p.lower()
+                if low.endswith(PICTURE_EXT) and not p.endswith("/wallpaper.png"):
+                    pictures.append(p)
+                elif low.endswith(VIDEO_EXT):
+                    videos.append(p)
+        for path in pictures:
+            self.flow.append(self.tile(path, path, False))
+        for path in videos:
+            self.live_flow.append(self.tile(path, self.video_thumb(path), True))
+
+    def tile(self, path, thumb, live):
+        if thumb:
+            pic = Gtk.Picture.new_for_filename(thumb)
             pic.set_content_fit(Gtk.ContentFit.COVER)
-            pic.set_size_request(160, 90)
-            frame = Gtk.Button(child=pic, tooltip_text=os.path.basename(path))
-            frame.add_css_class("flat")
-            frame.connect("clicked", lambda _b, p=path: self.set_wall(p))
-            self.flow.append(frame)
+        else:
+            pic = Gtk.Image.new_from_icon_name("video-x-generic")
+            pic.set_pixel_size(48)
+        pic.set_size_request(160, 90)
+        child = pic
+        if live:
+            child = Gtk.Overlay(child=pic)
+            badge = Gtk.Label(label="LIVE", halign=Gtk.Align.START, valign=Gtk.Align.START)
+            badge.add_css_class("live-badge")
+            child.add_overlay(badge)
+        button = Gtk.Button(child=child, tooltip_text=os.path.basename(path))
+        button.add_css_class("flat")
+        button.connect("clicked", lambda _b, p=path: self.set_wall(p))
+        return button
+
+    @staticmethod
+    def video_thumb(path):
+        """The loop's own still if it has one, else a frame grabbed with ffmpeg (cached)."""
+        still = os.path.splitext(path)[0] + ".png"
+        if os.path.exists(still):
+            return still
+        os.makedirs(THUMBS, exist_ok=True)
+        thumb = os.path.join(THUMBS, os.path.basename(path) + ".jpg")
+        if not os.path.exists(thumb):
+            try:
+                subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", "1", "-i", path,
+                                "-frames:v", "1", "-vf", "scale=320:-2", thumb], timeout=20)
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+        return thumb if os.path.exists(thumb) else None
 
     def set_wall(self, path):
         subprocess.Popen(["cyberdeck-wallpaper", path], start_new_session=True)
@@ -393,8 +506,8 @@ class Settings(Adw.ApplicationWindow):
 
     def add_pictures(self, _btn):
         dialog = Gtk.FileDialog(title="Add wallpapers")
-        f = Gtk.FileFilter(name="Pictures")
-        for ext in PICTURE_EXT:
+        f = Gtk.FileFilter(name="Pictures and videos")
+        for ext in PICTURE_EXT + VIDEO_EXT:
             f.add_suffix(ext[1:])
         filters = Gio.ListStore.new(Gtk.FileFilter)
         filters.append(f)
@@ -410,11 +523,11 @@ class Settings(Adw.ApplicationWindow):
         n = 0
         for i in range(files.get_n_items()):
             src = files.get_item(i).get_path()
-            if src and src.lower().endswith(PICTURE_EXT):
+            if src and src.lower().endswith(PICTURE_EXT + VIDEO_EXT):
                 shutil.copy2(src, os.path.join(USER_WALLS, os.path.basename(src)))
                 n += 1
         self.fill_walls()
-        self.toast(f"Added {n} picture(s) to Pictures/Wallpapers")
+        self.toast(f"Added {n} file(s) to Pictures/Wallpapers")
 
 
 class App(Adw.Application):
@@ -427,6 +540,10 @@ class App(Adw.Application):
     def do_startup(self):
         Adw.Application.do_startup(self)
         Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK)
+        css = Gtk.CssProvider()
+        css.load_from_string(LIVE_CSS)
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css,
+                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         self.load_theme_colors()
 
     @staticmethod

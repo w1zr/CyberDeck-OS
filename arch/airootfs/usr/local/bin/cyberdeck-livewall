@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""CyberDeck live wallpaper for Hyprland: a video as the real desktop background.
+
+    cyberdeck-livewall VIDEO     play VIDEO behind everything (replaces a running one)
+    cyberdeck-livewall --stop    stop it
+
+The video plays in a borderless window on the Wayland *background* layer (gtk-layer-shell),
+so windows, the bar and the dock always stay in front of it. It loops seamlessly, has no
+sound, is cropped to fill each screen, and pauses while a full-screen window (a game, a
+video) is in front or while the computer runs on battery. Any video GStreamer can decode
+works: MP4 (H.264/H.265), WebM (VP8/VP9/AV1), MKV, MOV.
+Normally started by cyberdeck-wallpaper, which also keeps a still picture underneath.
+"""
+import json
+import os
+import signal
+import subprocess
+import sys
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+gi.require_version("Gst", "1.0")
+gi.require_version("GtkLayerShell", "0.1")
+from gi.repository import Gdk, GLib, Gst, Gtk, GtkLayerShell  # noqa: E402
+
+RUNDIR = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
+PIDFILE = os.path.join(RUNDIR, "cyberdeck-livewall.pid")
+
+
+def stop_running():
+    try:
+        with open(PIDFILE) as fh:
+            pid = int(fh.read().strip())
+        if pid != os.getpid():
+            os.kill(pid, signal.SIGTERM)
+    except (OSError, ValueError):
+        pass
+
+
+def on_battery():
+    base = "/sys/class/power_supply"
+    try:
+        supplies = os.listdir(base)
+    except OSError:
+        return False
+    has_battery = False
+    for s in supplies:
+        try:
+            with open(os.path.join(base, s, "type")) as fh:
+                kind = fh.read().strip()
+            if kind == "Mains":
+                with open(os.path.join(base, s, "online")) as fh:
+                    if fh.read().strip() == "1":
+                        return False
+            elif kind == "Battery":
+                has_battery = True
+        except OSError:
+            continue
+    return has_battery
+
+
+def fullscreen_in_front():
+    try:
+        out = subprocess.run(["hyprctl", "-j", "activewindow"], capture_output=True, text=True,
+                             timeout=2).stdout
+        win = json.loads(out or "{}")
+        return bool(win.get("fullscreen"))
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return False
+
+
+class Player:
+    """One background window per monitor, each with its own playbin."""
+
+    def __init__(self, uri, monitor):
+        self.monitor = monitor
+        geo = monitor.get_geometry()
+        self.mw, self.mh = geo.width, geo.height
+
+        self.win = Gtk.Window()
+        GtkLayerShell.init_for_window(self.win)
+        GtkLayerShell.set_layer(self.win, GtkLayerShell.Layer.BACKGROUND)
+        GtkLayerShell.set_namespace(self.win, "cyberdeck-livewall")
+        GtkLayerShell.set_monitor(self.win, monitor)
+        for edge in (GtkLayerShell.Edge.TOP, GtkLayerShell.Edge.BOTTOM,
+                     GtkLayerShell.Edge.LEFT, GtkLayerShell.Edge.RIGHT):
+            GtkLayerShell.set_anchor(self.win, edge, True)
+        GtkLayerShell.set_exclusive_zone(self.win, -1)          # cover the whole screen, bar too
+        GtkLayerShell.set_keyboard_mode(self.win, GtkLayerShell.KeyboardMode.NONE)
+
+        # crop to the screen's shape, then scale to the screen's exact size in GStreamer, so the
+        # GTK sink only copies pixels 1:1 (scaling in the sink costs far more CPU)
+        self.filter = Gst.parse_bin_from_description(
+            "videocrop name=crop ! videoscale method=bilinear ! videoconvert ! "
+            f"capsfilter caps=video/x-raw,width={self.mw},height={self.mh}", True)
+        self.crop = self.filter.get_by_name("crop")
+        sink = Gst.ElementFactory.make("gtksink")
+        sink.set_property("force-aspect-ratio", False)          # the crop already fixed the shape
+        self.play = Gst.ElementFactory.make("playbin")
+        self.play.set_property("uri", uri)
+        self.play.set_property("video-filter", self.filter)
+        self.play.set_property("video-sink", sink)
+        self.play.set_property("audio-sink", Gst.ElementFactory.make("fakesink"))
+        self.play.set_property("mute", True)
+
+        self.win.add(sink.get_property("widget"))
+        self.win.show_all()
+
+        bus = self.play.get_bus()
+        bus.add_signal_watch()
+        bus.connect("message", self.on_message)
+        self.cropped = False
+        self.looping = False
+        self.play.set_state(Gst.State.PAUSED)
+
+    def fit(self):
+        """Crop the video to the monitor's shape so it fills the screen without stretching."""
+        pad = self.play.emit("get-video-pad", 0)
+        caps = pad.get_current_caps() if pad else None
+        if not caps:
+            return
+        st = caps.get_structure(0)
+        ok_w, vw = st.get_int("width")
+        ok_h, vh = st.get_int("height")
+        if not (ok_w and ok_h and vw and vh):
+            return
+        screen = self.mw / self.mh
+        video = vw / vh
+        if video > screen:                                       # wider: trim the sides
+            keep = int(vh * screen)
+            side = max(0, (vw - keep) // 2)
+            self.crop.set_property("left", side)
+            self.crop.set_property("right", side)
+        elif video < screen:                                     # taller: trim top and bottom
+            keep = int(vw / screen)
+            side = max(0, (vh - keep) // 2)
+            self.crop.set_property("top", side)
+            self.crop.set_property("bottom", side)
+        self.cropped = True
+
+    def on_message(self, _bus, msg):
+        t = msg.type
+        if t == Gst.MessageType.ASYNC_DONE and not self.looping:
+            if not self.cropped:
+                self.fit()
+            # a segment seek loops without the gap of an end-of-stream restart
+            self.looping = True
+            self.play.seek(1.0, Gst.Format.TIME, Gst.SeekFlags.FLUSH | Gst.SeekFlags.SEGMENT,
+                           Gst.SeekType.SET, 0, Gst.SeekType.NONE, -1)
+            self.play.set_state(Gst.State.PLAYING)
+        elif t == Gst.MessageType.SEGMENT_DONE:
+            self.play.seek(1.0, Gst.Format.TIME, Gst.SeekFlags.SEGMENT,
+                           Gst.SeekType.SET, 0, Gst.SeekType.NONE, -1)
+        elif t == Gst.MessageType.EOS:
+            self.play.seek_simple(Gst.Format.TIME, Gst.SeekFlags.FLUSH, 0)
+        elif t == Gst.MessageType.ERROR:
+            err, _dbg = msg.parse_error()
+            print(f"cyberdeck-livewall: {err.message}", file=sys.stderr)
+            Gtk.main_quit()
+
+    def set_paused(self, paused):
+        self.play.set_state(Gst.State.PAUSED if paused else Gst.State.PLAYING)
+
+    def stop(self):
+        self.play.set_state(Gst.State.NULL)
+
+
+def main(argv):
+    if argv[:1] == ["--stop"]:
+        stop_running()
+        return 0
+    if len(argv) != 1 or not os.path.isfile(argv[0]):
+        print("usage: cyberdeck-livewall VIDEO | --stop", file=sys.stderr)
+        return 2
+    stop_running()
+    with open(PIDFILE, "w") as fh:
+        fh.write(str(os.getpid()))
+
+    Gst.init(None)
+    Gtk.init(None)
+    uri = Gst.filename_to_uri(os.path.abspath(argv[0]))
+    display = Gdk.Display.get_default()
+    players = [Player(uri, display.get_monitor(i)) for i in range(display.get_n_monitors())]
+
+    state = {"paused": False}
+
+    def check():
+        pause = fullscreen_in_front() or on_battery()
+        if pause != state["paused"]:
+            state["paused"] = pause
+            for p in players:
+                p.set_paused(pause)
+        return True
+    GLib.timeout_add_seconds(2, check)
+
+    def quit_(*_a):
+        for p in players:
+            p.stop()
+        Gtk.main_quit()
+    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, quit_)
+    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGINT, quit_)
+    Gtk.main()
+    try:
+        with open(PIDFILE) as fh:
+            if fh.read().strip() == str(os.getpid()):
+                os.unlink(PIDFILE)
+    except OSError:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

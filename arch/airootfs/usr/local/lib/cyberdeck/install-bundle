@@ -1,0 +1,89 @@
+#!/bin/bash
+# CyberDeck app bundles: install a group of apps from Arch's official repositories.
+#   install-bundle --list            bundles and whether they're installed (no root needed)
+#   install-bundle <bundle>...       install (run as root: CyberDeck Settings uses pkexec)
+# Packages come only from Arch's official repos. Gaming needs Arch's own "multilib" repo
+# (32-bit libraries for Steam and older games); it is switched on in /etc/pacman.conf when
+# you install Gaming.
+set -euo pipefail
+
+declare -A TITLE DESC PKGS MAIN
+TITLE[office]="Office and PDF";   MAIN[office]=libreoffice-fresh
+DESC[office]="LibreOffice (documents, spreadsheets, slides; opens Word/Excel/PowerPoint files) and Papers for PDFs"
+PKGS[office]="libreoffice-fresh papers"
+
+TITLE[media]="Video and music";   MAIN[media]=vlc
+DESC[media]="VLC plays almost any video, music file or stream"
+PKGS[media]="vlc vlc-plugins-all"
+
+TITLE[graphics]="Photos and drawing"; MAIN[graphics]=gimp
+DESC[graphics]="GIMP for photo editing, Inkscape for drawings and logos"
+PKGS[graphics]="gimp inkscape"
+
+TITLE[code]="Code editor";        MAIN[code]=code
+DESC[code]="Code - OSS, the open-source build of Visual Studio Code"
+PKGS[code]="code git"
+
+TITLE[windows]="Windows apps (.exe)"; MAIN[windows]=wine
+DESC[windows]="Wine runs many Windows programs; double-click an .exe or open it with Wine"
+PKGS[windows]="wine wine-mono wine-gecko winetricks"
+
+TITLE[gaming]="Gaming";            MAIN[gaming]=steam
+DESC[gaming]="Steam (with Proton for Windows games), Lutris, Wine, GameMode and the MangoHud overlay"
+PKGS[gaming]="steam lutris wine wine-mono wine-gecko winetricks gamemode lib32-gamemode mangohud lib32-mangohud lib32-mesa"
+
+ORDER="office media graphics code windows gaming"
+
+installed() { pacman -Q "$1" >/dev/null 2>&1; }
+
+if [ "${1:-}" = "--list" ]; then
+    for b in $ORDER; do
+        state=no; installed "${MAIN[$b]}" && state=yes
+        printf '%s\t%s\t%s\t%s\n' "$b" "$state" "${TITLE[$b]}" "${DESC[$b]}"
+    done
+    exit 0
+fi
+
+[ $# -ge 1 ] || { echo "usage: install-bundle --list | <bundle>..." >&2; exit 2; }
+[ "$(id -u)" -eq 0 ] || { echo "install-bundle must run as root" >&2; exit 1; }
+
+# The 64- and 32-bit Vulkan drivers that match this computer's graphics (games need them).
+vulkan_drivers() {
+    # by PCI vendor ID (names are unreliable: "VGA compatible" contains "ati")
+    local ids
+    ids=$(lspci -nn 2>/dev/null | grep -Ei 'vga|3d controller|display controller'           | grep -oE '\[[0-9a-f]{4}:[0-9a-f]{4}\]' | cut -c2-5 | sort -u)
+    if echo "$ids" | grep -qx 10de; then                          # NVIDIA
+        if installed nvidia-utils; then echo lib32-nvidia-utils
+        else echo vulkan-nouveau lib32-vulkan-nouveau; fi
+    elif echo "$ids" | grep -qx 1002; then echo vulkan-radeon lib32-vulkan-radeon   # AMD
+    elif echo "$ids" | grep -qx 8086; then echo vulkan-intel lib32-vulkan-intel     # Intel
+    else echo vulkan-swrast lib32-vulkan-swrast   # virtual machines and unknown graphics
+    fi
+}
+
+enable_multilib() {
+    if ! grep -q '^\[multilib\]' /etc/pacman.conf; then
+        if grep -q '^#\[multilib\]' /etc/pacman.conf; then
+            sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf
+        else
+            printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf
+        fi
+        echo "Switched on Arch's multilib repository (32-bit libraries)."
+    fi
+}
+
+want=""
+for b in "$@"; do
+    [ -n "${PKGS[$b]:-}" ] || { echo "unknown bundle: $b (see --list)" >&2; exit 2; }
+    echo "== ${TITLE[$b]}"
+    want="$want ${PKGS[$b]}"
+    if [ "$b" = gaming ]; then
+        enable_multilib
+        want="$want $(vulkan_drivers)"
+    fi
+done
+
+# Arch is a rolling release: install together with a full update, never a partial one.
+pacman -Syu --needed --noconfirm $want
+echo
+echo "Done. The new apps are in the app launcher (Super+Space)."

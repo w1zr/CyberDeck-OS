@@ -62,6 +62,14 @@ VirtualBox: enable **3D acceleration** and give the VM 4 GB RAM or more. VMware 
 tools are included too.
 
 ## After installing
+- **Apps** (CyberDeck Settings > Apps, Super+I): one click installs Office and PDF (LibreOffice,
+  Papers), Video and music (VLC), Photos and drawing (GIMP, Inkscape), a Code editor (Code - OSS),
+  Windows apps (Wine, so `.exe` files open with a double-click) or Gaming (Steam with Proton,
+  Lutris, Wine, GameMode, MangoHud and the right 32-bit graphics drivers). Everything comes from
+  Arch's official repositories; Gaming switches on Arch's own multilib repo.
+- **Live wallpapers** (Settings > Wallpaper): eight animated CyberDeck loops, or your own MP4/WebM
+  videos. They play behind your windows without sound and pause during full-screen apps and on
+  battery. Off by default.
 - **Software**: `sudo pacman -Syu` updates everything; `sudo pacman -S <name>` installs an app
   from Arch's official repositories.
 - **Sign-in screen**: pick **Hyprland** (the normal desktop) or **Xfce Session** (lighter, for PCs
