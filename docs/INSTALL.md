@@ -74,6 +74,11 @@ tools are included too.
   from Arch's official repositories.
 - **Sign-in screen**: pick **Hyprland** (the normal desktop) or **Xfce Session** (lighter, for PCs
   whose graphics struggle) in the bottom-left menu.
+- **Known issue, Steam:** Valve's current Steam client (build 1794536281) can quit on its first
+  start with "Steam is already running" in its log; it is an open Valve bug
+  (https://github.com/ValveSoftware/steam-for-linux/issues/13893), seen on many distributions.
+  Close every Steam process and start Steam again; on laptops with NVIDIA graphics, starting it
+  on the built-in graphics has helped others.
 - **SSH server**: off by default. Turn it on with `sudo systemctl enable --now sshd`.
 
 ### Keyboard shortcuts (Super is the Windows key)
