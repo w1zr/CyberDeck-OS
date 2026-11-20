@@ -101,6 +101,17 @@ sed -i \
 sed -i '/^file_permissions=(/r /src/arch/file_permissions.txt' "$P/profiledef.sh"
 
 log "Building the ISO (mkarchiso)"
-mkarchiso -v -w /work/w -o /out "$P"
-cd /out && for iso in cyberdeck-os-"${VERSION}"-x86_64.iso; do sha256sum "$iso" > "$iso.sha256"; done
-log "Done: $(ls -lh /out/cyberdeck-os-"${VERSION}"-x86_64.iso | awk '{print $5, $9}')"
+# Build into the work dir, then copy to out/ (a VM may hold the old ISO open; a failed copy
+# must not throw the finished build away).
+rm -rf /work/iso && mkdir -p /work/iso
+mkarchiso -v -w /work/w -o /work/iso "$P"
+ISO="cyberdeck-os-${VERSION}-x86_64.iso"
+( cd /work/iso && sha256sum "$ISO" > "$ISO.sha256" )
+if cp -f "/work/iso/$ISO" "/work/iso/$ISO.sha256" /out/ 2>/dev/null; then
+    log "Done: $(ls -lh "/out/$ISO" | awk '{print $5, $9}')"
+else
+    stamp=$(date +%H%M)
+    cp -f "/work/iso/$ISO" "/out/${ISO%.iso}-$stamp.iso"
+    ( cd /out && sha256sum "${ISO%.iso}-$stamp.iso" > "${ISO%.iso}-$stamp.iso.sha256" )
+    log "out/$ISO is in use (attached to a VM?); wrote out/${ISO%.iso}-$stamp.iso instead"
+fi
