@@ -48,8 +48,12 @@ EOF
     rm -f /usr/local/bin/choose-mirror /usr/local/bin/Installation_guide /usr/local/bin/livecd-sound
 
     log "keeping CyberDeck's identity across Arch updates"
-    # The filesystem package owns os-release; NoUpgrade makes pacman write updates to .pacnew
-    # instead of turning the system back into "Arch Linux".
+    # /usr/lib/os-release is what os-prober, systemd and most tools read. The filesystem package
+    # owns it; NoUpgrade makes pacman write updates to .pacnew instead of turning the system back
+    # into "Arch Linux".
+    if [ -f /etc/os-release ] && [ ! -L /etc/os-release ]; then
+        cp /etc/os-release /usr/lib/os-release
+    fi
     if ! grep -q '^NoUpgrade.*usr/lib/os-release' /etc/pacman.conf; then
         sed -i '0,/^\[options\]/s//[options]\nNoUpgrade = usr\/lib\/os-release etc\/os-release/' /etc/pacman.conf
     fi

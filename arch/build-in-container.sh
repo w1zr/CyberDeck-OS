@@ -72,12 +72,9 @@ ln -sf /usr/lib/systemd/system/NetworkManager.service "$S/multi-user.target.want
 ln -sf /usr/lib/systemd/system/bluetooth.service "$S/bluetooth.target.wants/bluetooth.service"
 ln -sf /usr/lib/systemd/system/vboxservice.service "$S/multi-user.target.wants/vboxservice.service"
 # Identity: CyberDeck on an Arch base.
-# Written to /usr/lib/os-release (what os-prober, systemd and most tools read) with /etc/os-release
-# pointing at it, the standard layout. postinstall keeps pacman from reverting it on updates.
-mkdir -p "$P/airootfs/usr/lib"
-rm -f "$P/airootfs/etc/os-release"
-ln -s ../usr/lib/os-release "$P/airootfs/etc/os-release"
-cat > "$P/airootfs/usr/lib/os-release" <<EOF
+# (/usr/lib/os-release belongs to Arch's filesystem package, so the image can't ship it; on the
+# installed system postinstall copies this file there and stops pacman from reverting either.)
+cat > "$P/airootfs/etc/os-release" <<EOF
 NAME="CyberDeck OS"
 PRETTY_NAME="CyberDeck OS ${VERSION}"
 ID=cyberdeck

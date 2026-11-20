@@ -6,3 +6,7 @@
   ["/usr/local/bin/cyberdeck-showcase"]="0:0:755"
   ["/usr/local/bin/cyberdeck-install"]="0:0:755"
   ["/usr/local/lib/cyberdeck/postinstall"]="0:0:755"
+  ["/usr/share/sddm/themes/cyberdeck"]="0:0:755"
+  ["/usr/share/sddm/themes/cyberdeck/Main.qml"]="0:0:644"
+  ["/usr/share/sddm/themes/cyberdeck/metadata.desktop"]="0:0:644"
+  ["/usr/share/sddm/themes/cyberdeck/theme.conf"]="0:0:644"
