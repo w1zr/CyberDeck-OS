@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- CyberDeck OS logo mark, transparent background, white (for dark surfaces). Original artwork. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <path d="M60 72 L114 113 L60 154" fill="none" stroke="#ffffff" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="132" y="142" width="68" height="24" rx="12" fill="#ffffff"/>
-  <rect x="60" y="194" width="140" height="11" rx="5.5" fill="#ffffff" fill-opacity="0.4"/>
+  <path d="M 178 50 L 92 50 L 49 128 L 92 206 L 178 206"
+        fill="none" stroke="#ffffff" stroke-width="34" stroke-linejoin="miter" stroke-linecap="butt"/>
+  <rect x="180" y="110" width="36" height="36" rx="7" fill="#22d3ee"/>
 </svg>

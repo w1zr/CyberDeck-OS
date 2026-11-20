@@ -17,8 +17,10 @@ save_level() {
     python3 -c "import sys; sys.path.insert(0,'/usr/lib/cyberdeck'); import cyberdeck_settings as c; d=c.load(); d['glass']='$1'; c.save(d)"
 }
 
-taskbar_alpha() {  # the taskbar is the most see-through surface: Clarity - 0.25, at least 0.3
-    python3 -c "print(round(max(0.3, min(1.0, $1 - 0.25)), 2))"
+taskbar_alpha() {  # Taskbar page's "See-through" setting if set, else Clarity - 0.25 (min 0.1)
+    t=$(get taskbar_alpha)
+    case "$t" in ""|None) python3 -c "print(round(max(0.3, min(1.0, $1 - 0.25)), 2))" ;;
+                 *) python3 -c "print(round(max(0.1, min(1.0, $t)), 2))" ;; esac
 }
 
 panel_alpha() {  # taskbar color (CyberDeck Appearance → Theme) at the given opacity, every panel

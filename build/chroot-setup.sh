@@ -169,6 +169,8 @@ flatpak remote-add --if-not-exists --system flathub https://dl.flathub.org/repo/
 log "Branding"
 dpkg-divert --local --rename --add /usr/lib/os-release
 install -m 0644 "$SRC/branding/os-release" /usr/lib/os-release
+# Version fields come from config/build.conf (the file in branding/ is a template).
+sed -i -E "s/^VERSION_ID=.*/VERSION_ID=\"$VERSION\"/; s/^VERSION=.*/VERSION=\"$VERSION (based on Ubuntu 24.04 LTS)\"/; s/^PRETTY_NAME=.*/PRETTY_NAME=\"$DISTRO_NAME $VERSION\"/" /usr/lib/os-release
 ln -sf ../usr/lib/os-release /etc/os-release
 dpkg-divert --local --rename --add /etc/lsb-release
 cat > /etc/lsb-release <<EOF
@@ -229,7 +231,7 @@ install -D -m 0644 "$T/glass.css" /usr/share/cyberdeck/glass.css
 # New users start with the glass styling already in place, so the desktop and panel load it at
 # their first start (cyberdeck-glass rewrites this block when the setting changes).
 install -d /etc/skel/.config/gtk-3.0
-{ echo '/* CYBERDECK-GLASS-BEGIN */'; sed 's/@ALPHA@/0.72/g' "$T/glass.css"; echo '/* CYBERDECK-GLASS-END */'; } \
+{ cat "$T/panel.css"; echo '/* CYBERDECK-GLASS-BEGIN */'; sed 's/@ALPHA@/0.72/g' "$T/glass.css"; echo '/* CYBERDECK-GLASS-END */'; } \
     > /etc/skel/.config/gtk-3.0/gtk.css
 install -D -m 0644 "$T/appearance.json" /etc/cyberdeck/appearance.json
 install -m 0644 "$T/cyberdeck-appearance.desktop" "$T/cyberdeck-vscode.desktop" /usr/share/applications/

@@ -37,6 +37,12 @@ gnome-software-plugin-flatpak
 kdeconnect               # phone link: files, notifications, clipboard (like Zorin Connect)
 touchegg                 # touchpad gestures (Zorin ships it)
 xfce4-panel-profiles     # save and switch panel layouts
+xfce4-cpugraph-plugin    # taskbar item: CPU graph
+xfce4-weather-plugin     # taskbar item: weather
+xfce4-netload-plugin     # taskbar item: network speed
+xfce4-systemload-plugin  # taskbar item: CPU/RAM bars
+xfce4-notes-plugin       # taskbar item: sticky notes
+xfce4-xkb-plugin         # taskbar item: keyboard layout switcher
 timeshift                # system snapshots and restore
 
 # --- Arch-style features ---

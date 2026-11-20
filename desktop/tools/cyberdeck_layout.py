@@ -116,8 +116,73 @@ def desktop_file(name):
     return None
 
 
+# Taskbar items the user can pick (CyberDeck Appearance -> Taskbar), in display order.
+TASKBAR_ITEMS = [
+    # id,          label,              plugin spec,                                 default on
+    ('menu',       'App menu',          ('whiskermenu', {}),                         True),
+    ('pinned',     'Pinned apps',       'LAUNCHERS',                                 True),
+    ('windows',    'Open windows',      ('tasklist', {'show-labels': False}),        True),
+    ('workspaces', 'Workspaces',        ('pager', {}),                               False),
+    ('cpu',        'CPU graph',         ('cpugraph', {}),                            False),
+    ('netload',    'Network speed',     ('netload', {}),                             False),
+    ('sysload',    'CPU and RAM bars',  ('systemload', {}),                          False),
+    ('weather',    'Weather',           ('weather', {}),                             False),
+    ('notes',      'Sticky notes',      ('notes', {}),                               False),
+    ('keyboard',   'Keyboard layout',   ('xkb', {}),                                 False),
+    ('tray',       'System tray',       ('systray', {}),                             True),
+    ('clock',      'Clock',             ('clock', 'time'),                           True),
+    ('date',       'Date under clock',  None,                                        False),
+    ('desktop',    'Show desktop',      ('showdesktop', {}),                         False),
+    ('power',      'Power button',      ('actions', {}),                             True),
+]
+LEFT_GROUP = ('menu', 'pinned', 'windows')
+STYLES = {'bar': 'Full-width bar', 'centered': 'Centered (Windows 11-style)',
+          'dock': 'Dock (macOS-style, only as wide as its icons)'}
+
+
+def taskbar_layout(o):
+    """A one-panel layout from the user's taskbar choices:
+    o = {style, position, size, icon_size, labels, items: [ids]}."""
+    items = set(o.get('items') or [i[0] for i in TASKBAR_ITEMS if i[3]])
+    style = o.get('style', 'bar')
+    plugins = []
+
+    def spec(iid):
+        for i in TASKBAR_ITEMS:
+            if i[0] == iid and i[2] is not None:
+                s = i[2]
+                if iid == 'windows':
+                    return ('tasklist', {'show-labels': bool(o.get('labels'))})
+                if iid == 'clock':
+                    return ('clock', 'win' if 'date' in items else 'time')
+                return s
+        return None
+
+    left = [spec(i) for i in LEFT_GROUP if i in items]
+    right = [spec(i[0]) for i in TASKBAR_ITEMS if i[0] in items and i[0] not in LEFT_GROUP and spec(i[0])]
+    if style == 'centered':
+        plugins = [('separator', {'expand': True})] + left + [('separator', {'expand': True})] + right
+    elif style == 'dock':
+        plugins = left + ([('separator', {'style': 1})] if right else []) + right
+    else:
+        plugins = left + [('separator', {'expand': True})] + right
+    pos, _mode = POSITIONS.get(o.get('position', 'bottom'), POSITIONS['bottom'])
+    size = int(o.get('size', 48))
+    return {'panels': [dict(pos=pos, size=size, icon=int(o.get('icon_size', max(16, size - 8))),
+                            length=1 if style == 'dock' else 100, auto=style == 'dock',
+                            plugins=plugins)]}
+
+
+def apply_taskbar(o, clock='12h'):
+    apply_layout(taskbar_layout(o), 1.0, clock, window_buttons=False)
+    set_position(o.get('position', 'bottom'))
+
+
 def apply(layout_id, icon_scale=1.0, clock='12h'):
-    lay = LAYOUTS[layout_id]
+    apply_layout(LAYOUTS[layout_id], icon_scale, clock)
+
+
+def apply_layout(lay, icon_scale=1.0, clock='12h', window_buttons=True):
     subprocess.run(['xfce4-panel', '--quit'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(0.5)
     reset('xfce4-panel', '/panels')
@@ -150,8 +215,8 @@ def apply(layout_id, icon_scale=1.0, clock='12h'):
                     d = os.path.join(paneldir, f'launcher-{pid}')
                     os.makedirs(d, exist_ok=True)
                     shutil.copy(desktop_file(opts), os.path.join(d, opts + '.desktop'))
-                    subprocess.run(['xfconf-query',  # one-item string array '-c', 'xfce4-panel', '-p', p + '/items', '-n', '-a',
-                                    '-t', 'string', '-s', opts + '.desktop'],
+                    subprocess.run(['xfconf-query', '-c', 'xfce4-panel', '-p', p + '/items', '-n', '-a',
+                                    '-t', 'string', '-s', opts + '.desktop'],  # one-item string array
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 elif kind == 'whiskermenu':
                     q('xfce4-panel', p + '/button-icon', ('string', MARK))
@@ -170,6 +235,8 @@ def apply(layout_id, icon_scale=1.0, clock='12h'):
                 elif kind == 'systray':
                     q('xfce4-panel', p + '/icon-size', ('int', 22))
                     q('xfce4-panel', p + '/square-icons', ('bool', True))
+                elif kind == 'pager':
+                    q('xfce4-panel', p + '/rows', ('uint', 1))
                 elif kind == 'clock':
                     for k, v in CLOCKS[opts].items():
                         if isinstance(v, str):
@@ -183,9 +250,10 @@ def apply(layout_id, icon_scale=1.0, clock='12h'):
                    + sum((['-t', 'int', '-s', str(i)] for i in panel_ids), []),
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     q('xfce4-panel', '/panels/dark-mode', ('bool', True))
-    q('xfwm4', '/general/button_layout', ('string', lay['buttons']))
-    q('xfwm4', '/general/title_alignment', ('string', lay['title_align']))
-    q('xsettings', '/Gtk/FontName', ('string', lay['font']))
+    if window_buttons:   # presets also set window buttons and font; the Taskbar page doesn't
+        q('xfwm4', '/general/button_layout', ('string', lay['buttons']))
+        q('xfwm4', '/general/title_alignment', ('string', lay['title_align']))
+        q('xsettings', '/Gtk/FontName', ('string', lay['font']))
     subprocess.Popen(['xfce4-panel'], start_new_session=True,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(1.5)

@@ -36,18 +36,17 @@ def bg(c):
 
 
 def mark(c, cx, cy, s):
-    """The CyberDeck prompt mark, s = overall height."""
+    """The CyberDeck mark (hexagonal C with a cyan node), s = overall height."""
     c.save()
     c.translate(cx, cy)
-    c.scale(s / 140, s / 140)
+    c.scale(s / 190, s / 190)
     c.set_source_rgb(0.96, 0.96, 0.96)
-    c.set_line_width(22)
-    c.set_line_cap(cairo.LINE_CAP_ROUND)
-    c.set_line_join(cairo.LINE_JOIN_ROUND)
-    c.move_to(-80, -55); c.line_to(-20, -10); c.line_to(-80, 35); c.stroke()
-    rr(c, 0, 22, 80, 26, 13); c.fill()
-    c.set_source_rgba(0.96, 0.96, 0.96, 0.35)
-    rr(c, -80, 70, 160, 12, 6); c.fill()
+    c.set_line_width(34)
+    c.set_line_join(cairo.LINE_JOIN_MITER)
+    c.move_to(50, -78); c.line_to(-36, -78); c.line_to(-79, 0); c.line_to(-36, 78); c.line_to(50, 78)
+    c.stroke()
+    c.set_source_rgb(0.133, 0.827, 0.933)
+    rr(c, 52, -18, 36, 36, 7); c.fill()
     c.restore()
 
 

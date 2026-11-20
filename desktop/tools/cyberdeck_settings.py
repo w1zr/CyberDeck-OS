@@ -12,7 +12,7 @@ WALLPAPER_DIR = '/usr/share/backgrounds/cyberdeck'
 GLASS_LEVELS = ('off', 'glass', 'liquid')
 DEFAULTS = {'glass': 'glass', 'transparency': 0.80, 'live': None,
             'layout': 'cyberdeck', 'theme': 'dark', 'icon_scale': 1.0, 'clock': '12h',
-            'panel_style': 'graphite', 'lock_minutes': 10}
+            'panel_style': 'graphite', 'lock_minutes': 10, 'taskbar_alpha': 0.55, 'taskbar': {}}
 
 
 def load():

@@ -24,7 +24,7 @@ install -m 0644 "$T/picom.conf" "$T/glass.css" "$CHROOT/usr/share/cyberdeck/"
 install -m 0644 "$T/appearance.json" "$CHROOT/etc/cyberdeck/appearance.json"
 cp -a "$REPO/desktop/skel/." "$CHROOT/etc/skel/"
 install -d "$CHROOT/etc/skel/.config/gtk-3.0"
-{ echo '/* CYBERDECK-GLASS-BEGIN */'; sed 's/@ALPHA@/0.72/g' "$T/glass.css"; echo '/* CYBERDECK-GLASS-END */'; } \
+{ cat "$T/panel.css"; echo '/* CYBERDECK-GLASS-BEGIN */'; sed 's/@ALPHA@/0.72/g' "$T/glass.css"; echo '/* CYBERDECK-GLASS-END */'; } \
     > "$CHROOT/etc/skel/.config/gtk-3.0/gtk.css"
 install -m 0644 "$REPO/branding/neofetch-logo.txt" "$CHROOT/usr/share/cyberdeck/neofetch-logo.txt"
 install -m 0755 "$REPO/installer/live-installer-icon" "$REPO/installer/run-installer" "$CHROOT/usr/libexec/cyberdeck/"

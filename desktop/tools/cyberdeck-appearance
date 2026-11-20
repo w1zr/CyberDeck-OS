@@ -65,7 +65,8 @@ class Appearance(Gtk.Window):
         stack.add_titled(self.page_wallpaper(), 'wallpaper', 'Wallpaper')
         stack.add_titled(self.page_live(), 'live', 'Live wallpaper')
         stack.add_titled(self.page_glass(), 'glass', 'Glass effects')
-        stack.add_titled(self.page_layout(), 'layout', 'Layout')
+        stack.add_titled(self.page_taskbar(), 'taskbar', 'Taskbar')
+        stack.add_titled(self.page_layout(), 'layout', 'Layout presets')
         stack.add_titled(self.page_more(), 'more', 'Theme')
         stack.add_titled(self.page_system(), 'system', 'System')
         stack.add_titled(self.page_desktops(), 'desktops', 'Desktops & Arch')
@@ -148,6 +149,100 @@ class Appearance(Gtk.Window):
         pkg = self.arch_pkg.get_text().strip()
         if re.fullmatch(r'[a-z0-9@._+-]+', pkg):
             self.in_terminal(['cyberdeck-archbox', 'install', pkg])
+
+    # ---------- Taskbar: style, place, size, see-through, items
+    def page_taskbar(self):
+        v = self.page('Taskbar', 'Build your own taskbar: its style, where it sits, how big and '
+                      'how see-through it is, and what\'s on it.')
+        tb = dict(self.cfg.get('taskbar') or {})
+        grid = Gtk.Grid(column_spacing=16, row_spacing=12)
+        r = 0
+
+        def row(label, widget):
+            nonlocal r
+            grid.attach(Gtk.Label(label=label, xalign=0), 0, r, 1, 1)
+            grid.attach(widget, 1, r, 1, 1)
+            r += 1
+
+        self.tb_style = Gtk.ComboBoxText()
+        for sid, label in cl.STYLES.items():
+            self.tb_style.append(sid, label)
+        self.tb_style.set_active_id(tb.get('style', 'bar'))
+        row('Style', self.tb_style)
+
+        self.tb_pos = Gtk.ComboBoxText()
+        for pid, label in (('bottom', 'Bottom'), ('top', 'Top'), ('left', 'Left'), ('right', 'Right')):
+            self.tb_pos.append(pid, label)
+        self.tb_pos.set_active_id(tb.get('position', self.cfg.get('panel_position', 'bottom')))
+        row('Position', self.tb_pos)
+
+        def slider(lo, hi, val, marks):
+            adj = Gtk.Adjustment(value=val, lower=lo, upper=hi, step_increment=1)
+            s = Gtk.Scale(orientation=Gtk.Orientation.HORIZONTAL, adjustment=adj, digits=0,
+                          hexpand=True, value_pos=Gtk.PositionType.RIGHT)
+            for m, t in marks:
+                s.add_mark(m, Gtk.PositionType.BOTTOM, t)
+            return s
+
+        self.tb_size = slider(28, 72, tb.get('size', 48), ((32, 'Slim'), (48, ''), (64, 'Tall')))
+        row('Height (px)', self.tb_size)
+        self.tb_icons = slider(16, 64, tb.get('icon_size', 40), ((24, 'Small'), (40, ''), (56, 'Big')))
+        row('Icon size (px)', self.tb_icons)
+
+        alpha = float(self.cfg.get('taskbar_alpha', 0.55))
+        self.tb_clear = slider(0, 90, round((1 - alpha) * 100), ((0, 'Solid'), (45, ''), (90, 'Clear')))
+        self.tb_clear.connect('button-release-event', self.on_taskbar_clear)
+        self.tb_clear.connect('key-release-event', self.on_taskbar_clear)
+        row('See-through (%)', self.tb_clear)
+
+        pc = Gtk.ComboBoxText()
+        for sid, label in (('graphite', 'Graphite'), ('black', 'Black'), ('light', 'Light'),
+                           ('cyan', 'Deep cyan')):
+            pc.append(sid, label)
+        pc.set_active_id(self.cfg.get('panel_style', 'graphite'))
+        pc.connect('changed', self.on_panel_style)
+        row('Color', pc)
+
+        self.tb_labels = Gtk.CheckButton(label='Show window names next to their icons',
+                                         active=bool(tb.get('labels')))
+        grid.attach(self.tb_labels, 0, r, 2, 1)
+        r += 1
+        v.pack_start(grid, False, False, 0)
+
+        h = Gtk.Label(xalign=0, margin_top=6)
+        h.set_markup('<b>What\'s on the taskbar</b>')
+        v.pack_start(h, False, False, 0)
+        chosen = set(tb.get('items') or [i[0] for i in cl.TASKBAR_ITEMS if i[3]])
+        items = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=3,
+                            column_spacing=12, row_spacing=4, homogeneous=True)
+        self.tb_items = {}
+        for iid, label, _spec, _on in cl.TASKBAR_ITEMS:
+            cb = Gtk.CheckButton(label=label, active=iid in chosen)
+            self.tb_items[iid] = cb
+            items.add(cb)
+        v.pack_start(items, False, False, 0)
+
+        btn = Gtk.Button(label='Apply taskbar', halign=Gtk.Align.START)
+        btn.get_style_context().add_class('suggested-action')
+        btn.connect('clicked', self.on_apply_taskbar)
+        v.pack_start(btn, False, False, 0)
+        return v
+
+    def on_taskbar_clear(self, scale, *_):
+        self.cfg['taskbar_alpha'] = round(1 - scale.get_value() / 100, 2)
+        cs.save(self.cfg)
+        subprocess.Popen(['cyberdeck-glass'])
+        return False
+
+    def on_apply_taskbar(self, _b):
+        tb = {'style': self.tb_style.get_active_id(), 'position': self.tb_pos.get_active_id(),
+              'size': int(self.tb_size.get_value()), 'icon_size': int(self.tb_icons.get_value()),
+              'labels': self.tb_labels.get_active(),
+              'items': [i for i, cb in self.tb_items.items() if cb.get_active()]}
+        self.cfg['taskbar'] = tb
+        self.cfg['panel_position'] = tb['position']
+        cs.save(self.cfg)
+        cl.apply_taskbar(tb, self.cfg.get('clock', '12h'))
 
     # ---------- System: clock, device name, passcode
     def page_system(self):
@@ -430,15 +525,6 @@ class Appearance(Gtk.Window):
         sc.add_mark(1.5, Gtk.PositionType.BOTTOM, 'Large')
         row.pack_start(sc, True, True, 0)
         v.pack_start(row, False, False, 0)
-        prow = Gtk.Box(spacing=12)
-        prow.pack_start(Gtk.Label(label='Taskbar position', xalign=0), False, False, 0)
-        pos = Gtk.ComboBoxText()
-        for pid, label in (('bottom', 'Bottom'), ('top', 'Top'), ('left', 'Left'), ('right', 'Right')):
-            pos.append(pid, label)
-        pos.set_active_id(self.cfg.get('panel_position', 'bottom'))
-        pos.connect('changed', self.on_position)
-        prow.pack_start(pos, False, False, 0)
-        v.pack_start(prow, False, False, 0)
         btn = Gtk.Button(label='Apply layout', halign=Gtk.Align.START)
         btn.get_style_context().add_class('suggested-action')
         btn.connect('clicked', self.on_apply_layout)
