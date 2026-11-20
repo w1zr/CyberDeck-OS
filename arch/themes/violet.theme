@@ -1,0 +1,12 @@
+# CyberDeck theme: Violet
+NAME="Violet"
+BG="#110f1a"
+BG_ALT="#1b1828"
+FG="#ebe6f7"
+FG_DIM="#8b84a3"
+ACCENT="#b39dff"
+ACCENT_FG="#140f24"
+URGENT="#ff6b8a"
+ALPHA="d9"
+TERM_ALPHA="0.72"
+MATRIX="magenta"        # cmatrix color in the showcase

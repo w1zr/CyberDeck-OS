@@ -1,0 +1,12 @@
+# CyberDeck theme: Ocean
+NAME="Ocean"
+BG="#0b1220"
+BG_ALT="#131d30"
+FG="#e3ecf8"
+FG_DIM="#7b8ba3"
+ACCENT="#5aa9ff"
+ACCENT_FG="#081221"
+URGENT="#ff6b7d"
+ALPHA="d9"
+TERM_ALPHA="0.72"
+MATRIX="blue"        # cmatrix color in the showcase

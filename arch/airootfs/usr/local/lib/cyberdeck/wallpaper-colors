@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Print CyberDeck theme variables generated from the current wallpaper (matugen, Material You).
+Used by cyberdeck-theme for the "From wallpaper" theme. Prints shell assignments, or nothing."""
+import json
+import os
+import subprocess
+import sys
+
+HOME = os.path.expanduser("~")
+saved = os.path.join(HOME, ".config/cyberdeck/wallpaper")
+default = "/usr/share/backgrounds/cyberdeck/still-lake.png"
+
+try:
+    wall = open(saved, encoding="utf-8").read().strip()
+except OSError:
+    wall = default
+if wall.lower().endswith((".mp4", ".webm", ".mkv", ".mov", ".m4v")):
+    still = os.path.splitext(wall)[0] + ".png"          # a CyberDeck loop's own still
+    wall = still if os.path.exists(still) else os.path.join(HOME, ".config/cyberdeck/lock-background")
+if not os.path.exists(wall):
+    wall = default
+
+try:
+    out = subprocess.run(["matugen", "image", wall, "--prefer=saturation", "--dry-run", "-j", "hex",
+                          "-m", "dark"], capture_output=True, text=True, timeout=40).stdout
+    c = json.loads(out)["colors"]
+except (OSError, ValueError, KeyError, subprocess.TimeoutExpired):
+    sys.exit(0)
+
+
+def col(name):
+    v = c[name]
+    if isinstance(v, dict):
+        v = v.get("dark", v.get("default", v))
+        if isinstance(v, dict):
+            v = v.get("color")
+    return v
+
+
+pairs = {
+    "BG": col("surface"),
+    "BG_ALT": col("surface_container"),
+    "FG": col("on_surface"),
+    "FG_DIM": col("outline") if "outline" in c else col("on_surface_variant"),
+    "ACCENT": col("primary"),
+    "ACCENT_FG": col("on_primary"),
+    "URGENT": col("error"),
+}
+for k, v in pairs.items():
+    if isinstance(v, str) and v.startswith("#") and len(v) == 7:
+        print(f'{k}="{v}"')

@@ -40,6 +40,10 @@ show() {
 set_wall() {
     echo "$1" > "$SAVED"
     show "$1"
+    # the "From wallpaper" theme follows the new picture
+    if [ "$(cat "$HOME/.config/cyberdeck/theme" 2>/dev/null)" = wallpaper ]; then
+        (cyberdeck-theme wallpaper >/dev/null 2>&1 &)
+    fi
 }
 
 case "${1:-}" in

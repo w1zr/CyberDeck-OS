@@ -21,6 +21,11 @@ name="${1:-$(cat "$STATE/theme" 2>/dev/null || echo cyber)}"
 [ -f "$THEMES/$name.theme" ] || { echo "no theme '$name' (try --list)" >&2; exit 2; }
 # shellcheck disable=SC1090
 . "$THEMES/$name.theme"
+# "From wallpaper": colours generated from the current wallpaper (matugen); the theme file's
+# own values stay as fallbacks if that fails
+if [ "${AUTO:-}" = 1 ] && [ -x /usr/local/lib/cyberdeck/wallpaper-colors ]; then
+    eval "$(/usr/local/lib/cyberdeck/wallpaper-colors)"
+fi
 echo "$name" > "$STATE/theme"
 hex() { echo "${1#\#}"; }
 

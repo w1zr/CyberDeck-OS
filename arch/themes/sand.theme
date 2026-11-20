@@ -1,0 +1,12 @@
+# CyberDeck theme: Sand
+NAME="Sand"
+BG="#15130f"
+BG_ALT="#211e18"
+FG="#f1ebdf"
+FG_DIM="#9a917f"
+ACCENT="#e8c48a"
+ACCENT_FG="#1d160a"
+URGENT="#ff7a5c"
+ALPHA="d9"
+TERM_ALPHA="0.72"
+MATRIX="yellow"        # cmatrix color in the showcase
