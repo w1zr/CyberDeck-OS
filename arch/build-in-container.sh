@@ -18,6 +18,9 @@ cp -a /usr/share/archiso/configs/releng "$P"
 
 log "Building CyberDeck's own packages from source (local repo)"
 bash /src/arch/build-packages.sh
+# Sign-in sessions that don't work here: Hyprland via uwsm (uwsm isn't installed) and Xfce's
+# experimental Wayland session. postinstall adds the same line to installed systems.
+sed -i '0,/^\[options\]/s//[options]\nNoExtract = usr\/share\/wayland-sessions\/hyprland-uwsm.desktop usr\/share\/wayland-sessions\/xfce-wayland.desktop/' "$P/pacman.conf"
 cat >> "$P/pacman.conf" <<'EOF'
 
 # CyberDeck packages built from official upstream sources in this build (arch/pkg/).
