@@ -36,12 +36,23 @@ EOF
     mkinitcpio -P
 
     log "removing live-only services"
-    for s in pacman-init.service choose-mirror.service livecd-talk.service livecd-alsa-unmuter.service; do
+    # sshd: no SSH server on a fresh desktop (enable it yourself with: sudo systemctl enable --now sshd)
+    # time-wait-sync / networkd-wait-online: only stall boot on a desktop
+    for s in pacman-init.service choose-mirror.service livecd-talk.service livecd-alsa-unmuter.service sshd.service \
+             systemd-time-wait-sync.service systemd-networkd-wait-online.service; do
         systemctl disable "$s" 2>/dev/null || true
     done
     rm -f /etc/systemd/system/pacman-init.service /etc/systemd/system/choose-mirror.service \
           /etc/systemd/system/livecd-*.service /etc/systemd/system/etc-pacman.d-gnupg.mount
     rm -rf /etc/systemd/system/getty@tty1.service.d
+    rm -f /usr/local/bin/choose-mirror /usr/local/bin/Installation_guide /usr/local/bin/livecd-sound
+
+    log "keeping CyberDeck's identity across Arch updates"
+    # The filesystem package owns os-release; NoUpgrade makes pacman write updates to .pacnew
+    # instead of turning the system back into "Arch Linux".
+    if ! grep -q '^NoUpgrade.*usr/lib/os-release' /etc/pacman.conf; then
+        sed -i '0,/^\[options\]/s//[options]\nNoUpgrade = usr\/lib\/os-release etc\/os-release/' /etc/pacman.conf
+    fi
 
     log "package signing keys"
     pacman-key --init

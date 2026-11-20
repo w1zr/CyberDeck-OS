@@ -33,6 +33,15 @@ sort -u -o "$P/packages.x86_64" "$P/packages.x86_64"
 # CyberDeck uses NetworkManager instead of releng's systemd-networkd + iwd setup, and the desktop
 # VirtualBox helper instead of releng's console-only one (they conflict).
 sed -i -e '/^iwd$/d' -e '/^virtualbox-guest-utils-nox$/d' "$P/packages.x86_64"
+# releng is a rescue disk; the installed system is a copy of this image, so drop what a desktop
+# doesn't need: cloud provisioning, Arch's own text installer, rescue/imaging tools, old dial-up
+# and VPN clients, text-mode web/IRC/file managers. (Accessibility, VM guest tools and the
+# PXE boot helpers stay.)
+for p in cloud-init archinstall clonezilla partclone partimage fsarchiver testdisk ddrescue \
+         darkhttpd lftp irssi lynx mc grml-zsh-config refind b43-fwcutter bind ldns ndisc6 \
+         wvdial pptpclient xl2tpd vpnc gpm rxvt-unicode-terminfo screen; do
+    sed -i "/^${p}\$/d" "$P/packages.x86_64"
+done
 
 log "Files"
 # Arch's live system auto-logs-in root on the console and starts networkd/iwd; CyberDeck boots
@@ -45,6 +54,14 @@ rm -rf "$P/airootfs/etc/systemd/system/multi-user.target.wants/iwd.service" \
        "$P/airootfs/etc/systemd/system/getty@tty1.service.d" \
        "$P/airootfs/root/.automated_script.sh" "$P/airootfs/root/.zlogin" \
        "$P/airootfs/etc/motd"
+# Also off: SSH server (the installed system must not listen for logins by default), networkd's
+# wait-online (networkd is gone, so it would only stall boot) and cloud-init (removed above).
+rm -rf "$P/airootfs/etc/systemd/system/multi-user.target.wants/sshd.service" \
+       "$P/airootfs/etc/systemd/system/network-online.target.wants/systemd-networkd-wait-online.service" \
+       "$P/airootfs/etc/systemd/system/dbus-org.freedesktop.network1.service" \
+       "$P/airootfs/etc/systemd/system/cloud-init.target.wants" \
+       "$P/airootfs/etc/systemd/system/sysinit.target.wants/systemd-time-wait-sync.service"
+# (time-wait-sync holds boot until the clock is synced: 35 s measured on the installed system.)
 cp -a /src/arch/airootfs/. "$P/airootfs/"
 # Services (symlinks are made here: the repo is edited on Windows, which doesn't keep symlinks).
 S="$P/airootfs/etc/systemd/system"
@@ -55,7 +72,12 @@ ln -sf /usr/lib/systemd/system/NetworkManager.service "$S/multi-user.target.want
 ln -sf /usr/lib/systemd/system/bluetooth.service "$S/bluetooth.target.wants/bluetooth.service"
 ln -sf /usr/lib/systemd/system/vboxservice.service "$S/multi-user.target.wants/vboxservice.service"
 # Identity: CyberDeck on an Arch base.
-cat > "$P/airootfs/etc/os-release" <<EOF
+# Written to /usr/lib/os-release (what os-prober, systemd and most tools read) with /etc/os-release
+# pointing at it, the standard layout. postinstall keeps pacman from reverting it on updates.
+mkdir -p "$P/airootfs/usr/lib"
+rm -f "$P/airootfs/etc/os-release"
+ln -s ../usr/lib/os-release "$P/airootfs/etc/os-release"
+cat > "$P/airootfs/usr/lib/os-release" <<EOF
 NAME="CyberDeck OS"
 PRETTY_NAME="CyberDeck OS ${VERSION}"
 ID=cyberdeck

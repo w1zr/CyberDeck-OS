@@ -10,15 +10,16 @@ import sys
 
 import cairo
 
-W, H = 1600, 900
+W, H = 1600, 900          # drawing coordinates
+SCALE = 0.6               # slides are saved at 960x540: Calamares shows them unscaled
 TAU = math.tau
 
 SLIDES = [
-    ('Welcome to CyberDeck OS', 'Fast, dark and minimal. Built on Ubuntu 24.04 LTS,\nwith five years of security updates.', 'prompt'),
-    ('Make it yours', 'Wallpapers, live video wallpapers, glass effects,\nfive layouts and a taskbar on any edge.', 'layers'),
-    ('Pick your desktop', 'Install KDE, GNOME, i3 and more from one page,\nor run Arch Linux and pacman in a box.', 'grid'),
-    ('Security toolkit', 'Over 150 security tools and libraries, in their own menu.\nOnly test systems you own or have permission to test.', 'shield'),
-    ('Apps and games', 'LibreOffice, VLC, GIMP, Steam, Lutris and Wine for .exe files.\nMore in the Software store, including Flathub.', 'play'),
+    ('Welcome to CyberDeck OS', 'Fast, dark and minimal. Built on Arch Linux,\nalways up to date with pacman.', 'prompt'),
+    ('Make it yours', 'Colour themes, glass blur and your own wallpapers.\nSuper+T changes the theme, Super+W the wallpaper.', 'layers'),
+    ('Tiling, made calm', 'Hyprland with gaps, rounded corners and smooth motion.\nSuper+Enter opens a terminal, Super+Space finds apps.', 'grid'),
+    ('Arch underneath', "Everything comes from Arch's official repositories.\nAdd software any time with  sudo pacman -S <name>.", 'play'),
+    ('Yours alone', 'No tracking and no ads. Your password protects\nyour account at every sign-in.', 'shield'),
 ]
 
 
@@ -104,8 +105,9 @@ def text(c, s, x, y, size, weight, alpha, center=False):
 
 
 def slide(path, title, body, kind, index, count):
-    surf = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H)
+    surf = cairo.ImageSurface(cairo.FORMAT_RGB24, round(W * SCALE), round(H * SCALE))
     c = cairo.Context(surf)
+    c.scale(SCALE, SCALE)
     bg(c)
     # glass card
     c.set_source_rgba(1, 1, 1, 0.045)
@@ -125,9 +127,9 @@ def welcome(path):
     w, h = 1200, 560
     surf = cairo.ImageSurface(cairo.FORMAT_RGB24, w, h)
     c = cairo.Context(surf)
-    g = cairo.RadialGradient(w / 2, h * 0.42, 40, w / 2, h / 2, w * 0.7)
+    g = cairo.RadialGradient(w / 2, h * 0.42, 40, w / 2, h * 0.45, h * 0.5)
     g.add_color_stop_rgb(0, 0.10, 0.105, 0.12)
-    g.add_color_stop_rgb(1, 0.035, 0.035, 0.045)
+    g.add_color_stop_rgb(1, 0x10 / 255, 0x11 / 255, 0x14 / 255)   # fades into the installer's #101114
     c.set_source(g); c.paint()
     mark(c, w / 2, h * 0.40, 170)
     c.select_font_face('Inter', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)

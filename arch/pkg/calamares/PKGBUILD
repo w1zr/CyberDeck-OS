@@ -9,7 +9,7 @@
 
 pkgname=calamares
 pkgver=3.4.3
-pkgrel=1
+pkgrel=2
 pkgdesc="Distribution-independent installer framework (CyberDeck OS build)"
 arch=('x86_64')
 url="https://codeberg.org/Calamares/calamares"
@@ -31,6 +31,10 @@ prepare() {
   sqv --keyring "$srcdir/calamares-signing-key.pgp" \
       "$srcdir/calamares-${pkgver}.signature" "$srcdir/calamares-${pkgver}.tar.gz" \
       || { echo "Calamares source signature check FAILED" >&2; return 1; }
+  # CyberDeck's installer is dark: draw the partition legend with the theme's text colour
+  # (upstream hardcodes black, which is invisible on a dark background).
+  sed -i 's/painter->setPen( Qt::black );/painter->setPen( palette().text().color() );/'       "$srcdir/calamares-${pkgver}/src/modules/partition/gui/PartitionLabelsView.cpp"
+  grep -q 'palette().text().color()' "$srcdir/calamares-${pkgver}/src/modules/partition/gui/PartitionLabelsView.cpp"
 }
 
 build() {
