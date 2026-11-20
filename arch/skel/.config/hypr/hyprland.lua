@@ -99,6 +99,8 @@ for _, ns in ipairs({ "waybar", "rofi", "swaync-control-center", "swaync-notific
 end
 
 ---------------- window rules ----------------
+hl.window_rule({ name = "popup", match = { class = "^(cyberdeck-popup)$" },
+    float = true, size = "760 660", center = true })
 hl.window_rule({ name = "float-tools",
     match = { class = "^(pavucontrol|org.pulseaudio.pavucontrol|blueman-manager|nm-connection-editor)$" },
     float = true, size = "760 520" })
@@ -119,6 +121,7 @@ hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mod .. " + J", hl.dsp.layout("togglesplit"))
 hl.bind(mod .. " + I", run("cyberdeck-settings"))
+hl.bind(mod .. " + slash", run("cyberdeck-keys"))
 hl.bind(mod .. " + T", run("cyberdeck-theme --pick"))
 hl.bind(mod .. " + W", run("cyberdeck-wallpaper --pick"))
 hl.bind(mod .. " + N", run("swaync-client -t -sw"))

@@ -64,6 +64,7 @@ inter-font                  # UI font
 # --- Core apps ---
 firefox
 thunar
+xdg-user-dirs
 thunar-archive-plugin
 tumbler                     # thumbnails
 gvfs

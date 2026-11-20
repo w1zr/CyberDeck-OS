@@ -79,6 +79,7 @@ tools are included too.
   (https://github.com/ValveSoftware/steam-for-linux/issues/13893), seen on many distributions.
   Close every Steam process and start Steam again; on laptops with NVIDIA graphics, starting it
   on the built-in graphics has helped others.
+- **Weather**: click the weather pill for a 3-day forecast (from wttr.in; turn it off in Settings > Bar).
 - **SSH server**: off by default. Turn it on with `sudo systemctl enable --now sshd`.
 
 ### Keyboard shortcuts (Super is the Windows key)
@@ -93,7 +94,8 @@ tools are included too.
 | Super+T | colour theme (Mono, Forest, Ember, Cyber) |
 | Super+W | wallpaper (add your own in Settings > Wallpaper, or to `~/Pictures/Wallpapers`) |
 | Super+Shift+Enter | showcase layout (btop, fastfetch, matrix, cava) |
-| Super+N | notifications |
+| Super+N | dashboard: Wi-Fi and Bluetooth toggles, theme, wallpaper, screenshot, Settings, lock, power, volume, media, notifications |
+| Super+/ | list of all shortcuts |
 | Super+L | lock screen |
 | Super+X | power menu |
 | Super+Shift+S / Print | screenshot of an area (to clipboard) / whole screen (to Pictures) |

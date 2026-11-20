@@ -232,7 +232,9 @@ def bar_config(s):
         "custom/weather": {
             # wttr.in estimates your location from your IP address; turn Weather off to stop it.
             "exec": "curl -sf --max-time 6 'https://wttr.in/?format=%c%t' | sed 's/+//; s/  */ /'",
-            "interval": 900, "tooltip": False,
+            "interval": 900, "tooltip-format": "Click for the 3-day forecast",
+            "on-click": "foot --app-id cyberdeck-popup --title Weather sh -c "
+                        "'curl -s --max-time 10 \"https://wttr.in/?nF\" || echo Weather is not available right now.; read _'",
         },
         "group/system": {"orientation": "inherit", "modules": ["cpu", "memory"]},
         "cpu": {"format": I["cpu"] + (" {usage}%" if not vertical else ""), "interval": 3,
@@ -481,6 +483,14 @@ def start_waybar():
         pass
 
 
+def dark_apps():
+    """Dark GTK 3/4, libadwaita and Firefox (they read these through the settings portal)."""
+    for key, val in (("color-scheme", "prefer-dark"), ("gtk-theme", "Adwaita-dark"),
+                     ("icon-theme", "Papirus-Dark"), ("font-name", "Inter 10"),
+                     ("cursor-theme", "Adwaita")):
+        sh("gsettings", "set", "org.gnome.desktop.interface", key, val)
+
+
 def apply(s, start=False):
     write(os.path.join(CFG, "waybar", "config.jsonc"),
           "// Written by cyberdeck-apply from ~/.config/cyberdeck/settings.json.\n"
@@ -501,6 +511,8 @@ def apply(s, start=False):
     except (OSError, subprocess.TimeoutExpired):
         pass
     if start:
+        sh("xdg-user-dirs-update")          # Documents, Downloads, Music, Pictures, Videos...
+        dark_apps()
         start_waybar()
         return
     if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
