@@ -54,8 +54,15 @@ EOF
     if [ -f /etc/os-release ] && [ ! -L /etc/os-release ]; then
         cp /etc/os-release /usr/lib/os-release
     fi
+    # lsb-release (Arch's lsb-release package) is what os-prober reads to name other installs.
+    . /etc/os-release
+    cat > /etc/lsb-release <<EOF
+DISTRIB_ID="CyberDeck"
+DISTRIB_RELEASE="${VERSION_ID:-rolling}"
+DISTRIB_DESCRIPTION="${PRETTY_NAME:-CyberDeck OS}"
+EOF
     if ! grep -q '^NoUpgrade.*usr/lib/os-release' /etc/pacman.conf; then
-        sed -i '0,/^\[options\]/s//[options]\nNoUpgrade = usr\/lib\/os-release etc\/os-release/' /etc/pacman.conf
+        sed -i '0,/^\[options\]/s//[options]\nNoUpgrade = usr\/lib\/os-release etc\/os-release etc\/lsb-release/' /etc/pacman.conf
     fi
 
     log "hiding sign-in sessions that don't work here (uwsm, Xfce on Wayland)"
