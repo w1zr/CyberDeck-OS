@@ -9,3 +9,4 @@ ACCENT_FG="#0d1015"
 URGENT="#ff5c7a"
 ALPHA="d9"
 TERM_ALPHA="0.72"
+MATRIX="cyan"        # cmatrix color in the showcase

@@ -9,3 +9,4 @@ ACCENT_FG="#0b0b0c" # text on the accent
 URGENT="#ff5c5c"
 ALPHA="d9"          # pill opacity (hex, d9 = 85%)
 TERM_ALPHA="0.72"   # terminal background opacity
+MATRIX="white"        # cmatrix color in the showcase

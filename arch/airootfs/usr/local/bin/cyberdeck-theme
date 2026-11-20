@@ -58,7 +58,7 @@ EOF
 mkdir -p "$CFG/foot"
 cat > "$CFG/foot/colors.ini" <<EOF
 # CyberDeck theme: $NAME (written by cyberdeck-theme)
-[colors]
+[colors-dark]
 alpha=${TERM_ALPHA}
 background=$(hex "$BG")
 foreground=$(hex "$FG")

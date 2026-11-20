@@ -9,7 +9,8 @@ if not ok then
     c = { accent = "rgba(22d3eeff)", accent2 = "rgba(7d8794ff)", border = "rgba(171c24aa)" }
 end
 
-hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
+-- scale 1: "auto" picked 2x in VirtualBox, doubling everything. Change it in user.lua for HiDPI screens.
+hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
 
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
@@ -23,8 +24,6 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("waybar")
     hl.exec_cmd("swaync")
     hl.exec_cmd("hypridle")
-    hl.exec_cmd("nm-applet --indicator")
-    hl.exec_cmd("blueman-applet")
     hl.exec_cmd("/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1")
     hl.exec_cmd("wl-paste --watch cliphist store")
 end)

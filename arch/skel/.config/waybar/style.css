@@ -20,20 +20,20 @@ window#waybar {
     background: alpha(@bg, 0.78);
     border: 1px solid alpha(@fg, 0.08);
     border-radius: 12px;
-    padding: 2px 12px;
+    padding: 2px 11px;
     margin: 2px 0;
 }
 
 #custom-logo {
     color: @accent;
-    font-size: 17px;
+    font-size: 15px;
     padding: 0 14px 0 12px;
 }
 
-#workspaces { padding: 2px 4px; }
+#workspaces { padding: 2px 3px; }
 #workspaces button {
     color: @fg-dim;
-    padding: 0 9px;
+    padding: 0 6px;
     border-radius: 9px;
     margin: 2px 1px;
     background: transparent;

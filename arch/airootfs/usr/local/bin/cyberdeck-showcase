@@ -1,12 +1,19 @@
 #!/bin/sh
-# Super+Shift+Enter: switch to workspace 9 and tile see-through terminals running fastfetch, the
-# cava audio visualizer, matrix rain and btop - the classic "riced desktop" screenshot layout.
-hyprctl dispatch 'hl.dsp.focus({ workspace = 9 })' >/dev/null
+# Super+Shift+Enter: switch to workspace 4 and tile see-through terminals running fastfetch, the
+# cava audio visualizer, matrix rain (in the theme's color) and btop - the classic "riced" layout.
+theme=$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/cyberdeck/theme" 2>/dev/null || echo cyber)
+MATRIX=cyan
+# shellcheck disable=SC1090
+[ -f "/usr/share/cyberdeck/themes/$theme.theme" ] && . "/usr/share/cyberdeck/themes/$theme.theme"
+
+hyprctl dispatch 'hl.dsp.focus({ workspace = 4 })' >/dev/null
+F='font=JetBrainsMono Nerd Font:size=9'
+# Open order decides the tiling: btop gets the big left half (it needs at least 80x24).
 sleep 0.3
-foot --hold sh -c 'fastfetch; exec bash' >/dev/null 2>&1 &
-sleep 0.5
-foot cava >/dev/null 2>&1 &
-sleep 0.5
-foot cmatrix -b -u 4 >/dev/null 2>&1 &
-sleep 0.5
-foot btop >/dev/null 2>&1 &
+foot -o "$F" btop >/dev/null 2>&1 &
+sleep 0.6
+foot -o "$F" --hold sh -c 'fastfetch; exec bash' >/dev/null 2>&1 &
+sleep 0.6
+foot -o "$F" cmatrix -b -u 4 -C "$MATRIX" >/dev/null 2>&1 &
+sleep 0.6
+foot -o "$F" cava >/dev/null 2>&1 &

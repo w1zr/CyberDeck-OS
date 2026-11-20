@@ -3,16 +3,16 @@
 {
     "layer": "top",
     "position": "top",
-    "height": 38,
+    "height": 34,
     "margin-top": 8,
-    "margin-left": 12,
-    "margin-right": 12,
-    "spacing": 6,
+    "margin-left": 8,
+    "margin-right": 8,
+    "spacing": 4,
     "exclusive": true,
 
     "modules-left": ["custom/logo", "hyprland/workspaces", "mpris"],
-    "modules-center": ["clock", "custom/weather"],
-    "modules-right": ["group/system", "pulseaudio", "network", "bluetooth", "battery", "tray", "custom/notifications", "custom/power"],
+    "modules-center": ["clock"],
+    "modules-right": ["custom/weather", "group/system", "pulseaudio", "network", "bluetooth", "battery", "tray", "custom/notifications", "custom/power"],
 
     "custom/logo": {
         "format": "⬢",
@@ -23,7 +23,7 @@
     "hyprland/workspaces": {
         "format": "{name}",
         "on-click": "activate",
-        "persistent-workspaces": { "*": 5 }
+        "persistent-workspaces": { "*": 4 }
     },
     "mpris": {
         "format": "{status_icon}  {dynamic}",
@@ -48,7 +48,7 @@
     },
     "group/system": {
         "orientation": "horizontal",
-        "modules": ["cpu", "memory", "temperature"]
+        "modules": ["cpu", "memory"]
     },
     "cpu": { "format": " {usage}%", "interval": 3 },
     "memory": { "format": "\udb80\udf5b {used:0.1f}G", "interval": 5 },
@@ -61,14 +61,14 @@
         "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
     },
     "network": {
-        "format-wifi": " {essid}",
-        "format-ethernet": " Ethernet",
-        "format-disconnected": " Offline",
-        "tooltip-format": "{ifname}  {ipaddr}",
+        "format-wifi": "\uf1eb {signalStrength}%",
+        "format-ethernet": "\udb80\ude00",
+        "format-disconnected": "\udb80\ude01",
+        "tooltip-format": "{essid} {ifname} {ipaddr}",
         "on-click": "nm-connection-editor"
     },
     "bluetooth": {
-        "format": "",
+        "format": "",
         "format-connected": " {device_alias}",
         "format-disabled": "",
         "on-click": "blueman-manager"
