@@ -9,7 +9,7 @@ xdg-desktop-portal-hyprland # screen sharing, file pickers
 xdg-desktop-portal-gtk
 hyprlock                    # lock screen
 hypridle                    # lock / screen off when idle
-hyprpaper                   # still wallpapers
+swaybg                      # wallpapers (shared-memory; hyprpaper failed on VM graphics)
 polkit-gnome                # password prompts for admin actions
 qt5-wayland                 # Qt apps on Wayland
 qt6-wayland
@@ -18,7 +18,7 @@ qt6-wayland
 waybar                      # floating pill bar
 rofi                        # app launcher, wallpaper and power menus
 swaync                      # notifications and quick-settings center
-kitty                       # see-through GPU terminal
+foot                        # see-through Wayland terminal (kitty crashed on VM graphics)
 fastfetch                   # system info with the CyberDeck logo
 cava                        # audio visualizer
 btop                        # system monitor

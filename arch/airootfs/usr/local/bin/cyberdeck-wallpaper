@@ -1,40 +1,46 @@
 #!/bin/sh
-# CyberDeck wallpapers on Hyprland.
-#   cyberdeck-wallpaper --pick     choose with thumbnails (Super+W); your own pictures included
-#   cyberdeck-wallpaper <file>     set a picture
-# Your own pictures: put them in ~/Pictures/Wallpapers (any png/jpg/webp).
+# CyberDeck wallpapers on Hyprland (drawn by swaybg).
+#   cyberdeck-wallpaper --pick      choose with thumbnails (Super+W); your own pictures included
+#   cyberdeck-wallpaper --restore   show the saved wallpaper (runs at login)
+#   cyberdeck-wallpaper <file>      set a picture
+# Your own pictures: put them in ~/Pictures/Wallpapers (png/jpg/webp).
 set -eu
 SYS=/usr/share/backgrounds/cyberdeck
 USR="$HOME/Pictures/Wallpapers"
-CONF="$HOME/.config/hypr/hyprpaper.conf"
-mkdir -p "$USR"
+SAVED="$HOME/.config/cyberdeck/wallpaper"
+DEFAULT="$SYS/still-lake.png"
+mkdir -p "$USR" "$(dirname "$SAVED")"
 
-set_wall() {
-    f="$1"
-    printf 'preload = %s\nwallpaper = , %s\nsplash = false\nipc = on\n' "$f" "$f" > "$CONF"
-    if pgrep -x hyprpaper >/dev/null; then
-        hyprctl hyprpaper preload "$f" >/dev/null
-        hyprctl hyprpaper wallpaper ",$f" >/dev/null
-        hyprctl hyprpaper unload unused >/dev/null 2>&1 || true
-    else
-        (hyprpaper >/dev/null 2>&1 &)
-    fi
+show() {
+    pkill -x swaybg 2>/dev/null || true
+    (swaybg -m fill -i "$1" >/dev/null 2>&1 &)
 }
 
-if [ "${1:-}" = --pick ]; then
-    # rofi with thumbnails: "name\0icon\x1f/path"
-    choice=$(
-        for f in "$SYS"/*.png "$USR"/*.png "$USR"/*.jpg "$USR"/*.jpeg "$USR"/*.webp; do
-            [ -f "$f" ] || continue
-            n=$(basename "$f"); n=${n%.*}
-            printf '%s\0icon\037%s\n' "$n" "$f"
-        done | rofi -dmenu -i -p "Wallpaper" -show-icons \
-            -theme-str 'window {width: 860px;} listview {columns: 3; lines: 3;} element {orientation: vertical;} element-icon {size: 150px;} element-text {horizontal-align: 0.5;}'
-    ) || exit 0
-    for f in "$SYS/$choice.png" "$USR/$choice".*; do
-        [ -f "$f" ] && { set_wall "$f"; exit 0; }
-    done
-    exit 1
-fi
-[ -f "${1:-}" ] || { echo "usage: cyberdeck-wallpaper --pick | <file>" >&2; exit 2; }
-set_wall "$(realpath "$1")"
+set_wall() {
+    echo "$1" > "$SAVED"
+    show "$1"
+}
+
+case "${1:-}" in
+    --restore)
+        f=$(cat "$SAVED" 2>/dev/null || true)
+        [ -f "$f" ] || f="$DEFAULT"
+        show "$f" ;;
+    --pick)
+        # rofi with thumbnails: "name\0icon\x1f/path"
+        choice=$(
+            for f in "$SYS"/*.png "$USR"/*.png "$USR"/*.jpg "$USR"/*.jpeg "$USR"/*.webp; do
+                [ -f "$f" ] || continue
+                n=$(basename "$f"); n=${n%.*}
+                printf '%s\0icon\037%s\n' "$n" "$f"
+            done | rofi -dmenu -i -p "Wallpaper" -show-icons \
+                -theme-str 'window {width: 860px;} listview {columns: 3; lines: 3;} element {orientation: vertical;} element-icon {size: 150px;} element-text {horizontal-align: 0.5;}'
+        ) || exit 0
+        for f in "$SYS/$choice.png" "$USR/$choice".*; do
+            [ -f "$f" ] && { set_wall "$f"; exit 0; }
+        done
+        exit 1 ;;
+    *)
+        [ -f "${1:-}" ] || { echo "usage: cyberdeck-wallpaper --pick | --restore | <file>" >&2; exit 2; }
+        set_wall "$(realpath "$1")" ;;
+esac

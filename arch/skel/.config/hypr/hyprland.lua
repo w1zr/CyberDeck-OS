@@ -1,0 +1,150 @@
+-- CyberDeck OS: Hyprland desktop (Hyprland 0.57+ Lua config).
+-- Colors come from the active CyberDeck theme (cyberdeck-theme writes cyberdeck_colors.lua).
+-- Change themes: Super+T, or run: cyberdeck-theme mono|forest|ember|cyber
+-- Your own changes: ~/.config/hypr/user.lua (loaded last, kept across CyberDeck updates).
+
+local home = os.getenv("HOME")
+local ok, c = pcall(dofile, home .. "/.config/hypr/cyberdeck_colors.lua")
+if not ok then
+    c = { accent = "rgba(22d3eeff)", accent2 = "rgba(7d8794ff)", border = "rgba(171c24aa)" }
+end
+
+hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
+
+hl.env("XCURSOR_SIZE", "24")
+hl.env("HYPRCURSOR_SIZE", "24")
+hl.env("QT_QPA_PLATFORM", "wayland;xcb")
+hl.env("GDK_BACKEND", "wayland,x11")
+
+---------------- start-up ----------------
+hl.on("hyprland.start", function()
+    hl.exec_cmd("cyberdeck-theme")
+    hl.exec_cmd("cyberdeck-wallpaper --restore")
+    hl.exec_cmd("waybar")
+    hl.exec_cmd("swaync")
+    hl.exec_cmd("hypridle")
+    hl.exec_cmd("nm-applet --indicator")
+    hl.exec_cmd("blueman-applet")
+    hl.exec_cmd("/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1")
+    hl.exec_cmd("wl-paste --watch cliphist store")
+end)
+
+---------------- look ----------------
+hl.config({
+    general = {
+        gaps_in = 6,
+        gaps_out = 14,
+        border_size = 2,
+        col = {
+            active_border = { colors = { c.accent, c.accent2 }, angle = 45 },
+            inactive_border = c.border,
+        },
+        resize_on_border = true,
+        layout = "dwindle",
+    },
+    decoration = {
+        rounding = 14,
+        rounding_power = 2,
+        active_opacity = 0.96,
+        inactive_opacity = 0.88,
+        fullscreen_opacity = 1.0,
+        shadow = { enabled = true, range = 22, render_power = 3, color = 0x66000000 },
+        blur = {
+            enabled = true,
+            size = 8,
+            passes = 3,
+            new_optimizations = true,
+            ignore_opacity = true,
+            xray = false,
+            popups = true,
+            vibrancy = 0.17,
+        },
+    },
+    animations = { enabled = true },
+    dwindle = { preserve_split = true },
+    misc = {
+        force_default_wallpaper = 0,
+        disable_hyprland_logo = true,
+        disable_splash_rendering = true,
+        animate_manual_resizes = true,
+    },
+    cursor = { no_hardware_cursors = true },   -- needed in virtual machines; harmless on real GPUs
+    input = {
+        kb_layout = "us",
+        follow_mouse = 1,
+        touchpad = { natural_scroll = true, tap_to_click = true },
+    },
+})
+
+hl.curve("smooth", { type = "bezier", points = { {0.25, 1}, {0.5, 1} } })
+hl.curve("pop", { type = "spring", mass = 1, stiffness = 260, damping = 22 })
+hl.animation({ leaf = "windowsIn", enabled = true, speed = 4, spring = "pop", style = "popin 85%" })
+hl.animation({ leaf = "windowsOut", enabled = true, speed = 3, bezier = "smooth", style = "popin 85%" })
+hl.animation({ leaf = "border", enabled = true, speed = 6, bezier = "smooth" })
+hl.animation({ leaf = "fade", enabled = true, speed = 4, bezier = "smooth" })
+hl.animation({ leaf = "layers", enabled = true, speed = 4, bezier = "smooth" })
+hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "smooth", style = "slide" })
+
+hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
+
+---------------- blur behind the bar, launcher and notifications ----------------
+for _, ns in ipairs({ "waybar", "rofi", "swaync-control-center", "swaync-notification-window" }) do
+    hl.layer_rule({ name = "glass-" .. ns, match = { namespace = "^" .. ns .. "$" },
+                    blur = true, ignore_alpha = 0.0 })
+end
+
+---------------- window rules ----------------
+hl.window_rule({ name = "float-tools",
+    match = { class = "^(pavucontrol|org.pulseaudio.pavucontrol|blueman-manager|nm-connection-editor)$" },
+    float = true, size = "760 520" })
+hl.window_rule({ name = "glass-terminal", match = { class = "^(foot)$" }, opacity = "0.92 0.85" })
+
+---------------- keys (Super = the Windows key) ----------------
+local mod = "SUPER"
+local function run(cmd) return hl.dsp.exec_cmd(cmd) end
+
+hl.bind(mod .. " + Return", run("foot"))
+hl.bind(mod .. " + Space", run("rofi -show drun"))
+hl.bind(mod .. " + D", run("rofi -show drun"))
+hl.bind(mod .. " + E", run("thunar"))
+hl.bind(mod .. " + B", run("firefox"))
+hl.bind(mod .. " + Q", hl.dsp.window.close())
+hl.bind(mod .. " + F", hl.dsp.window.fullscreen())
+hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" }))
+hl.bind(mod .. " + P", hl.dsp.window.pseudo())
+hl.bind(mod .. " + J", hl.dsp.layout("togglesplit"))
+hl.bind(mod .. " + T", run("cyberdeck-theme --pick"))
+hl.bind(mod .. " + W", run("cyberdeck-wallpaper --pick"))
+hl.bind(mod .. " + N", run("swaync-client -t -sw"))
+hl.bind(mod .. " + L", run("hyprlock"))
+hl.bind(mod .. " + X", run("cyberdeck-power-menu"))
+hl.bind(mod .. " + SHIFT + Return", run("cyberdeck-showcase"))
+hl.bind(mod .. " + SHIFT + S", run("hyprshot -m region --clipboard-only"))
+hl.bind("Print", run("hyprshot -m output -o " .. home .. "/Pictures"))
+hl.bind(mod .. " + CTRL + V", run("cliphist list | rofi -dmenu | cliphist decode | wl-copy"))
+
+for _, d in ipairs({ "left", "right", "up", "down" }) do
+    hl.bind(mod .. " + " .. d, hl.dsp.focus({ direction = d }))
+    hl.bind(mod .. " + SHIFT + " .. d, hl.dsp.window.move({ direction = d }))
+end
+for i = 1, 9 do
+    hl.bind(mod .. " + " .. i, hl.dsp.focus({ workspace = i }))
+    hl.bind(mod .. " + SHIFT + " .. i, hl.dsp.window.move({ workspace = i }))
+end
+hl.bind(mod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
+hl.bind(mod .. " + mouse_up", hl.dsp.focus({ workspace = "e-1" }))
+hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
+hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+
+local media = { locked = true, repeating = true }
+hl.bind("XF86AudioRaiseVolume", run("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), media)
+hl.bind("XF86AudioLowerVolume", run("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), media)
+hl.bind("XF86AudioMute", run("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), media)
+hl.bind("XF86MonBrightnessUp", run("brightnessctl -e4 -n2 set 5%+"), media)
+hl.bind("XF86MonBrightnessDown", run("brightnessctl -e4 -n2 set 5%-"), media)
+hl.bind("XF86AudioPlay", run("playerctl play-pause"), { locked = true })
+hl.bind("XF86AudioNext", run("playerctl next"), { locked = true })
+hl.bind("XF86AudioPrev", run("playerctl previous"), { locked = true })
+
+---------------- your own settings ----------------
+pcall(dofile, home .. "/.config/hypr/user.lua")

@@ -1,12 +1,12 @@
 #!/bin/sh
-# Super+Shift+Enter: an empty workspace tiled with see-through terminals running fastfetch, the cava
-# audio visualizer, matrix rain and btop - the classic "riced desktop" screenshot layout.
-ws=9
-hyprctl dispatch workspace "$ws" >/dev/null
-hyprctl dispatch exec "[workspace $ws silent] kitty --hold sh -c 'fastfetch; exec bash'" >/dev/null
-sleep 0.4
-hyprctl dispatch exec "[workspace $ws silent] kitty sh -c 'cava'" >/dev/null
-sleep 0.4
-hyprctl dispatch exec "[workspace $ws silent] kitty sh -c 'cmatrix -b -u 4'" >/dev/null
-sleep 0.4
-hyprctl dispatch exec "[workspace $ws silent] kitty sh -c 'btop'" >/dev/null
+# Super+Shift+Enter: switch to workspace 9 and tile see-through terminals running fastfetch, the
+# cava audio visualizer, matrix rain and btop - the classic "riced desktop" screenshot layout.
+hyprctl dispatch 'hl.dsp.focus({ workspace = 9 })' >/dev/null
+sleep 0.3
+foot --hold sh -c 'fastfetch; exec bash' >/dev/null 2>&1 &
+sleep 0.5
+foot cava >/dev/null 2>&1 &
+sleep 0.5
+foot cmatrix -b -u 4 >/dev/null 2>&1 &
+sleep 0.5
+foot btop >/dev/null 2>&1 &
