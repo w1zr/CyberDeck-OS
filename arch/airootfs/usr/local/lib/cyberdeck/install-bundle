@@ -32,7 +32,25 @@ TITLE[gaming]="Gaming";            MAIN[gaming]=steam
 DESC[gaming]="Steam (with Proton for Windows games), Lutris, Wine, GameMode and the MangoHud overlay"
 PKGS[gaming]="steam lutris wine wine-mono wine-gecko winetricks gamemode lib32-gamemode mangohud lib32-mangohud lib32-mesa"
 
-ORDER="office media graphics code windows gaming"
+# Security tools: only for systems you own or have written permission to test. Tools only;
+# nothing here starts a background service.
+TITLE[sec-network]="Network and Wi-Fi testing"; MAIN[sec-network]=nmap
+DESC[sec-network]="Nmap, Wireshark, tcpdump, masscan, arp-scan, Bettercap, Ettercap, Aircrack-ng, hcxtools, Reaver, Kismet, mitmproxy, netcat, socat, macchanger"
+PKGS[sec-network]="nmap wireshark-qt tcpdump masscan arp-scan bettercap ettercap aircrack-ng hcxtools reaver kismet mitmproxy openbsd-netcat socat macchanger"
+
+TITLE[sec-web]="Web, passwords and exploitation"; MAIN[sec-web]=sqlmap
+DESC[sec-web]="sqlmap, Nikto, Gobuster, WPScan, OWASP ZAP, sslscan, testssl.sh, Hydra, John the Ripper, Hashcat, Metasploit, Impacket, smbclient"
+PKGS[sec-web]="sqlmap nikto gobuster wpscan zaproxy sslscan testssl.sh hydra john hashcat metasploit impacket smbclient"
+
+TITLE[sec-reverse]="Reverse engineering and forensics"; MAIN[sec-reverse]=ghidra
+DESC[sec-reverse]="Ghidra, radare2, Rizin and Cutter, binwalk, gdb, strace, ltrace, The Sleuth Kit, foremost, Volatility 3, YARA, ExifTool"
+PKGS[sec-reverse]="ghidra radare2 rizin cutter binwalk gdb strace ltrace sleuthkit foremost volatility3 yara perl-image-exiftool"
+
+TITLE[sec-defense]="Check this computer"; MAIN[sec-defense]=lynis
+DESC[sec-defense]="Lynis security audit, rkhunter rootkit check, ClamAV virus scanner (run them yourself; nothing runs in the background)"
+PKGS[sec-defense]="lynis rkhunter clamav"
+
+ORDER="office media graphics code windows gaming sec-network sec-web sec-reverse sec-defense"
 
 installed() { pacman -Q "$1" >/dev/null 2>&1; }
 
@@ -85,5 +103,14 @@ done
 
 # Arch is a rolling release: install together with a full update, never a partial one.
 pacman -Syu --needed --noconfirm $want
+
+# Wireshark captures without root for members of the "wireshark" group (the person who asked).
+user=""
+[ -n "${PKEXEC_UID:-}" ] && user=$(id -nu "$PKEXEC_UID" 2>/dev/null || true)
+[ -z "$user" ] && user="${SUDO_USER:-}"
+if [ -n "$user" ] && getent group wireshark >/dev/null && ! id -nG "$user" | grep -qw wireshark; then
+    usermod -aG wireshark "$user"
+    echo "Added $user to the wireshark group (packet capture works after you log out and in)."
+fi
 echo
 echo "Done. The new apps are in the app launcher (Super+Space)."

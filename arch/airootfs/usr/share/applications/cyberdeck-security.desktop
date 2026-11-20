@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Security Tools
+Comment=Open an installed security tool (only test systems you own or may test)
+Exec=cyberdeck-security
+Icon=security-high
+Terminal=false
+Categories=System;Security;
+Keywords=nmap;wireshark;metasploit;pentest;hacking;forensics;kali;

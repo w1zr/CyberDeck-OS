@@ -32,7 +32,7 @@ inputbar {
     children: [ prompt, entry ];
 }
 prompt { text-color: @accent; }
-entry { placeholder: "Search apps"; placeholder-color: @fg-dim; }
+entry { placeholder: "Search"; placeholder-color: @fg-dim; }
 
 listview {
     lines: 7;
@@ -48,8 +48,24 @@ element {
     spacing: 12px;
 }
 element-icon { size: 26px; }
-element selected {
+/* rofi 2.x gives rows their own default colours; spell out every state */
+element normal.normal, element alternate.normal, element normal.active, element alternate.active,
+element normal.urgent, element alternate.urgent {
+    background-color: transparent;
+    text-color: @fg;
+}
+element selected.normal, element selected.active, element selected.urgent {
     background-color: @accent;
     text-color: @accent-fg;
 }
-element-text selected { text-color: @accent-fg; }
+element-text, element-icon { background-color: transparent; text-color: inherit; }
+
+/* the line under the search box (e.g. the Security Tools reminder) */
+message {
+    margin: 10px 0 0 0;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background-color: @bg-alt;
+}
+textbox { text-color: @fg-dim; background-color: transparent; }
+mainbox, inputbar, listview, message { border: 0; }

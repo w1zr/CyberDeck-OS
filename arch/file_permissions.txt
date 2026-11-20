@@ -16,3 +16,4 @@
   ["/usr/local/bin/cyberdeck-livewall"]="0:0:755"
   ["/usr/local/lib/cyberdeck/install-bundle"]="0:0:755"
   ["/usr/share/polkit-1/actions/org.cyberdeck.install-bundle.policy"]="0:0:644"
+  ["/usr/local/bin/cyberdeck-security"]="0:0:755"

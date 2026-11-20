@@ -94,6 +94,8 @@ EOF
 echo "${LIVE_USER}:x:1000:1000:CyberDeck live user:/home/${LIVE_USER}:/bin/bash" >> "$P/airootfs/etc/passwd"
 echo "${LIVE_USER}::14871::::::" >> "$P/airootfs/etc/shadow"
 cp /etc/group /etc/gshadow "$P/airootfs/etc/"
+# drop the container's package-building user (arch/build-packages.sh), it isn't part of the OS
+sed -i '/^builder:/d' "$P/airootfs/etc/group" "$P/airootfs/etc/gshadow"
 echo "${LIVE_USER}:x:1000:" >> "$P/airootfs/etc/group"
 echo "${LIVE_USER}:!::" >> "$P/airootfs/etc/gshadow"
 for g in wheel video audio input; do
@@ -130,6 +132,9 @@ sed -i -E "s/^(\s*(version|shortVersion):\s+).*/\1${VERSION}/; s/^(\s*versionedN
 log "Branding the boot menus"
 for f in "$P"/syslinux/*.cfg "$P"/grub/*.cfg "$P"/efiboot/loader/entries/*.conf; do
     sed -i -e 's/Arch Linux install medium/CyberDeck OS/g' -e 's/Arch Linux/CyberDeck OS/g' "$f"
+    # live session's writable space: up to half the RAM (archiso's 256 MB default is too small to
+    # add apps while trying CyberDeck); tmpfs only uses memory for what is actually written
+    sed -i -E 's/(archisobasedir=[^ ]*)/\1 cow_spacesize=50%/' "$f"
 done
 
 log "profiledef"

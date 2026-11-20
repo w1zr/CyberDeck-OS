@@ -281,13 +281,18 @@ class Settings(Adw.ApplicationWindow):
             description="Installed from Arch's official repositories, together with any waiting "
                         "updates. You'll be asked for your password.")
         page.add(self.apps_group)
+        self.sec_group = Adw.PreferencesGroup(
+            title="Security tools",
+            description="For learning and for testing systems you own or have written permission "
+                        "to test. Open them from Security Tools in the app launcher.")
+        page.add(self.sec_group)
         self.app_rows = []
         self.fill_apps()
         return page
 
     def fill_apps(self):
         for r in self.app_rows:
-            self.apps_group.remove(r)
+            r.get_parent() and (self.sec_group if r._sec else self.apps_group).remove(r)
         self.app_rows = []
         try:
             out = subprocess.run([BUNDLES, "--list"], capture_output=True, text=True,
@@ -300,7 +305,8 @@ class Settings(Adw.ApplicationWindow):
                 continue
             bid, state, title, desc = parts
             row = Adw.ActionRow(title=title, subtitle=desc)
-            row.set_subtitle_lines(2)
+            row.set_subtitle_lines(3)
+            row._sec = bid.startswith("sec-")
             if state == "yes":
                 done = Gtk.Label(label="Installed", valign=Gtk.Align.CENTER)
                 done.add_css_class("dim-label")
@@ -310,7 +316,7 @@ class Settings(Adw.ApplicationWindow):
                 b.add_css_class("suggested-action")
                 b.connect("clicked", lambda _b, i=bid, t=title: self.install_bundle(i, t))
                 row.add_suffix(b)
-            self.apps_group.add(row)
+            (self.sec_group if row._sec else self.apps_group).add(row)
             self.app_rows.append(row)
 
     def install_bundle(self, bid, title):

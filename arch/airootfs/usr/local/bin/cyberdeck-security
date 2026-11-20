@@ -1,0 +1,71 @@
+#!/bin/sh
+# CyberDeck Security Tools: pick an installed security tool from a menu; it opens in a terminal
+# with its help shown and a shell ready to use it. Install tools in CyberDeck Settings > Apps.
+# Only test systems you own or have written permission to test.
+set -eu
+
+# name|command to open|one-line description
+TOOLS='nmap|nmap --help|Network scanner: hosts, ports, services
+wireshark|wireshark|Packet capture and analysis (window)
+tcpdump|tcpdump --help|Packet capture in the terminal
+masscan|masscan --help|Very fast port scanner
+arp-scan|arp-scan --help|Find devices on the local network
+bettercap|bettercap -h|Network attacks and monitoring framework
+ettercap|ettercap --help|Man-in-the-middle testing
+aircrack-ng|aircrack-ng --help|Wi-Fi security testing suite
+hcxdumptool|hcxdumptool --help|Wi-Fi capture for hash testing
+reaver|reaver -h|WPS PIN testing
+kismet|kismet --help|Wireless detector and sniffer
+mitmproxy|mitmproxy --help|Intercepting HTTP(S) proxy
+nc|nc -h|netcat: read and write network connections
+socat|socat -h|Multipurpose relay
+macchanger|macchanger --help|Change a network card MAC address
+sqlmap|sqlmap -h|SQL injection testing
+nikto|nikto -Help|Web server scanner
+gobuster|gobuster --help|Directory, DNS and vhost brute-forcing
+wpscan|wpscan --help|WordPress scanner
+zaproxy|zaproxy|OWASP ZAP web app scanner (window)
+sslscan|sslscan --help|TLS/SSL configuration scanner
+testssl.sh|testssl.sh --help|TLS/SSL tester
+hydra|hydra -h|Online password testing
+john|john|John the Ripper password cracker
+hashcat|hashcat --help|GPU password recovery
+msfconsole|msfconsole|Metasploit Framework
+smbclient|smbclient --help|SMB/Windows share client
+ghidra|ghidra|Reverse-engineering suite (window)
+r2|r2 -h|radare2 reverse engineering
+rizin|rizin -h|Rizin reverse engineering
+cutter|cutter|Rizin graphical interface (window)
+binwalk|binwalk --help|Firmware analysis
+gdb|gdb --help|GNU debugger
+strace|strace --help|Trace system calls
+ltrace|ltrace --help|Trace library calls
+fls|fls -V|The Sleuth Kit disk forensics
+foremost|foremost -h|File carving
+vol|vol -h|Volatility 3 memory forensics
+yara|yara --help|Pattern matching for malware research
+exiftool|exiftool -ver|Read and edit file metadata
+lynis|lynis show help|Audit this computer security
+rkhunter|rkhunter --help|Rootkit check
+clamscan|clamscan --help|ClamAV virus scan'
+
+menu=$(printf '%s\n' "$TOOLS" | while IFS='|' read -r name open desc; do
+    # (an if, not "&&": under set -e a missing last tool would end the script silently)
+    if command -v "${open%% *}" >/dev/null 2>&1; then
+        printf '<b>%s</b>   <span alpha="65%%">%s</span>\n' "$name" "$desc"
+    fi
+done)
+if [ -z "$menu" ]; then
+    notify-send -a CyberDeck "No security tools installed yet" \
+        "Install them in CyberDeck Settings > Apps (Super+I)." 2>/dev/null || true
+    exec cyberdeck-settings
+fi
+choice=$(printf '%s\n' "$menu" | rofi -dmenu -i -markup-rows -p "Security" -mesg \
+    "Only test systems you own or have written permission to test.") || exit 0
+name=$(printf '%s' "$choice" | sed -e 's/<[^>]*>//g' | cut -d' ' -f1)
+line=$(printf '%s\n' "$TOOLS" | grep "^$name|")
+open=$(echo "$line" | cut -d'|' -f2)
+case "$open" in
+    wireshark|zaproxy|ghidra|cutter) exec $open ;;
+esac
+exec foot --title "$name" sh -c "$open 2>&1 | less -R; echo; echo \"$name is ready in this terminal.\"; exec bash"
