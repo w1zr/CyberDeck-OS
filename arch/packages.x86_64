@@ -1,5 +1,8 @@
 # CyberDeck OS (Arch): packages added to Arch's live/rescue base (releng). Arch official repos only.
 
+# --- Installer (built from source into the local [cyberdeck] repo, see arch/pkg/calamares) ---
+calamares
+
 # --- Login and session ---
 sddm                        # login screen (Qt6, themeable)
 qt6-svg                     # SDDM theme graphics

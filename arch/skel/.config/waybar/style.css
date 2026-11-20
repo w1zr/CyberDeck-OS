@@ -64,3 +64,12 @@ tooltip {
     border-radius: 10px;
 }
 tooltip label { color: @fg; }
+
+#custom-install {
+    background: @accent;
+    color: @accent-fg;
+    border-radius: 12px;
+    padding: 1px 12px;
+    margin: 2px 0;
+    font-weight: 700;
+}

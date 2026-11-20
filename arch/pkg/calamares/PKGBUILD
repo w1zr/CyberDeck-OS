@@ -1,0 +1,54 @@
+# CyberDeck OS: Calamares installer, built from its official source (Arch doesn't package it).
+# Source and signature: https://codeberg.org/Calamares/calamares/releases (v3.4.3, 2026-09-10).
+# The tarball is checked twice before building:
+#   - sha256 pinned below (computed 2026-11-19, matched the AUR's checksum method on 3.4.2)
+#   - its .asc signature, verified with sqv against the maintainer's public key
+#     (calamares-signing-key.pgp = https://codeberg.org/adridg.gpg, primary key
+#     00ACD15E25A79FEE028B0EE57FEA3DA6169C77D6, Adriaan de Groot). makepkg's own PGP check uses
+#     GnuPG, which rejects this key (it has no user ID), so the check is done in prepare().
+
+pkgname=calamares
+pkgver=3.4.3
+pkgrel=1
+pkgdesc="Distribution-independent installer framework (CyberDeck OS build)"
+arch=('x86_64')
+url="https://codeberg.org/Calamares/calamares"
+license=('GPL-3.0-or-later')
+depends=(
+  'kcoreaddons' 'kpmcore' 'libpwquality' 'qt6-declarative' 'qt6-svg' 'yaml-cpp'
+  'python' 'squashfs-tools' 'rsync' 'dosfstools' 'grub' 'efibootmgr' 'os-prober'
+  'cryptsetup' 'btrfs-progs' 'xfsprogs' 'hwinfo' 'polkit'
+)
+makedepends=('extra-cmake-modules' 'libglvnd' 'ninja' 'qt6-tools' 'qt6-translations' 'cmake' 'sequoia-sqv')
+source=("https://codeberg.org/Calamares/calamares/releases/download/v${pkgver}/calamares-${pkgver}.tar.gz"
+        "calamares-${pkgver}.signature::https://codeberg.org/Calamares/calamares/releases/download/v${pkgver}/calamares-${pkgver}.tar.gz.asc"
+        "calamares-signing-key.pgp")
+sha256sums=('144cbbf6bdcebfb21685950db4f0777218519df095f62f4aa392f28348110d18'
+            'SKIP'
+            'SKIP')
+
+prepare() {
+  sqv --keyring "$srcdir/calamares-signing-key.pgp" \
+      "$srcdir/calamares-${pkgver}.signature" "$srcdir/calamares-${pkgver}.tar.gz" \
+      || { echo "Calamares source signature check FAILED" >&2; return 1; }
+}
+
+build() {
+  local _skip=(dracut dracutlukscfg dummycpp dummyprocess dummypython dummypythonqt
+               initramfs initramfscfg interactiveterminal packagechooser packagechooserq
+               services-openrc)
+  cmake -B build -S "calamares-${pkgver}" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBDIR=lib \
+    -DWITH_QT6=ON \
+    -DINSTALL_CONFIG=ON \
+    -DSKIP_MODULES="${_skip[*]}" \
+    -DBUILD_TESTING=OFF \
+    -Wno-dev
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+}

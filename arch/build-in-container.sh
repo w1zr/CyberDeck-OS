@@ -10,11 +10,21 @@ log "Updating the build container and installing archiso"
 pacman-key --init >/dev/null
 pacman-key --populate archlinux >/dev/null
 # Mirrors sometimes hand out a truncated package mid-sync; retry.
-for i in 1 2 3; do pacman -Syu --noconfirm --needed archiso python python-cairo librsvg && break; sleep 15; done
+for i in 1 2 3; do pacman -Syu --noconfirm --needed archiso python python-cairo librsvg inter-font && break; sleep 15; done
 
 P=/work/profile
 rm -rf "$P" /work/w
 cp -a /usr/share/archiso/configs/releng "$P"
+
+log "Building CyberDeck's own packages from source (local repo)"
+bash /src/arch/build-packages.sh
+cat >> "$P/pacman.conf" <<'EOF'
+
+# CyberDeck packages built from official upstream sources in this build (arch/pkg/).
+[cyberdeck]
+SigLevel = Never
+Server = file:///work/repo
+EOF
 
 log "Packages"
 # Arch's live/rescue base, plus CyberDeck's list (comments and blank lines stripped).
@@ -83,6 +93,15 @@ rsvg-convert -w 256 -h 256 /src/branding/logo.svg -o "$A/pixmaps/cyberdeck-logo.
 cp /src/branding/logo.svg "$A/icons/hicolor/scalable/apps/cyberdeck-logo.svg"
 cp /src/branding/logo-mark.svg "$A/icons/hicolor/scalable/apps/cyberdeck-mark.svg"
 cp /src/branding/logo-mark-dark.svg "$A/icons/hicolor/scalable/apps/cyberdeck-mark-dark.svg"
+
+log "Installer (Calamares) settings and look"
+C="$P/airootfs/etc/calamares"
+mkdir -p "$C"
+cp -a /src/arch/calamares/. "$C/"
+python3 /src/branding/installer/render.py "$C/branding/cyberdeck"
+rsvg-convert -w 256 -h 256 /src/branding/logo.svg -o "$C/branding/cyberdeck/logo.png"
+sed -i -E "s/^(\s*(version|shortVersion):\s+).*/\1${VERSION}/; s/^(\s*versionedName:\s+).*/\1${DISTRO_NAME} ${VERSION}/; s/^(\s*shortVersionedName:\s+).*/\1CyberDeck ${VERSION}/" \
+    "$C/branding/cyberdeck/branding.desc"
 
 log "Branding the boot menus"
 for f in "$P"/syslinux/*.cfg "$P"/grub/*.cfg "$P"/efiboot/loader/entries/*.conf; do

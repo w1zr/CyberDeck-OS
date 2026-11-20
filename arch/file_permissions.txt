@@ -4,3 +4,5 @@
   ["/usr/local/bin/cyberdeck-power-menu"]="0:0:755"
   ["/usr/local/bin/cyberdeck-wallpaper"]="0:0:755"
   ["/usr/local/bin/cyberdeck-showcase"]="0:0:755"
+  ["/usr/local/bin/cyberdeck-install"]="0:0:755"
+  ["/usr/local/lib/cyberdeck/postinstall"]="0:0:755"

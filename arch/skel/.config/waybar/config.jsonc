@@ -10,7 +10,7 @@
     "spacing": 4,
     "exclusive": true,
 
-    "modules-left": ["custom/logo", "hyprland/workspaces", "mpris"],
+    "modules-left": ["custom/logo", "hyprland/workspaces", "custom/install", "mpris"],
     "modules-center": ["clock"],
     "modules-right": ["custom/weather", "group/system", "pulseaudio", "network", "bluetooth", "battery", "tray", "custom/notifications", "custom/power"],
 
@@ -19,6 +19,14 @@
         "tooltip-format": "Apps (Super+Space) - right-click: wallpapers",
         "on-click": "rofi -show drun",
         "on-click-right": "cyberdeck-wallpaper --pick"
+    },
+    "custom/install": {
+        // Only in the live session (running from the USB stick / ISO).
+        "exec": "echo Install",
+        "exec-if": "test -d /run/archiso",
+        "interval": "once",
+        "tooltip-format": "Install CyberDeck OS on this computer",
+        "on-click": "cyberdeck-install"
     },
     "hyprland/workspaces": {
         "format": "{name}",

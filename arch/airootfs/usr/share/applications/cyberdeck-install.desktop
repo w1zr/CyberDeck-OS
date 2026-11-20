@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install CyberDeck OS
+Comment=Install CyberDeck OS on this computer
+Exec=cyberdeck-install
+Icon=cyberdeck-logo
+Terminal=false
+Categories=System;

@@ -1,0 +1,61 @@
+#!/bin/bash
+# CyberDeck OS (Arch) installer steps; run inside the newly installed system by Calamares.
+#   postinstall prep    right after the system is copied: remove the live session's user and
+#                       auto-login BEFORE Calamares creates the real account (so any login name,
+#                       including "cyberdeck", is free)
+#   postinstall finish  after accounts exist, before the bootloader: normal boot settings,
+#                       remove live-only services and the installer
+set -euo pipefail
+log() { echo "cyberdeck-postinstall: $*"; }
+
+prep() {
+    log "removing the live session's user and auto-login"
+    if getent passwd cyberdeck | grep -q 'CyberDeck live user'; then
+        userdel -r cyberdeck 2>/dev/null || userdel cyberdeck || true
+        groupdel cyberdeck 2>/dev/null || true
+    fi
+    rm -rf /home/cyberdeck
+    rm -f /etc/sudoers.d/cyberdeck-live /etc/sddm.conf.d/cyberdeck.conf /etc/tmpfiles.d/cyberdeck-live.conf
+}
+
+finish() {
+    log "wheel members may use sudo (with their password)"
+    echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/10-wheel
+    chmod 440 /etc/sudoers.d/10-wheel
+
+    log "restoring normal boot (initramfs) settings"
+    rm -f /etc/mkinitcpio.conf.d/archiso.conf
+    cat > /etc/mkinitcpio.d/linux.preset <<'EOF'
+# mkinitcpio preset file for the 'linux' package
+ALL_kver="/boot/vmlinuz-linux"
+PRESETS=('default' 'fallback')
+default_image="/boot/initramfs-linux.img"
+fallback_image="/boot/initramfs-linux-fallback.img"
+fallback_options="-S autodetect"
+EOF
+    mkinitcpio -P
+
+    log "removing live-only services"
+    for s in pacman-init.service choose-mirror.service livecd-talk.service livecd-alsa-unmuter.service; do
+        systemctl disable "$s" 2>/dev/null || true
+    done
+    rm -f /etc/systemd/system/pacman-init.service /etc/systemd/system/choose-mirror.service \
+          /etc/systemd/system/livecd-*.service /etc/systemd/system/etc-pacman.d-gnupg.mount
+    rm -rf /etc/systemd/system/getty@tty1.service.d
+
+    log "package signing keys"
+    pacman-key --init
+    pacman-key --populate archlinux
+
+    log "removing the installer"
+    pacman -Rns --noconfirm calamares 2>/dev/null || true
+    rm -f /usr/share/applications/cyberdeck-install.desktop /etc/xdg/autostart/cyberdeck-install.desktop
+    rm -f /usr/local/bin/cyberdeck-install
+}
+
+case "${1:-}" in
+    prep) prep ;;
+    finish) finish ;;
+    *) echo "usage: postinstall prep|finish" >&2; exit 2 ;;
+esac
+log "$1 done"
