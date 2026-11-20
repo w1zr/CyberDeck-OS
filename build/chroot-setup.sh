@@ -7,6 +7,16 @@ SRC=/tmp/cyberdeck
 source "$SRC/config/build.conf"
 export DEBIAN_FRONTEND=noninteractive
 log() { echo "[chroot $(date +%T)] $*"; }
+# Install packages, retrying the whole step if a mirror hiccup still breaks it.
+aptin() {
+    local i
+    for i in 1 2 3; do
+        apt-get install -y --no-install-recommends "$@" && return 0
+        log "apt-get install failed (attempt $i), retrying"
+        sleep 20; apt-get update || true
+    done
+    return 1
+}
 
 # Don't start services inside the chroot.
 printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d
@@ -28,6 +38,9 @@ Components: main restricted universe multiverse
 Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
 EOF
 cp "$SRC"/packages/apt/*.pref /etc/apt/preferences.d/
+
+# Mirrors sometimes serve a truncated file mid-sync; retry downloads instead of failing the build.
+echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80-cyberdeck-retries
 
 # 32-bit libraries for Wine (32-bit .exe files) and Steam.
 dpkg --add-architecture i386
@@ -87,7 +100,7 @@ update-locale LANG=en_US.UTF-8
 log "Installing packages"
 readlist() { sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^[[:space:]]*$/d' "$@"; }
 mapfile -t PKGS < <(readlist "$SRC/packages/install.list")
-apt-get install -y --no-install-recommends "${PKGS[@]}"
+aptin "${PKGS[@]}"
 
 # Steam's installer asks to accept the Steam Install Agreement; the owner chose to ship Steam (2026-11-18).
 for owner in steam steam-installer; do
@@ -99,11 +112,11 @@ echo "wireshark-common wireshark-common/install-setuid boolean true" | debconf-s
 
 log "Installing apps"
 mapfile -t APPS < <(readlist "$SRC/packages/apps.list")
-apt-get install -y --no-install-recommends "${APPS[@]}"
+aptin "${APPS[@]}"
 
 log "Installing CyberDeck Security tools"
 mapfile -t SEC < <(readlist "$SRC/packages/security.list" "$SRC/packages/security-vendor.list")
-apt-get install -y --no-install-recommends "${SEC[@]}"
+aptin "${SEC[@]}"
 
 # No background security services (CLAUDE.md): these ship enabled, turn them off.
 for svc in tor.service clamav-freshclam.service arpwatch.service rkhunter.timer \
@@ -240,7 +253,7 @@ done
 # --- ReTweaks (PC optimizer, apps/retweaks-linux) ---
 log "Installing ReTweaks"
 mapfile -t RT_PKGS < <(sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^[[:space:]]*$/d' "$SRC/apps/retweaks-linux/packages.list")
-apt-get install -y --no-install-recommends "${RT_PKGS[@]}"
+aptin "${RT_PKGS[@]}"
 sh "$SRC/apps/retweaks-linux/install.sh"
 gtk-update-icon-cache -f /usr/share/icons/hicolor 2>/dev/null || true
 
