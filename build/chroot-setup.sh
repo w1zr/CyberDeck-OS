@@ -226,6 +226,11 @@ install -D -m 0644 "$SRC/branding/neofetch-logo.txt" /usr/share/cyberdeck/neofet
 install -D -m 0644 "$T/org.cyberdeck.install-vscode.policy" /usr/share/polkit-1/actions/org.cyberdeck.install-vscode.policy
 install -D -m 0644 "$T/picom.conf" /usr/share/cyberdeck/picom.conf
 install -D -m 0644 "$T/glass.css" /usr/share/cyberdeck/glass.css
+# New users start with the glass styling already in place, so the desktop and panel load it at
+# their first start (cyberdeck-glass rewrites this block when the setting changes).
+install -d /etc/skel/.config/gtk-3.0
+{ echo '/* CYBERDECK-GLASS-BEGIN */'; sed 's/@ALPHA@/0.8/g' "$T/glass.css"; echo '/* CYBERDECK-GLASS-END */'; } \
+    > /etc/skel/.config/gtk-3.0/gtk.css
 install -D -m 0644 "$T/appearance.json" /etc/cyberdeck/appearance.json
 install -m 0644 "$T/cyberdeck-appearance.desktop" "$T/cyberdeck-vscode.desktop" /usr/share/applications/
 install -m 0644 "$T/cyberdeck-glass-autostart.desktop" /etc/xdg/autostart/cyberdeck-glass.desktop

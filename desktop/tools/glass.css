@@ -1,14 +1,15 @@
 /* CyberDeck glass: see-through tints for the surfaces GTK3 on X11 can make translucent
    (panel, start menu, menus, popovers, notifications, client-side-decorated dialogs).
    cyberdeck-glass copies this into ~/.config/gtk-3.0/gtk.css between CyberDeck markers and
-   replaces @ALPHA@ with the user's "Clarity" setting. With blur (picom on a real GPU) these
-   look frosted; in VMs they look like smoked glass. Alpha never goes below 0.75 so text stays
-   readable over busy wallpapers. */
+   replaces @ALPHA@ with the user's "Clarity" setting (new users get it at 0.80 from /etc/skel).
+   With blur (picom on a real GPU) these look frosted; in VMs they look like smoked glass.
+   Alpha never goes below 0.75 so text stays readable over busy wallpapers. */
 
+/* ---- start menu (Whisker Menu) ---- */
 #whiskermenu-window {
-    background-color: rgba(16, 18, 24, @ALPHA@);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 12px;
+    background-color: rgba(18, 20, 27, @ALPHA@);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 14px;
 }
 #whiskermenu-window button,
 #whiskermenu-window treeview,
@@ -18,32 +19,76 @@
 #whiskermenu-window frame,
 #whiskermenu-window box {
     background: transparent;
+    border: none;
+    box-shadow: none;
+}
+#whiskermenu-window button {
+    border-radius: 8px;
 }
 #whiskermenu-window treeview:selected,
-#whiskermenu-window button:hover {
+#whiskermenu-window treeview:hover,
+#whiskermenu-window iconview:selected,
+#whiskermenu-window button:hover,
+#whiskermenu-window button:checked {
     background-color: rgba(255, 255, 255, 0.10);
+    border-radius: 8px;
+}
+#whiskermenu-window entry {
+    background-color: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 10px;
+    box-shadow: none;
+    min-height: 32px;
+}
+#whiskermenu-window entry:focus {
+    border-color: rgba(34, 211, 238, 0.55);
 }
 
-menu, .menu, .context-menu {
-    background-color: rgba(18, 20, 28, @ALPHA@);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+/* ---- right-click and app menus ---- */
+.csd.popup decoration {
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
+menu, .menu, .context-menu {
+    background-color: rgba(20, 22, 30, @ALPHA@);
+    border: none;
+    border-radius: 12px;
+    padding: 6px;
+}
+menu menuitem, .menu menuitem {
+    border-radius: 7px;
+    padding: 6px 10px;
+    min-height: 18px;
+}
+menu menuitem:hover, .menu menuitem:hover {
+    background-color: rgba(255, 255, 255, 0.10);
+    color: #ffffff;
+}
+menu separator, .menu separator {
+    background-color: rgba(255, 255, 255, 0.08);
+    margin: 4px 6px;
+}
+
+/* ---- popovers and tooltips ---- */
 popover, popover.background {
-    background-color: rgba(18, 20, 28, @ALPHA@);
+    background-color: rgba(20, 22, 30, @ALPHA@);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 12px;
 }
 tooltip, tooltip.background {
-    background-color: rgba(10, 12, 16, 0.88);
+    background-color: rgba(12, 14, 18, 0.90);
+    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 8px;
 }
 
+/* ---- notifications ---- */
 #XfceNotifyWindow {
-    background-color: rgba(18, 20, 28, @ALPHA@);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 12px;
+    background-color: rgba(20, 22, 30, @ALPHA@);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 14px;
 }
 
-/* Client-side-decorated dialogs (XFCE settings dialogs): a light tint on the header only, so
-   the content stays solid and readable. */
+/* ---- client-side-decorated dialogs (XFCE settings): tinted header, solid content ---- */
 .csd headerbar, .csd .titlebar {
-    background-color: rgba(22, 24, 32, 0.90);
+    background-color: rgba(24, 26, 34, 0.92);
 }
