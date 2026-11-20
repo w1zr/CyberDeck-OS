@@ -51,3 +51,40 @@
     margin: 6px;
 }
 trough highlight { background: @accent; border-radius: 99px; }
+
+/* Dashboard: header, quick buttons */
+.widget-label { margin: 8px 10px 2px 10px; }
+.widget-label > label { color: @fg; font-size: 20px; font-weight: 800; }
+.widget-buttons-grid {
+    background: alpha(@bg-alt, 0.9);
+    border-radius: 14px;
+    padding: 6px;
+    margin: 6px;
+}
+.widget-buttons-grid > flowbox > flowboxchild > button {
+    font-family: "JetBrainsMono Nerd Font";
+    font-size: 17px;
+    min-width: 64px;
+    min-height: 44px;
+    border-radius: 12px;
+    background: alpha(@fg, 0.07);
+    color: @fg;
+    margin: 3px;
+}
+.widget-buttons-grid > flowbox > flowboxchild > button:hover { background: alpha(@fg, 0.14); }
+.widget-buttons-grid > flowbox > flowboxchild > button.toggle:checked,
+.widget-buttons-grid > flowbox > flowboxchild > button:checked,
+.widget-buttons-grid > flowbox > flowboxchild > togglebutton:checked {
+    background: @accent;
+    color: @accent-fg;
+}
+.widget-volume > box > label, .widget-backlight > label {
+    font-family: "JetBrainsMono Nerd Font";
+    font-size: 16px;
+    color: @fg;
+    margin-right: 8px;
+}
+.widget-buttons-grid > flowbox > flowboxchild > button label {
+    font-family: "JetBrainsMono Nerd Font";
+    font-size: 19px;
+}

@@ -3,17 +3,96 @@
     "positionY": "top",
     "control-center-margin-top": 10,
     "control-center-margin-right": 10,
-    "control-center-width": 400,
+    "control-center-width": 420,
     "notification-window-width": 380,
     "timeout": 6,
     "fit-to-screen": false,
-    "control-center-height": 640,
-    "widgets": ["title", "dnd", "mpris", "volume", "backlight", "notifications"],
+    "control-center-height": 700,
+    "widgets": [
+        "label",
+        "buttons-grid",
+        "volume",
+        "backlight",
+        "mpris",
+        "title",
+        "dnd",
+        "notifications"
+    ],
     "widget-config": {
-        "title": { "text": "Notifications", "clear-all-button": true, "button-text": "Clear" },
-        "dnd": { "text": "Do not disturb" },
-        "mpris": { "image-size": 64, "image-radius": 12 },
-        "volume": { "label": "Volume" },
-        "backlight": { "label": "Brightness" }
+        "label": {
+            "text": "CyberDeck",
+            "max-lines": 1
+        },
+        "buttons-grid": {
+            "actions": [
+                {
+                    "label": "\udb81\udda9",
+                    "tooltip": "Wi-Fi on/off",
+                    "type": "toggle",
+                    "command": "sh -c 'if [ \"$SWAYNC_TOGGLE_STATE\" = true ]; then nmcli radio wifi on; else nmcli radio wifi off; fi'",
+                    "update-command": "nmcli radio wifi | grep -q enabled && echo true || echo false"
+                },
+                {
+                    "label": "\uf293",
+                    "tooltip": "Bluetooth on/off",
+                    "type": "toggle",
+                    "command": "sh -c 'if [ \"$SWAYNC_TOGGLE_STATE\" = true ]; then bluetoothctl power on; else bluetoothctl power off; fi'",
+                    "update-command": "bluetoothctl show 2>/dev/null | grep -q 'Powered: yes' && echo true || echo false"
+                },
+                {
+                    "label": "\uf1fc",
+                    "tooltip": "Theme (Super+T)",
+                    "command": "sh -c 'swaync-client -cp; cyberdeck-theme --pick'"
+                },
+                {
+                    "label": "\uf03e",
+                    "tooltip": "Wallpaper (Super+W)",
+                    "command": "sh -c 'swaync-client -cp; cyberdeck-wallpaper --pick'"
+                },
+                {
+                    "label": "\uf030",
+                    "tooltip": "Screenshot of an area",
+                    "command": "sh -c 'swaync-client -cp; sleep 0.4; hyprshot -m region --clipboard-only'"
+                },
+                {
+                    "label": "\uf013",
+                    "tooltip": "CyberDeck Settings (Super+I)",
+                    "command": "sh -c 'swaync-client -cp; cyberdeck-settings'"
+                },
+                {
+                    "label": "\uf023",
+                    "tooltip": "Lock (Super+L)",
+                    "command": "sh -c 'swaync-client -cp; loginctl lock-session'"
+                },
+                {
+                    "label": "\uf011",
+                    "tooltip": "Power",
+                    "command": "sh -c 'swaync-client -cp; cyberdeck-power-menu'"
+                }
+            ],
+            "buttons-per-row": 4
+        },
+        "volume": {
+            "label": "\uf028",
+            "show-per-app": false
+        },
+        "backlight": {
+            "label": "\uf185"
+        },
+        "mpris": {
+            "image-size": 64,
+            "image-radius": 12,
+            "blacklist": [
+                "playerctld"
+            ]
+        },
+        "title": {
+            "text": "Notifications",
+            "clear-all-button": true,
+            "button-text": "Clear"
+        },
+        "dnd": {
+            "text": "Do not disturb"
+        }
     }
 }
