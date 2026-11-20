@@ -34,8 +34,12 @@ DEFAULTS = {
     "effects": "auto",            # auto | full | light (light: no blur or shadows, quick motion)
     "terminal_fetch": True,       # system info (fastfetch) when a terminal window opens
     "scale": 1.0,                 # display scale
-    "bar_position": "top",        # top | bottom | left | right
-    "bar_style": "pills",         # pills (floating, one per item) | panel (one solid strip)
+    "bar_engine": "cyberdeck",    # cyberdeck (CyberDeck Shell, Quickshell) | waybar
+    "bar_position": "top",        # top | bottom (CyberDeck Shell); Waybar also left | right
+    "bar_style": "islands",       # island | islands | pills | panel (flat) | notch
+    "bar_autohide": False,        # CyberDeck Shell: slide away until the mouse touches the edge
+    "desktop_widgets": False,     # CyberDeck Shell: clock, weather, gauges, music on the desktop
+    "widgets": {"clock": True, "weather": True, "stats": True, "music": True},
     "bar_size": "normal",         # compact | normal | large
     "dock": False,                # a second bar with open apps (Mac-style dock)
     "pinned": ["firefox", "thunar", "foot", "cyberdeck-settings"],  # dock apps
@@ -53,7 +57,7 @@ DEFAULTS = {
 
 # Layout presets only change these keys; everything else stays as the user set it.
 LAYOUTS = {
-    "cyberdeck": {"bar_position": "top", "bar_style": "pills", "bar_size": "normal", "dock": False,
+    "cyberdeck": {"bar_position": "top", "bar_style": "islands", "bar_size": "normal", "dock": False,
                   "taskbar": False},
     "mac": {"bar_position": "top", "bar_style": "panel", "bar_size": "compact", "dock": True,
             "taskbar": False},
@@ -77,6 +81,8 @@ def load():
         with open(SETTINGS, encoding="utf-8") as f:
             user = json.load(f)
         items = user.pop("items", {})
+        widgets = user.pop("widgets", {})
+        s["widgets"].update({k: bool(v) for k, v in widgets.items() if k in DEFAULTS["widgets"]})
         s.update({k: v for k, v in user.items() if k in DEFAULTS})
         s["items"].update({k: bool(v) for k, v in items.items() if k in DEFAULTS["items"]})
     except (OSError, ValueError):
@@ -146,7 +152,13 @@ def icon_path(icon):
     return "/usr/share/icons/Papirus/48x48/apps/application-x-executable.svg"
 
 
+def shell_engine(s):
+    return s.get("bar_engine", "cyberdeck") == "cyberdeck"
+
+
 def bar_config(s):
+    if s["bar_style"] in ("island", "islands", "notch"):
+        s = dict(s, bar_style="pills")       # Waybar draws these as pills
     pos = s["bar_position"]
     vertical = pos in ("left", "right")
     pills = s["bar_style"] == "pills"
@@ -323,10 +335,14 @@ def bar_config(s):
             dock[key] = {"path": e[1], "size": 38, "on-click": e[2], "tooltip": False}
         dock["group/dock"]["modules"].append("wlr/taskbar")
         bars.append(dock)
+    if shell_engine(s):
+        bars = [b for b in bars if b.get("name") == "dock"]   # CyberDeck Shell draws the bar
     return bars
 
 
 def bar_style(s):
+    if s["bar_style"] in ("island", "islands", "notch"):
+        s = dict(s, bar_style="pills")
     t = clamp(int(s["transparency"]), 0, 100)
     alpha = round(0.96 - 0.62 * t / 100, 2)          # 0.96 solid .. 0.34 very clear
     pills = s["bar_style"] == "pills"
@@ -526,7 +542,20 @@ def sh(*cmd):
         pass
 
 
-def start_waybar():
+def start_waybar(s=None):
+    """Start the bar: CyberDeck Shell (plus Waybar only for a dock) or Waybar."""
+    s = s or load()
+    sh("pkill", "-x", "waybar")
+    if shell_engine(s):
+        try:
+            subprocess.Popen(["cyberdeck-shell"], stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, start_new_session=True)
+        except OSError:
+            s = dict(s, bar_engine="waybar")
+        if shell_engine(s) and not s.get("dock"):
+            return
+    else:
+        sh("cyberdeck-shell", "--stop")
     try:
         subprocess.Popen(["waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          start_new_session=True)
@@ -570,13 +599,14 @@ def apply(s, start=False):
     if start:
         sh("xdg-user-dirs-update")          # Documents, Downloads, Music, Pictures, Videos...
         dark_apps()
-        start_waybar()
+        start_waybar(s)
         return
     if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
         sh("hyprctl", "reload")
         sh("swaync-client", "-rs")
-        sh("pkill", "-x", "waybar")
-        start_waybar()
+        restart = getattr(apply, "restart_bar", True)
+        if restart:
+            start_waybar(s)
         sh("pkill", "-x", "hypridle")
         try:
             subprocess.Popen(["hypridle"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -610,6 +640,7 @@ def main(argv):
         print(s["items"].get(k[6:]) if k.startswith("items.") else s.get(k))
         return 0
     if argv[:1] == ["--set"]:
+        before = (s.get("bar_engine"), s.get("dock"), s.get("bar_position"), s.get("pinned"))
         for pair in argv[1:]:
             k, _, v = pair.partition("=")
             v = parse_value(v)
@@ -617,12 +648,16 @@ def main(argv):
                 s.update(LAYOUTS[v])
             if k.startswith("items.") and k[6:] in s["items"]:
                 s["items"][k[6:]] = bool(v)
+            elif k.startswith("widgets.") and k[8:] in s["widgets"]:
+                s["widgets"][k[8:]] = bool(v)
             elif k in DEFAULTS:
                 s[k] = v
             else:
                 print(f"unknown setting: {k}", file=sys.stderr)
                 return 2
         save(s)
+        after = (s.get("bar_engine"), s.get("dock"), s.get("bar_position"), s.get("pinned"))
+        apply.restart_bar = (not shell_engine(s)) or before != after
         apply(s)
         return 0
     apply(s, start="--start" in argv)

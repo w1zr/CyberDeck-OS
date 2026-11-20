@@ -23,6 +23,7 @@ qt6-wayland
 waybar                      # floating pill bar
 rofi                        # app launcher, wallpaper and power menus
 swaync                      # notifications and quick-settings center
+quickshell                  # CyberDeck Shell: bar, Today card, desktop widgets
 foot                        # see-through Wayland terminal (kitty crashed on VM graphics)
 fastfetch                   # system info with the CyberDeck logo
 cava                        # audio visualizer

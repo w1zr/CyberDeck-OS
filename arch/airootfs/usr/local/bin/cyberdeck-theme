@@ -36,6 +36,12 @@ cat > "$STATE/colors.css" <<EOF
 @define-color urgent ${URGENT};
 EOF
 
+# CyberDeck Shell (Quickshell) reads JSON
+cat > "$STATE/colors.json" <<EOF
+{"name": "$NAME", "bg": "$BG", "bg_alt": "$BG_ALT", "fg": "$FG", "fg_dim": "$FG_DIM",
+ "accent": "$ACCENT", "accent_fg": "$ACCENT_FG", "urgent": "$URGENT"}
+EOF
+
 # Hyprland window borders (read by hyprland.lua)
 cat > "$CFG/hypr/cyberdeck_colors.lua" <<EOF
 -- CyberDeck theme: $NAME (written by cyberdeck-theme)

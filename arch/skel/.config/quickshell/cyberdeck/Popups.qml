@@ -1,0 +1,8 @@
+// CyberDeck Shell: what is open right now.
+pragma Singleton
+import QtQuick
+import Quickshell
+
+Singleton {
+    property bool todayOpen: false
+}

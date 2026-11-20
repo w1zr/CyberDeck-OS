@@ -79,6 +79,11 @@ tools are included too.
   (https://github.com/ValveSoftware/steam-for-linux/issues/13893), seen on many distributions.
   Close every Steam process and start Steam again; on laptops with NVIDIA graphics, starting it
   on the built-in graphics has helped others.
+- **CyberDeck Shell** (the bar, Quickshell): Settings > Bar > Style: Island (one pill in the
+  middle), Islands, Pills, Flat or Notch; top or bottom; hide until the mouse touches the edge.
+  Click the clock for the Today card (calendar, weather, CPU/memory/disk). Settings > Look >
+  Desktop widgets adds a big clock, weather, gauges and now playing to the desktop. Waybar is
+  still there as the classic bar (Settings > Bar > Bar).
 - **Smooth in virtual machines**: Settings > Look > Effects is Automatic, which turns off blur and
   shadows and shortens animations in a VM (their 3D is slow); choose Full for the glass look.
 - **Weather**: click the weather pill for a 3-day forecast (from wttr.in; turn it off in Settings > Bar).

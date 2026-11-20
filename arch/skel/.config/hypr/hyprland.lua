@@ -102,7 +102,8 @@ end
 hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 
 ---------------- blur behind the bar, launcher and notifications ----------------
-for _, ns in ipairs({ "waybar", "rofi", "swaync-control-center", "swaync-notification-window" }) do
+for _, ns in ipairs({ "waybar", "rofi", "swaync-control-center", "swaync-notification-window",
+                       "cyberdeck-shell", "cyberdeck-widgets" }) do
     hl.layer_rule({ name = "glass-" .. ns, match = { namespace = "^" .. ns .. "$" },
                     blur = look.blur, ignore_alpha = 0.0 })
 end

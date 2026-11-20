@@ -1,0 +1,24 @@
+#!/bin/sh
+# CyberDeck Shell (Quickshell): the bar, Today card and desktop widgets.
+#   cyberdeck-shell           start (replaces a running one)
+#   cyberdeck-shell --stop
+# Virtual machines use Qt's software renderer: their graphics reject GPU buffers from Qt Quick
+# (the same driver limit that crashes kitty and hyprlock there). On real graphics the GPU
+# renderer is used, with the software renderer as a fallback if it fails to start.
+pkill -x qs 2>/dev/null
+[ "${1:-}" = "--stop" ] && exit 0
+
+log="${XDG_RUNTIME_DIR:-/tmp}/cyberdeck-shell.log"
+case "$(systemd-detect-virt --vm 2>/dev/null)" in
+    ""|none) ;;
+    *) export QT_QUICK_BACKEND=software ;;
+esac
+
+(
+    started=$(date +%s)
+    qs -c cyberdeck >"$log" 2>&1
+    # crashed within 10 seconds on the GPU renderer: retry in software
+    if [ -z "${QT_QUICK_BACKEND:-}" ] && [ $(( $(date +%s) - started )) -lt 10 ]; then
+        QT_QUICK_BACKEND=software exec qs -c cyberdeck >>"$log" 2>&1
+    fi
+) &

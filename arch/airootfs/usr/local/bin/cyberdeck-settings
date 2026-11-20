@@ -203,6 +203,21 @@ class Settings(Adw.ApplicationWindow):
             g.add(r)
         page.add(g)
 
+        g = Adw.PreferencesGroup(title="Desktop widgets",
+                                 description="On the desktop, under your windows (CyberDeck Shell)")
+        r = self.switch("Show desktop widgets", None, "desktop_widgets")
+        self.rows.append(r)
+        g.add(r)
+        self.widget_rows = []
+        for key, title in (("clock", "Big clock"), ("weather", "Weather"),
+                           ("stats", "CPU, memory and disk gauges"), ("music", "Now playing")):
+            wr = Adw.SwitchRow(title=title)
+            wr._widget = key
+            wr.connect("notify::active", self.widget_changed)
+            self.widget_rows.append(wr)
+            g.add(wr)
+        page.add(g)
+
         g = Adw.PreferencesGroup(title="Windows")
         for r in (self.slider("Corner rounding", None, "rounding", 0, 30),
                   self.slider("Gaps", "Space around windows", "gaps", 0, 40),
@@ -219,10 +234,19 @@ class Settings(Adw.ApplicationWindow):
         page = Adw.PreferencesPage()
         g = Adw.PreferencesGroup(title="Bar")
         for r in (
-            self.combo("Position", None, [("top", "Top"), ("bottom", "Bottom"),
-                                          ("left", "Left"), ("right", "Right")], "bar_position"),
-            self.combo("Style", None, [("pills", "Floating pills"), ("panel", "Solid panel")],
-                       "bar_style"),
+            self.combo("Bar", "CyberDeck Shell has the island styles, Today card and widgets",
+                       [("cyberdeck", "CyberDeck Shell"), ("waybar", "Waybar (classic)")],
+                       "bar_engine"),
+            self.combo("Position", "Left and right: Waybar only",
+                       [("top", "Top"), ("bottom", "Bottom"), ("left", "Left"), ("right", "Right")],
+                       "bar_position"),
+            self.combo("Style", None,
+                       [("island", "Island - one pill in the middle"),
+                        ("islands", "Islands - left, centre, right"),
+                        ("pills", "Pills - every item apart"),
+                        ("panel", "Flat - solid strip"),
+                        ("notch", "Notch - centre joined to the edge")], "bar_style"),
+            self.switch("Hide until the mouse touches the edge", "CyberDeck Shell", "bar_autohide"),
             self.combo("Size", None, [("compact", "Compact"), ("normal", "Normal"),
                                       ("large", "Large")], "bar_size"),
             self.switch("Open apps in the bar", "Like a Windows taskbar", "taskbar"),
@@ -403,6 +427,8 @@ class Settings(Adw.ApplicationWindow):
                 r._scale.set_value(v)
         for r in self.item_rows:
             r.set_active(bool(s.get("items", {}).get(r._item, True)))
+        for r in getattr(self, "widget_rows", []):
+            r.set_active(bool(s.get("widgets", {}).get(r._widget, True)))
         for i, (val, _l) in enumerate(self.layout_row._options):
             if val == s.get("layout"):
                 self.layout_row.set_selected(i)
@@ -426,6 +452,15 @@ class Settings(Adw.ApplicationWindow):
     def set_theme(self, value):
         subprocess.run(["cyberdeck-theme", value])
         App.load_theme_colors()
+
+    def widget_changed(self, row, _p):
+        if self.loading:
+            return
+        self.s.setdefault("widgets", {})[row._widget] = row.get_active()
+        self.pending[f"widgets.{row._widget}"] = row.get_active()
+        if self.timer:
+            GLib.source_remove(self.timer)
+        self.timer = GLib.timeout_add(450, self.flush)
 
     def item_changed(self, row, _p):
         if self.loading:
