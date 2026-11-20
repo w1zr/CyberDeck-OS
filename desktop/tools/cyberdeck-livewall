@@ -54,9 +54,11 @@ class Player:
     """One looping, silent GStreamer pipeline drawing into a GTK widget, scaled to w x h."""
 
     def __init__(self, path, w, h):
+        # aspectratiocrop: fill the screen by trimming the video's edges (no black bars, no
+        # stretching), then scale to the screen size.
         self.pipe = Gst.parse_launch(
-            f'filesrc name=src ! decodebin ! videoconvert ! videoscale ! '
-            f'video/x-raw,width={w},height={h},pixel-aspect-ratio=1/1 ! '
+            f'filesrc name=src ! decodebin ! videoconvert ! aspectratiocrop aspect-ratio={w}/{h} ! '
+            f'videoscale ! video/x-raw,width={w},height={h},pixel-aspect-ratio=1/1 ! '
             f'videorate ! video/x-raw,framerate=[1/1,30/1] ! gtksink name=sink sync=true')
         self.pipe.get_by_name('src').set_property('location', path)
         self.widget = self.pipe.get_by_name('sink').get_property('widget')
@@ -91,7 +93,8 @@ class Icon(Gtk.EventBox):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         img = Gtk.Image.new_from_gicon(gicon, Gtk.IconSize.DIALOG)
         img.set_pixel_size(ICON_PX)
-        lab = Gtk.Label(label=label, max_width_chars=12, ellipsize=3, justify=Gtk.Justification.CENTER)
+        lab = Gtk.Label(label=label, max_width_chars=13, wrap=True, lines=2, ellipsize=3,
+                        justify=Gtk.Justification.CENTER)
         lab.get_style_context().add_class('cyberdeck-icon-label')
         box.pack_start(img, False, False, 0)
         box.pack_start(lab, False, False, 0)
@@ -128,10 +131,10 @@ class Desktop(Gtk.Window):
         overlay = Gtk.Overlay()
         overlay.add(self.player.widget)
         if with_icons:
-            self.icons = Gtk.FlowBox(orientation=Gtk.Orientation.VERTICAL, selection_mode=Gtk.SelectionMode.NONE,
-                                     valign=Gtk.Align.START, halign=Gtk.Align.START,
-                                     margin=12, row_spacing=6, column_spacing=6,
-                                     max_children_per_line=max(1, (geo.height - 60) // 100))
+            # Icons go down the left edge in columns, like XFCE's own desktop.
+            self.rows = max(1, (geo.height - 80) // 110)
+            self.icons = Gtk.Grid(valign=Gtk.Align.START, halign=Gtk.Align.START,
+                                  margin=12, row_spacing=10, column_spacing=10)
             self.icons.get_style_context().add_class('cyberdeck-icons')
             overlay.add_overlay(self.icons)
             self.fill_icons()
@@ -149,9 +152,10 @@ class Desktop(Gtk.Window):
     def fill_icons(self):
         for c in self.icons.get_children():
             self.icons.remove(c)
+        items_out = []
         home = Gio.File.new_for_path(os.path.expanduser('~'))
-        self.icons.add(Icon(home, 'Home', Gio.ThemedIcon.new('user-home')))
-        self.icons.add(Icon(Gio.File.new_for_uri('trash:///'), 'Trash', Gio.ThemedIcon.new('user-trash')))
+        items_out.append(Icon(home, 'Home', Gio.ThemedIcon.new('user-home')))
+        items_out.append(Icon(Gio.File.new_for_uri('trash:///'), 'Trash', Gio.ThemedIcon.new('user-trash')))
         d = Gio.File.new_for_path(desktop_dir())
         try:
             en = d.enumerate_children('standard::display-name,standard::icon,standard::is-hidden',
@@ -170,7 +174,9 @@ class Desktop(Gtk.Window):
                     name, icon = app.get_display_name(), app.get_icon() or icon
                 except TypeError:
                     pass
-            self.icons.add(Icon(f, name, icon))
+            items_out.append(Icon(f, name, icon))
+        for i, ic in enumerate(items_out):
+            self.icons.attach(ic, i // self.rows, i % self.rows, 1, 1)
         self.icons.show_all()
         return False
 
