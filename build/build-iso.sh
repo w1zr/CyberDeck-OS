@@ -39,6 +39,8 @@ rsvg-convert -w 2560 -h 1440 "$REPO/branding/wallpaper.svg" -o "$ASSETS/wallpape
 rsvg-convert -w 800 -h 450 "$REPO/branding/wallpaper.svg" -o "$ASSETS/welcome.png"
 log "Rendering wallpapers and live wallpaper loops"
 python3 "$REPO/branding/wallpapers/render.py" "$ASSETS/wallpapers" --live
+log "Rendering installer welcome image and slideshow"
+python3 "$REPO/branding/installer/render.py" "$ASSETS/installer"
 
 # --- base system ---
 log "debootstrap $RELEASE"

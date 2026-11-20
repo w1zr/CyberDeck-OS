@@ -25,5 +25,6 @@ rm -rf /var/cache/cyberdeck
 rm -f /usr/share/applications/cyberdeck-install.desktop \
       /etc/xdg/autostart/cyberdeck-live-installer-icon.desktop \
       /usr/libexec/cyberdeck/live-installer-icon \
+      /usr/libexec/cyberdeck/run-installer \
       /usr/libexec/cyberdeck/postinstall
 exit 0

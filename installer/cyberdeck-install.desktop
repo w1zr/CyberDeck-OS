@@ -2,7 +2,7 @@
 Type=Application
 Name=Install CyberDeck OS
 Comment=Install CyberDeck OS to this computer
-Exec=sh -c "sudo -E calamares"
+Exec=/usr/libexec/cyberdeck/run-installer
 Icon=cyberdeck-logo
 Terminal=false
 Categories=System;

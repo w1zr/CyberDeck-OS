@@ -1,0 +1,18 @@
+#!/bin/sh
+# "Install CyberDeck OS": start the installer, and when glass effects are on, make its window
+# slightly see-through (the compositor honors _NET_WM_WINDOW_OPACITY on any window).
+sudo -E calamares "$@" &
+pid=$!
+level=$(python3 /usr/lib/cyberdeck/cyberdeck_settings.py get glass 2>/dev/null)
+if [ "$level" = glass ] || [ "$level" = liquid ]; then
+    for _ in $(seq 60); do
+        sleep 0.5
+        wid=$(xwininfo -root -tree 2>/dev/null | awk '/"CyberDeck OS Installer"/{print $1; exit}')
+        if [ -n "$wid" ]; then
+            # 0.94 opacity: clearly glass, text still easy to read
+            xprop -id "$wid" -f _NET_WM_WINDOW_OPACITY 32c -set _NET_WM_WINDOW_OPACITY 0xf0a3d70a
+            break
+        fi
+    done
+fi
+wait "$pid"

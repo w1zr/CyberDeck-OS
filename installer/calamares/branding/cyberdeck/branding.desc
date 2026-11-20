@@ -3,11 +3,12 @@ componentName:  cyberdeck
 welcomeStyleCalamares: false
 welcomeExpandingLogo: true
 windowExpanding: normal
-windowSize: 900px,620px
+windowSize: 960px,640px
 windowPlacement: center
 sidebar: widget
 navigation: widget
 
+# Version strings are filled in from config/build.conf by build/chroot-setup.sh.
 strings:
     productName:         CyberDeck OS
     shortProductName:    CyberDeck
@@ -26,11 +27,17 @@ images:
     productIcon:    "logo.png"
     productWelcome: "welcome.png"
 
+# Shown while the system is being copied (rendered by branding/installer/render.py).
 slideshow:
-    - "welcome.png"
+    - "slide1.png"
+    - "slide2.png"
+    - "slide3.png"
+    - "slide4.png"
+    - "slide5.png"
 
+# Calamares 3.3 style keys (capitalized). Minimal black and white, like the logo.
 style:
-    sidebarBackground:    "#0d1117"
-    sidebarText:          "#e6edf3"
-    sidebarTextCurrent:   "#0d1117"
-    sidebarBackgroundCurrent: "#22d3ee"
+    SidebarBackground:        "#0b0b0c"
+    SidebarText:              "#9ca3af"
+    SidebarTextCurrent:       "#0b0b0c"
+    SidebarBackgroundCurrent: "#f5f5f5"

@@ -229,7 +229,7 @@ install -D -m 0644 "$T/glass.css" /usr/share/cyberdeck/glass.css
 # New users start with the glass styling already in place, so the desktop and panel load it at
 # their first start (cyberdeck-glass rewrites this block when the setting changes).
 install -d /etc/skel/.config/gtk-3.0
-{ echo '/* CYBERDECK-GLASS-BEGIN */'; sed 's/@ALPHA@/0.8/g' "$T/glass.css"; echo '/* CYBERDECK-GLASS-END */'; } \
+{ echo '/* CYBERDECK-GLASS-BEGIN */'; sed 's/@ALPHA@/0.72/g' "$T/glass.css"; echo '/* CYBERDECK-GLASS-END */'; } \
     > /etc/skel/.config/gtk-3.0/gtk.css
 install -D -m 0644 "$T/appearance.json" /etc/cyberdeck/appearance.json
 install -m 0644 "$T/cyberdeck-appearance.desktop" "$T/cyberdeck-vscode.desktop" /usr/share/applications/
@@ -277,7 +277,8 @@ cp -a "$SRC/installer/calamares/." /etc/calamares/
 sed -i -E "s/^(\s*(version|shortVersion):\s+).*/\1$VERSION/; s/^(\s*versionedName:\s+).*/\1$DISTRO_NAME $VERSION/; s/^(\s*shortVersionedName:\s+).*/\1CyberDeck $VERSION/" \
     /etc/calamares/branding/cyberdeck/branding.desc
 install -m 0644 "$SRC/assets/logo.png" /etc/calamares/branding/cyberdeck/logo.png
-install -m 0644 "$SRC/assets/welcome.png" /etc/calamares/branding/cyberdeck/welcome.png
+install -m 0644 "$SRC"/assets/installer/*.png /etc/calamares/branding/cyberdeck/
+install -D -m 0755 "$SRC/installer/run-installer" /usr/libexec/cyberdeck/run-installer
 install -D -m 0755 "$SRC/installer/postinstall" /usr/libexec/cyberdeck/postinstall
 install -D -m 0755 "$SRC/installer/live-installer-icon" /usr/libexec/cyberdeck/live-installer-icon
 install -m 0644 "$SRC/installer/cyberdeck-install.desktop" /usr/share/applications/cyberdeck-install.desktop

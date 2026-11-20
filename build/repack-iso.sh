@@ -24,10 +24,18 @@ install -m 0644 "$T/picom.conf" "$T/glass.css" "$CHROOT/usr/share/cyberdeck/"
 install -m 0644 "$T/appearance.json" "$CHROOT/etc/cyberdeck/appearance.json"
 cp -a "$REPO/desktop/skel/." "$CHROOT/etc/skel/"
 install -d "$CHROOT/etc/skel/.config/gtk-3.0"
-{ echo '/* CYBERDECK-GLASS-BEGIN */'; sed 's/@ALPHA@/0.8/g' "$T/glass.css"; echo '/* CYBERDECK-GLASS-END */'; } \
+{ echo '/* CYBERDECK-GLASS-BEGIN */'; sed 's/@ALPHA@/0.72/g' "$T/glass.css"; echo '/* CYBERDECK-GLASS-END */'; } \
     > "$CHROOT/etc/skel/.config/gtk-3.0/gtk.css"
 install -m 0644 "$REPO/branding/neofetch-logo.txt" "$CHROOT/usr/share/cyberdeck/neofetch-logo.txt"
-install -m 0755 "$REPO/installer/live-installer-icon" "$CHROOT/usr/libexec/cyberdeck/live-installer-icon"
+install -m 0755 "$REPO/installer/live-installer-icon" "$REPO/installer/run-installer" "$CHROOT/usr/libexec/cyberdeck/"
+install -m 0644 "$REPO/installer/cyberdeck-install.desktop" "$CHROOT/usr/share/applications/"
+# installer look: branding text/style + freshly rendered welcome image and slideshow
+python3 "$REPO/branding/installer/render.py" "$WORK/assets/installer"
+install -m 0644 "$REPO"/installer/calamares/branding/cyberdeck/branding.desc \
+    "$REPO"/installer/calamares/branding/cyberdeck/stylesheet.qss \
+    "$WORK"/assets/installer/*.png "$CHROOT/etc/calamares/branding/cyberdeck/"
+sed -i -E "s/^(\s*(version|shortVersion):\s+).*/\1$VERSION/; s/^(\s*versionedName:\s+).*/\1$DISTRO_NAME $VERSION/; s/^(\s*shortVersionedName:\s+).*/\1CyberDeck $VERSION/" \
+    "$CHROOT/etc/calamares/branding/cyberdeck/branding.desc"
 install -m 0755 "$REPO/security/cyberdeck-tool" "$REPO/security/cyberdeck-flatpak-tool" "$CHROOT/usr/bin/"
 
 log "Repacking filesystem.squashfs"
