@@ -447,7 +447,7 @@ def hypridle(s):
     m = int(s["lock_minutes"])
     out = """# Written by cyberdeck-apply (CyberDeck Settings > System > Lock screen).
 general {
-    lock_cmd = pidof hyprlock || hyprlock
+    lock_cmd = cyberdeck-lock
     before_sleep_cmd = loginctl lock-session
 }
 """

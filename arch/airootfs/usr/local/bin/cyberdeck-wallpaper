@@ -22,6 +22,7 @@ is_video() {
 still() {
     pkill -x swaybg 2>/dev/null || true
     (swaybg -m fill -i "$1" >/dev/null 2>&1 &)
+    ln -sf "$1" "$HOME/.config/cyberdeck/lock-background"     # the lock screen's picture
 }
 
 show() {

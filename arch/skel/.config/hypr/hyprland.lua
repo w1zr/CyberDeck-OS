@@ -71,6 +71,7 @@ hl.config({
         disable_hyprland_logo = true,
         disable_splash_rendering = true,
         animate_manual_resizes = true,
+        allow_session_lock_restore = true,   -- a backup locker can take over (see cyberdeck-lock)
     },
     cursor = { no_hardware_cursors = true },   -- needed in virtual machines; harmless on real GPUs
     input = {
@@ -121,7 +122,7 @@ hl.bind(mod .. " + I", run("cyberdeck-settings"))
 hl.bind(mod .. " + T", run("cyberdeck-theme --pick"))
 hl.bind(mod .. " + W", run("cyberdeck-wallpaper --pick"))
 hl.bind(mod .. " + N", run("swaync-client -t -sw"))
-hl.bind(mod .. " + L", run("hyprlock"))
+hl.bind(mod .. " + L", run("loginctl lock-session"))   -- hypridle runs cyberdeck-lock
 hl.bind(mod .. " + X", run("cyberdeck-power-menu"))
 hl.bind(mod .. " + SHIFT + Return", run("cyberdeck-showcase"))
 hl.bind(mod .. " + SHIFT + S", run("hyprshot -m region --clipboard-only"))

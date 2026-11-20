@@ -11,6 +11,7 @@ hyprland                    # main desktop: tiling compositor with blur, gaps, r
 xdg-desktop-portal-hyprland # screen sharing, file pickers
 xdg-desktop-portal-gtk
 hyprlock                    # lock screen
+swaylock                    # backup lock screen for graphics where hyprlock crashes (VMs)
 hypridle                    # lock / screen off when idle
 swaybg                      # wallpapers (shared-memory; hyprpaper failed on VM graphics)
 polkit-gnome                # password prompts for admin actions
