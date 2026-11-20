@@ -33,6 +33,19 @@ default_image="/boot/initramfs-linux.img"
 fallback_image="/boot/initramfs-linux-fallback.img"
 fallback_options="-S autodetect"
 EOF
+    # CyberDeck boot splash: plymouth hook right after udev/systemd (the installer adds
+    # "quiet splash" to the kernel options through grubcfg.conf)
+    if [ -d /usr/share/plymouth/themes/cyberdeck ] && command -v plymouth-set-default-theme >/dev/null; then
+        plymouth-set-default-theme cyberdeck
+        if ! grep -Eq '^HOOKS=.*plymouth' /etc/mkinitcpio.conf; then
+            if grep -Eq '^HOOKS=.*[( ]systemd[ )]' /etc/mkinitcpio.conf; then
+                sed -i -E '/^HOOKS=/ s/([( ])systemd([ )])/\1systemd plymouth\2/' /etc/mkinitcpio.conf
+            else
+                sed -i -E '/^HOOKS=/ s/([( ])udev([ )])/\1udev plymouth\2/' /etc/mkinitcpio.conf
+            fi
+        fi
+        grep '^HOOKS=' /etc/mkinitcpio.conf
+    fi
     mkinitcpio -P
 
     log "removing live-only services"

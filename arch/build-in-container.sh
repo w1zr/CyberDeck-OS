@@ -120,6 +120,14 @@ cp /src/branding/logo.svg "$A/icons/hicolor/scalable/apps/cyberdeck-logo.svg"
 cp /src/branding/logo-mark.svg "$A/icons/hicolor/scalable/apps/cyberdeck-mark.svg"
 cp /src/branding/logo-mark-dark.svg "$A/icons/hicolor/scalable/apps/cyberdeck-mark-dark.svg"
 
+# Boot splash (Plymouth): turned on for installed systems by postinstall
+T="$A/plymouth/themes/cyberdeck"
+mkdir -p "$T"
+cp /src/branding/plymouth/cyberdeck.plymouth /src/branding/plymouth/cyberdeck.script "$T/"
+rsvg-convert -w 150 -h 150 /src/branding/logo-mark.svg -o "$T/logo.png"
+printf '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><circle cx="6" cy="6" r="5" fill="#22d3ee"/></svg>' > /tmp/dot.svg
+rsvg-convert /tmp/dot.svg -o "$T/dot.png"
+
 log "Installer (Calamares) settings and look"
 C="$P/airootfs/etc/calamares"
 mkdir -p "$C"
