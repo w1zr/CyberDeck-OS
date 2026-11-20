@@ -52,7 +52,13 @@ catatonit                # tiny init for containers
 # --- Customization ---
 picom                    # compositor with blur: CyberDeck glass effects
 mesa-utils               # glxinfo: glass picks a safe mode on software-only graphics
-mpv                      # plays live wallpapers (hardware-decoded)
+gir1.2-gstreamer-1.0     # live wallpaper: video drawn inside the desktop window, icons on top
+gir1.2-gst-plugins-base-1.0
+gstreamer1.0-gtk3        # gtksink: GStreamer video in a GTK widget
+gstreamer1.0-plugins-base
+gstreamer1.0-plugins-good
+gstreamer1.0-libav       # H.264/H.265/VP9 decoding for CyberDeck's and the user's own videos
+ffmpegthumbnailer        # still frame of a user's video (thumbnail and paused backdrop)
 gir1.2-wnck-3.0          # live wallpaper pauses when a window covers the desktop
 python3-gi               # CyberDeck Appearance app
 gir1.2-gtk-3.0

@@ -1,18 +1,19 @@
 #!/usr/bin/python3
-"""CyberDeck live wallpaper: plays a looping video behind the desktop on every monitor.
+"""CyberDeck live wallpaper: a video as the real desktop background, with desktop icons on top.
 
     cyberdeck-livewall            start if a live wallpaper is chosen (autostart)
     cyberdeck-livewall --restart  stop the running one and start again with current settings
     cyberdeck-livewall --stop     stop it
 
-Playback pauses while a maximized or fullscreen window covers the screen, so it costs
-almost nothing while you work. Desktop icons are hidden while it plays (it covers the
-desktop); right-click it for a menu.
+XFCE's own desktop (xfdesktop) can't draw video, so while a live wallpaper is on, this window
+is the desktop: GStreamer plays the video inside it and the desktop icons (Home, Trash and
+everything in your Desktop folder) are drawn over it. Right-click opens XFCE's desktop menu,
+middle-click the window list. Playback pauses while a maximized or full-screen window covers
+the screen, and on battery. Works with any video GStreamer can decode (MP4/H.264, H.265,
+WebM/VP9, ...).
 """
-import json
 import os
 import signal
-import socket
 import subprocess
 import sys
 
@@ -22,73 +23,186 @@ import cyberdeck_settings as cs  # noqa: E402
 import gi  # noqa: E402
 gi.require_version('Gtk', '3.0')
 gi.require_version('Gdk', '3.0')
+gi.require_version('Gst', '1.0')
 gi.require_version('Wnck', '3.0')
-from gi.repository import Gdk, GLib, Gtk, Wnck  # noqa: E402
+from gi.repository import Gdk, Gio, GLib, Gst, Gtk, Wnck  # noqa: E402
 
 RUNDIR = os.environ.get('XDG_RUNTIME_DIR', '/tmp')
 PIDFILE = os.path.join(RUNDIR, 'cyberdeck-livewall.pid')
+ICON_PX = 52
 
 
 def stop_running():
     try:
         with open(PIDFILE) as fh:
-            pid = int(fh.read().strip())
-        os.kill(pid, signal.SIGTERM)
+            os.kill(int(fh.read().strip()), signal.SIGTERM)
     except (OSError, ValueError):
         pass
 
 
+def desktop_dir():
+    try:
+        out = subprocess.run(['xdg-user-dir', 'DESKTOP'], capture_output=True, text=True).stdout.strip()
+        if out:
+            return out
+    except OSError:
+        pass
+    return os.path.expanduser('~/Desktop')
+
+
+class Player:
+    """One looping, silent GStreamer pipeline drawing into a GTK widget, scaled to w x h."""
+
+    def __init__(self, path, w, h):
+        self.pipe = Gst.parse_launch(
+            f'filesrc name=src ! decodebin ! videoconvert ! videoscale ! '
+            f'video/x-raw,width={w},height={h},pixel-aspect-ratio=1/1 ! '
+            f'videorate ! video/x-raw,framerate=[1/1,30/1] ! gtksink name=sink sync=true')
+        self.pipe.get_by_name('src').set_property('location', path)
+        self.widget = self.pipe.get_by_name('sink').get_property('widget')
+        bus = self.pipe.get_bus()
+        bus.add_signal_watch()
+        bus.connect('message::eos', self.on_eos)
+        bus.connect('message::error', self.on_error)
+
+    def on_eos(self, *_):
+        self.pipe.seek_simple(Gst.Format.TIME, Gst.SeekFlags.FLUSH | Gst.SeekFlags.KEY_UNIT, 0)
+
+    def on_error(self, _bus, msg):
+        err, dbg = msg.parse_error()
+        print(f'cyberdeck-livewall: {err.message} ({dbg})', file=sys.stderr)
+
+    def play(self):
+        self.pipe.set_state(Gst.State.PLAYING)
+
+    def pause(self):
+        self.pipe.set_state(Gst.State.PAUSED)
+
+    def stop(self):
+        self.pipe.set_state(Gst.State.NULL)
+
+
+class Icon(Gtk.EventBox):
+    """A desktop icon: picture + label, double-click opens it."""
+
+    def __init__(self, gfile, label, gicon):
+        super().__init__(visible_window=False)
+        self.gfile = gfile
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        img = Gtk.Image.new_from_gicon(gicon, Gtk.IconSize.DIALOG)
+        img.set_pixel_size(ICON_PX)
+        lab = Gtk.Label(label=label, max_width_chars=12, ellipsize=3, justify=Gtk.Justification.CENTER)
+        lab.get_style_context().add_class('cyberdeck-icon-label')
+        box.pack_start(img, False, False, 0)
+        box.pack_start(lab, False, False, 0)
+        self.add(box)
+        self.set_size_request(96, 92)
+        self.connect('button-press-event', self.on_press)
+
+    def on_press(self, _w, ev):
+        if ev.type == Gdk.EventType._2BUTTON_PRESS and ev.button == 1:
+            subprocess.Popen(['exo-open', self.gfile.get_uri()])
+            return True
+        return False
+
+
+CSS = b"""
+.cyberdeck-icon-label { color: #f5f5f5; text-shadow: 0 1px 3px rgba(0,0,0,0.9); }
+.cyberdeck-icons { background: transparent; }
+"""
+
+
+class Desktop(Gtk.Window):
+    def __init__(self, video, geo, with_icons):
+        super().__init__(title='CyberDeck live wallpaper')
+        self.set_type_hint(Gdk.WindowTypeHint.DESKTOP)
+        self.set_decorated(False)
+        self.set_skip_taskbar_hint(True)
+        self.set_skip_pager_hint(True)
+        self.set_keep_below(True)
+        self.stick()
+        self.move(geo.x, geo.y)
+        self.set_default_size(geo.width, geo.height)
+
+        self.player = Player(video, geo.width, geo.height)
+        overlay = Gtk.Overlay()
+        overlay.add(self.player.widget)
+        if with_icons:
+            self.icons = Gtk.FlowBox(orientation=Gtk.Orientation.VERTICAL, selection_mode=Gtk.SelectionMode.NONE,
+                                     valign=Gtk.Align.START, halign=Gtk.Align.START,
+                                     margin=12, row_spacing=6, column_spacing=6,
+                                     max_children_per_line=max(1, (geo.height - 60) // 100))
+            self.icons.get_style_context().add_class('cyberdeck-icons')
+            overlay.add_overlay(self.icons)
+            self.fill_icons()
+            mon = Gio.File.new_for_path(desktop_dir()).monitor_directory(Gio.FileMonitorFlags.NONE, None)
+            mon.connect('changed', lambda *a: GLib.timeout_add(300, self.fill_icons))
+            self._mon = mon
+        ev = Gtk.EventBox(visible_window=False)
+        ev.add(overlay)
+        ev.connect('button-press-event', self.on_click)
+        self.add(ev)
+        self.show_all()
+        self.move(geo.x, geo.y)
+        self.resize(geo.width, geo.height)
+
+    def fill_icons(self):
+        for c in self.icons.get_children():
+            self.icons.remove(c)
+        home = Gio.File.new_for_path(os.path.expanduser('~'))
+        self.icons.add(Icon(home, 'Home', Gio.ThemedIcon.new('user-home')))
+        self.icons.add(Icon(Gio.File.new_for_uri('trash:///'), 'Trash', Gio.ThemedIcon.new('user-trash')))
+        d = Gio.File.new_for_path(desktop_dir())
+        try:
+            en = d.enumerate_children('standard::display-name,standard::icon,standard::is-hidden',
+                                      Gio.FileQueryInfoFlags.NONE, None)
+            items = sorted(en, key=lambda i: i.get_display_name().lower())
+        except GLib.Error:
+            items = []
+        for info in items:
+            if info.get_is_hidden():
+                continue
+            f = d.get_child(info.get_name())
+            name, icon = info.get_display_name(), info.get_icon()
+            if info.get_name().endswith('.desktop'):
+                try:
+                    app = Gio.DesktopAppInfo.new_from_filename(f.get_path())
+                    name, icon = app.get_display_name(), app.get_icon() or icon
+                except TypeError:
+                    pass
+            self.icons.add(Icon(f, name, icon))
+        self.icons.show_all()
+        return False
+
+    def on_click(self, _w, ev):
+        if ev.button == 3:
+            subprocess.Popen(['xfdesktop', '--menu'])
+            return True
+        if ev.button == 2:
+            subprocess.Popen(['xfdesktop', '--windowlist'])
+            return True
+        return False
+
+
 class LiveWall:
     def __init__(self, video):
-        self.video = video
-        self.players = []   # (window, Popen, socket path)
-        self.paused = None
+        css = Gtk.CssProvider()
+        css.load_from_data(CSS)
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css,
+                                                 Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         display = Gdk.Display.get_default()
+        self.desktops = []
         for i in range(display.get_n_monitors()):
-            self.add_monitor(i, display.get_monitor(i).get_geometry())
+            mon = display.get_monitor(i)
+            self.desktops.append(Desktop(video, mon.get_geometry(), with_icons=mon.is_primary() or i == 0))
+        self.paused = None
         self.screen = Wnck.Screen.get_default()
         self.screen.force_update()
-        for sig in ('window-opened', 'window-closed', 'active-window-changed',
-                    'active-workspace-changed', 'window-stacking-changed'):
-            self.screen.connect(sig, lambda *a: self.update_pause())
-        for w in self.screen.get_windows():
-            self.watch(w)
-        self.screen.connect('window-opened', lambda s, w: self.watch(w))
-        GLib.timeout_add_seconds(2, self.update_pause)
+        for sig in ('window-opened', 'window-closed', 'active-window-changed', 'active-workspace-changed'):
+            self.screen.connect(sig, lambda *a: self.update())
+        GLib.timeout_add_seconds(2, self.update)
         display.get_default_screen().connect('monitors-changed', lambda *a: self.restart())
-
-    def add_monitor(self, i, geo):
-        win = Gtk.Window(title='CyberDeck live wallpaper')
-        win.set_type_hint(Gdk.WindowTypeHint.DESKTOP)
-        win.set_decorated(False)
-        win.set_skip_taskbar_hint(True)
-        win.set_skip_pager_hint(True)
-        win.set_accept_focus(False)
-        win.set_keep_below(True)
-        win.stick()
-        win.move(geo.x, geo.y)
-        win.set_default_size(geo.width, geo.height)
-        win.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
-        win.connect('button-press-event', self.on_click)
-        black = Gdk.RGBA()
-        black.parse('#05070d')
-        win.override_background_color(Gtk.StateFlags.NORMAL, black)
-        win.show_all()
-        win.move(geo.x, geo.y)
-        win.resize(geo.width, geo.height)
-        xid = win.get_window().get_xid()
-        sock = os.path.join(RUNDIR, f'cyberdeck-livewall-{i}.sock')
-        proc = subprocess.Popen([
-            'mpv', f'--wid={xid}', '--loop-file=inf', '--no-audio', '--hwdec=auto-safe',
-            '--panscan=1.0', '--osc=no', '--osd-level=0', '--no-input-default-bindings',
-            '--input-vo-keyboard=no', '--input-cursor=no', '--cursor-autohide=no',
-            '--framedrop=vo', '--really-quiet', f'--input-ipc-server={sock}', self.video],
-            stdin=subprocess.DEVNULL)
-        self.players.append((win, proc, sock))
-
-    def watch(self, w):
-        w.connect('state-changed', lambda *a: self.update_pause())
-        w.connect('geometry-changed', lambda *a: self.update_pause())
+        self.update()
 
     def covered(self):
         ws = self.screen.get_active_workspace()
@@ -101,79 +215,46 @@ class LiveWall:
                 return True
         return False
 
-    def update_pause(self):
-        pause = self.covered() or self.on_battery()
-        if pause != self.paused:
-            self.paused = pause
-            for _, _, sock in self.players:
-                self.mpv(sock, ['set_property', 'pause', pause])
-        for win, _, _ in self.players:     # stay above xfdesktop within the desktop layer
-            if win.get_window():
-                win.get_window().raise_()
-        return True
-
     @staticmethod
-    def mpv(sock, cmd):
+    def on_battery():
         try:
-            with socket.socket(socket.AF_UNIX) as s:
-                s.settimeout(1)
-                s.connect(sock)
-                s.sendall((json.dumps({'command': cmd}) + '\n').encode())
-        except OSError:
-            pass
-
-    def on_click(self, _w, ev):
-        """Behave like the desktop underneath: right-click opens XFCE's desktop menu (apps,
-        settings, CyberDeck Appearance), middle-click the window list."""
-        if ev.button == 3:
-            subprocess.Popen(['xfdesktop', '--menu'])
-            return True
-        if ev.button == 2:
-            subprocess.Popen(['xfdesktop', '--windowlist'])
-            return True
-        return False
-
-    def on_battery(self):
-        """True when a laptop is running on battery (UPower)."""
-        try:
-            from gi.repository import Gio
             bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
             res = bus.call_sync('org.freedesktop.UPower', '/org/freedesktop/UPower',
                                 'org.freedesktop.DBus.Properties', 'Get',
                                 GLib.Variant('(ss)', ('org.freedesktop.UPower', 'OnBattery')),
                                 GLib.VariantType('(v)'), Gio.DBusCallFlags.NONE, 1000, None)
             return bool(res.unpack()[0])
-        except Exception:
+        except GLib.Error:
             return False
 
-    def turn_off(self, *_):
-        cfg = cs.load()
-        cfg['live'] = None
-        cs.save(cfg)
-        self.quit()
+    def update(self):
+        pause = self.covered() or self.on_battery()
+        if pause != self.paused:
+            self.paused = pause
+            for d in self.desktops:
+                d.player.pause() if pause else d.player.play()
+        for d in self.desktops:   # stay above xfdesktop within the desktop layer
+            if d.get_window():
+                d.get_window().raise_()
+        return True
 
     def restart(self):
         self.quit()
         os.execv(sys.argv[0], [sys.argv[0]])
 
     def quit(self, *_):
-        for _, proc, sock in self.players:
-            proc.terminate()
-            try:
-                os.unlink(sock)
-            except OSError:
-                pass
+        for d in self.desktops:
+            d.player.stop()
         Gtk.main_quit()
+        return False
 
 
 def main():
     if '--stop' in sys.argv or '--restart' in sys.argv:
         stop_running()
-        if '--stop' in sys.argv:
-            return
-        # start again detached from the caller
-        subprocess.Popen([sys.argv[0]], start_new_session=True,
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if '--restart' in sys.argv:
+            subprocess.Popen([sys.argv[0]], start_new_session=True,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return
     cfg = cs.load()
     live = next((w.get('live') for w in cs.wallpapers() if w['id'] == cfg.get('live')), None)
@@ -182,8 +263,9 @@ def main():
     stop_running()
     with open(PIDFILE, 'w') as fh:
         fh.write(str(os.getpid()))
+    Gst.init(None)
     app = LiveWall(live)
-    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, lambda *a: app.quit() or False)
+    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, app.quit)
     Gtk.main()
 
 

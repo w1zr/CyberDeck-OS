@@ -38,8 +38,47 @@ def save(cfg):
     os.replace(tmp, USER)
 
 
+DATA = os.path.join(os.environ.get('XDG_DATA_HOME', os.path.expanduser('~/.local/share')), 'cyberdeck')
+USER_PICTURES = os.path.join(DATA, 'wallpapers')   # pictures the user added
+USER_VIDEOS = os.path.join(DATA, 'live')           # videos the user added
+THUMBS = os.path.join(os.environ.get('XDG_CACHE_HOME', os.path.expanduser('~/.cache')), 'cyberdeck', 'thumbs')
+PICTURE_EXT = ('.png', '.jpg', '.jpeg', '.webp', '.svg', '.bmp')
+VIDEO_EXT = ('.mp4', '.m4v', '.webm', '.mkv', '.mov')
+
+
+def video_still(path):
+    """A still frame of a video (made once with ffmpegthumbnailer), used as its thumbnail and as
+    the desktop backdrop under it."""
+    os.makedirs(THUMBS, exist_ok=True)
+    out = os.path.join(THUMBS, os.path.basename(path) + '.png')
+    if not os.path.exists(out) or os.path.getmtime(out) < os.path.getmtime(path):
+        import subprocess
+        subprocess.run(['ffmpegthumbnailer', '-i', path, '-o', out, '-s', '0', '-t', '10%'],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return out
+
+
+def user_wallpapers():
+    out = []
+    for folder, kind in ((USER_PICTURES, 'still'), (USER_VIDEOS, 'live')):
+        try:
+            names = sorted(os.listdir(folder), key=str.lower)
+        except OSError:
+            continue
+        for n in names:
+            p = os.path.join(folder, n)
+            title = os.path.splitext(n)[0].replace('_', ' ').replace('-', ' ')
+            if kind == 'still' and n.lower().endswith(PICTURE_EXT):
+                out.append({'id': 'user-pic:' + n, 'title': title, 'still': p, 'user': True})
+            elif kind == 'live' and n.lower().endswith(VIDEO_EXT):
+                out.append({'id': 'user-vid:' + n, 'title': title, 'still': video_still(p),
+                            'live': p, 'user': True})
+    return out
+
+
 def wallpapers():
-    """[{id, title, still, live?}] with absolute paths; the default CyberDeck wallpaper first."""
+    """[{id, title, still, live?, user?}] with absolute paths; the default CyberDeck wallpaper
+    first, then CyberDeck's own, then the user's."""
     out = [{'id': 'cyberdeck', 'title': 'CyberDeck', 'still': os.path.join(WALLPAPER_DIR, 'wallpaper.png')}]
     try:
         with open(os.path.join(WALLPAPER_DIR, 'wallpapers.json')) as fh:
@@ -51,7 +90,7 @@ def wallpapers():
                 out.append(e)
     except (OSError, ValueError):
         pass
-    return out
+    return out + user_wallpapers()
 
 
 if __name__ == '__main__':   # cyberdeck_settings.py get <key>  (used by shell scripts)

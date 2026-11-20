@@ -192,6 +192,40 @@ def apply(layout_id, icon_scale=1.0, clock='12h'):
     subprocess.Popen(['cyberdeck-glass'], start_new_session=True)   # re-apply panel glass
 
 
+# xfce4-panel snap positions: 1 = right edge, 5 = left edge, 6 = top, 10 = bottom (centered).
+POSITIONS = {'bottom': ('p=10;x=0;y=0', 0), 'top': ('p=6;x=0;y=0', 0),
+             'left': ('p=5;x=0;y=0', 2), 'right': ('p=1;x=0;y=0', 2)}   # mode 2 = vertical "deskbar"
+
+
+def main_panel():
+    """The panel with the task list (the taskbar), or the first panel."""
+    out = subprocess.run(['xfconf-query', '-c', 'xfce4-panel', '-l', '-v'],
+                         capture_output=True, text=True).stdout.splitlines()
+    plugins = {}
+    for line in out:
+        parts = line.split(None, 1)
+        if len(parts) == 2 and parts[0].count('/') == 2 and parts[0].startswith('/plugins/plugin-'):
+            plugins[parts[0].rsplit('-', 1)[1]] = parts[1]
+    ids = subprocess.run(['xfconf-query', '-c', 'xfce4-panel', '-p', '/panels'],
+                         capture_output=True, text=True).stdout.split()[5:] or ['1']
+    for pid in ids:
+        r = subprocess.run(['xfconf-query', '-c', 'xfce4-panel', '-p', f'/panels/panel-{pid}/plugin-ids'],
+                           capture_output=True, text=True).stdout.split()[5:]
+        if any(plugins.get(i) == 'tasklist' for i in r):
+            return pid
+    return ids[0]
+
+
+def set_position(where):
+    """Move the taskbar to the bottom, top, left or right edge of the screen."""
+    pos, mode = POSITIONS[where]
+    p = f'/panels/panel-{main_panel()}'
+    q('xfce4-panel', p + '/position', ('string', pos))
+    q('xfce4-panel', p + '/mode', ('uint', mode))
+    q('xfce4-panel', p + '/length', ('uint', 100))
+    q('xfce4-panel', p + '/position-locked', ('bool', True))
+
+
 def set_lock(minutes):
     """Lock the screen (password needed) after `minutes` idle; 0 turns idle locking off.
     Also locks before suspend. Uses xscreensaver, which XFCE's lock command (xflock4) calls."""

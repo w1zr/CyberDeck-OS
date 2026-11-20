@@ -479,9 +479,195 @@ class Circuit:
         ctx.paint()
 
 
-SCENES = [GlassWaves, BlockWorld, NightCity, DataRain, Aurora, Circuit]
-STILL_T = {'glass-waves': 3.0, 'block-world': 5.0, 'night-city': 2.0,
-           'data-rain': 7.0, 'aurora': 6.0, 'circuit': 4.0}
+class StillLake:
+    """Moonlight shimmering on a calm lake between dark hills."""
+    name, title = 'still-lake', 'Still Lake'
+
+    def __init__(s, w, h):
+        s.w, s.h = w, h
+        r = random.Random(41)
+        s.hz = hz = h * 0.60                      # horizon
+        s.mx, s.my, s.mr = w * 0.68, h * 0.24, h * 0.042
+        s.back = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
+        c = cairo.Context(s.back)
+        g = cairo.LinearGradient(0, 0, 0, hz)
+        g.add_color_stop_rgba(0, *hexc('#070a14'))
+        g.add_color_stop_rgba(1, *hexc('#1a2236'))
+        c.set_source(g); c.rectangle(0, 0, w, hz); c.fill()
+        for _ in range(160):
+            c.set_source_rgba(1, 1, 1, r.random() ** 3 * 0.6)
+            c.arc(r.uniform(0, w), r.uniform(0, hz * 0.8), r.uniform(0.4, 1.2) * h / 1080, 0, TAU); c.fill()
+        glow(c, s.mx, s.my, s.mr * 7, hexc('#c9d4e8'), 0.10)
+        c.set_source_rgba(*hexc('#ebe8df')); c.arc(s.mx, s.my, s.mr, 0, TAU); c.fill()
+        for layer, (top, col) in enumerate([(0.47, '#141a2a'), (0.53, '#0d1220')]):
+            c.move_to(0, hz)
+            x = 0
+            while x < w:
+                c.line_to(x, h * (top + 0.05 * math.sin(x / w * TAU * (1.3 + layer) + layer)
+                                  + r.uniform(-0.008, 0.008)))
+                x += w / 60
+            c.line_to(w, h * top); c.line_to(w, hz); c.close_path()
+            c.set_source_rgba(*hexc(col)); c.fill()
+        g = cairo.LinearGradient(0, hz, 0, h)
+        g.add_color_stop_rgba(0, *hexc('#111829'))
+        g.add_color_stop_rgba(1, *hexc('#05070d'))
+        c.set_source(g); c.rectangle(0, hz, w, h - hz); c.fill()
+        s.ripples = [(r.uniform(0, w), r.uniform(hz + 4, h), r.uniform(0.05, 0.25) * w,
+                      r.randint(1, 2), r.random()) for _ in range(70)]
+
+    def draw(s, ctx, t):
+        w, h, hz = s.w, s.h, s.hz
+        ctx.set_source_surface(s.back); ctx.paint()
+        ctx.set_line_width(max(1.0, h / 900))
+        for x0, y, ln, k, p in s.ripples:        # faint ripples drifting sideways
+            dx = math.sin(ph(t, k, p)) * w * 0.01
+            ctx.set_source_rgba(0.75, 0.82, 0.95, 0.035 + 0.025 * math.sin(ph(t, k, p + 0.3)))
+            ctx.move_to(x0 + dx, y); ctx.line_to(x0 + dx + ln, y); ctx.stroke()
+        y = hz + 2
+        i = 0
+        while y < h * 0.97:                       # moon's reflection: shimmering strokes
+            f = (y - hz) / (h - hz)
+            half = s.mr * (0.9 + 2.2 * f) * (0.55 + 0.45 * math.sin(ph(t, 2, i * 0.137)))
+            ctx.set_source_rgba(0.93, 0.92, 0.88, 0.55 * (1 - f) ** 1.5)
+            ctx.set_line_width(max(1.0, h / 540))
+            off = math.sin(ph(t, 1, i * 0.07)) * s.mr * 0.4
+            ctx.move_to(s.mx - half + off, y); ctx.line_to(s.mx + half + off, y); ctx.stroke()
+            y += max(3.0, h / 200) * (1 + f * 2)
+            i += 1
+        vignette(ctx, w, h, 0.35)
+
+
+class RainGlass:
+    """Raindrops sliding down a window, soft city lights behind."""
+    name, title = 'rain-glass', 'Rain Glass'
+
+    def __init__(s, w, h):
+        s.w, s.h = w, h
+        r = random.Random(53)
+        s.back = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
+        c = cairo.Context(s.back)
+        fill_vgrad(c, w, h, [(0, hexc('#0b0d14')), (1, hexc('#141824'))])
+        palette = [hexc('#e8c79a'), hexc('#9fb4d8'), hexc('#d8a0a8'), hexc('#a8d0c8'), hexc('#f0e6d2')]
+        for _ in range(55):                      # out-of-focus lights
+            glow(c, r.uniform(0, w), r.uniform(h * 0.25, h * 0.95), r.uniform(0.03, 0.09) * h,
+                 r.choice(palette), r.uniform(0.10, 0.26))
+        c.set_source_rgba(0.04, 0.05, 0.08, 0.35); c.paint()
+        s.still = [(r.uniform(0, w), r.uniform(0, h), r.uniform(1.5, 4.5) * h / 1080) for _ in range(260)]
+        s.drops = [(r.uniform(0, w), r.uniform(0, h), r.uniform(4, 8) * h / 1080, r.randint(1, 2),
+                    r.random()) for _ in range(28)]
+
+    @staticmethod
+    def droplet(ctx, x, y, rad, a):
+        ctx.set_source_rgba(0.85, 0.9, 1.0, 0.18 * a); ctx.arc(x, y, rad, 0, TAU); ctx.fill()
+        ctx.set_source_rgba(1, 1, 1, 0.55 * a); ctx.arc(x - rad * 0.3, y - rad * 0.35, rad * 0.32, 0, TAU); ctx.fill()
+
+    def draw(s, ctx, t):
+        w, h = s.w, s.h
+        ctx.set_source_surface(s.back); ctx.paint()
+        for x, y, rad in s.still:
+            s.droplet(ctx, x, y, rad, 0.8)
+        for x0, y0, rad, n, p in s.drops:          # slow sliding drops with a faint trail
+            span = h + 60
+            y = (y0 + (t / LOOP) * n * span) % span - 30
+            x = x0 + math.sin(ph(t, 3, p)) * rad * 0.6
+            ctx.set_source_rgba(0.85, 0.9, 1.0, 0.07)
+            ctx.set_line_width(rad * 0.7)
+            ctx.move_to(x, max(0.0, y - h * 0.12)); ctx.line_to(x, y); ctx.stroke()
+            s.droplet(ctx, x, y, rad, 1.0)
+        vignette(ctx, w, h, 0.4)
+
+
+class Snowfall:
+    """Slow snow over a quiet pine forest at night."""
+    name, title = 'snowfall', 'Snowfall'
+
+    def __init__(s, w, h):
+        s.w, s.h = w, h
+        r = random.Random(67)
+        s.back = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
+        c = cairo.Context(s.back)
+        fill_vgrad(c, w, h, [(0, hexc('#0a0e16')), (0.7, hexc('#172030')), (1, hexc('#1c2433'))])
+        glow(c, w * 0.3, h * 0.2, h * 0.5, hexc('#9fb2d0'), 0.05)
+        for layer, (base, col, scale) in enumerate([(0.72, '#141b28', 0.7), (0.80, '#0e131d', 1.0),
+                                                    (0.90, '#080b11', 1.4)]):
+            x = -r.uniform(0, 40)
+            while x < w + 40:                     # pines: stacked triangles
+                th = h * r.uniform(0.10, 0.20) * scale
+                tw = th * 0.42
+                c.set_source_rgba(*hexc(col))
+                for k in range(3):
+                    y0 = h * base - th + k * th * 0.28
+                    c.move_to(x, y0); c.line_to(x - tw / 2 * (0.6 + 0.2 * k), y0 + th * 0.42)
+                    c.line_to(x + tw / 2 * (0.6 + 0.2 * k), y0 + th * 0.42); c.close_path(); c.fill()
+                c.rectangle(x - th * 0.02, h * base - th * 0.2, th * 0.04, th * 0.25); c.fill()
+                x += tw * r.uniform(0.55, 1.1)
+            c.rectangle(0, h * base, w, h); c.fill()
+        g = cairo.LinearGradient(0, h * 0.9, 0, h)
+        g.add_color_stop_rgba(0, 0.78, 0.82, 0.88, 0.0)
+        g.add_color_stop_rgba(1, 0.78, 0.82, 0.88, 0.18)
+        c.set_source(g); c.rectangle(0, h * 0.9, w, h * 0.1); c.fill()
+        s.flakes = [(r.uniform(0, w), r.uniform(0, h), r.uniform(0.8, 2.6) * h / 1080, r.randint(1, 2),
+                     r.random(), r.uniform(0.3, 0.85)) for _ in range(320)]
+
+    def draw(s, ctx, t):
+        w, h = s.w, s.h
+        ctx.set_source_surface(s.back); ctx.paint()
+        for x0, y0, rad, n, p, a in s.flakes:
+            span = h + 20
+            y = (y0 + (t / LOOP) * n * span) % span - 10
+            x = x0 + math.sin(ph(t, n * 2, p)) * h * 0.012 * (1 + rad / 3)
+            ctx.set_source_rgba(0.93, 0.95, 1.0, a)
+            ctx.arc(x, y, rad, 0, TAU); ctx.fill()
+        vignette(ctx, w, h, 0.35)
+
+
+class DuskClouds:
+    """Soft clouds drifting across a muted dusk sky."""
+    name, title = 'dusk-clouds', 'Dusk Clouds'
+
+    def __init__(s, w, h):
+        s.w, s.h = w, h
+        r = random.Random(79)
+        s.back = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
+        c = cairo.Context(s.back)
+        fill_vgrad(c, w, h, [(0, hexc('#12101e')), (0.45, hexc('#2c2440')), (0.78, hexc('#5a4256')),
+                             (1, hexc('#7a5a5e'))])
+        glow(c, w * 0.42, h * 0.86, h * 0.45, hexc('#e9b89c'), 0.22)
+        for _ in range(60):
+            c.set_source_rgba(1, 1, 1, r.random() ** 3 * 0.45)
+            c.arc(r.uniform(0, w), r.uniform(0, h * 0.35), r.uniform(0.4, 1.0) * h / 1080, 0, TAU); c.fill()
+        c.move_to(0, h)
+        x = 0
+        while x <= w:
+            c.line_to(x, h * (0.93 - 0.025 * math.sin(x / w * TAU * 1.7 + 1.2)))
+            x += w / 80
+        c.line_to(w, h); c.close_path()
+        c.set_source_rgba(*hexc('#141019')); c.fill()
+        s.L = w                                   # cloud pattern repeats every screen width
+        s.clouds = [(r.uniform(0, s.L), r.uniform(h * 0.22, h * 0.7), r.uniform(0.12, 0.3) * w,
+                     r.uniform(0.025, 0.06) * h, r.uniform(0.05, 0.14), r.choice([1, 1, 2]))
+                    for _ in range(16)]
+
+    def draw(s, ctx, t):
+        w, h = s.w, s.h
+        ctx.set_source_surface(s.back); ctx.paint()
+        for x0, y, cw, ch, a, n in s.clouds:     # each layer slides n screen-widths per loop
+            x = (x0 + (t / LOOP) * n * s.L) % s.L
+            for xx in (x - s.L, x):
+                ctx.save()
+                ctx.translate(xx + cw / 2, y)
+                ctx.scale(cw / 2, ch)
+                g = cairo.RadialGradient(0, 0, 0, 0, 0, 1)
+                g.add_color_stop_rgba(0, 0.93, 0.80, 0.80, a)
+                g.add_color_stop_rgba(1, 0.93, 0.80, 0.80, 0)
+                ctx.set_source(g); ctx.arc(0, 0, 1, 0, TAU); ctx.fill()
+                ctx.restore()
+        vignette(ctx, w, h, 0.3)
+
+
+SCENES = [StillLake, RainGlass, Snowfall, DuskClouds, GlassWaves, Aurora, BlockWorld, NightCity]
+STILL_T = {'glass-waves': 3.0, 'block-world': 5.0, 'night-city': 2.0, 'aurora': 6.0,
+           'still-lake': 4.0, 'rain-glass': 5.0, 'snowfall': 6.0, 'dusk-clouds': 8.0}
 
 
 def render_still(scene_cls, path, w, h):
