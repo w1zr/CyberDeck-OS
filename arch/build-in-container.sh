@@ -154,6 +154,14 @@ for f in "$P"/syslinux/*.cfg "$P"/grub/*.cfg "$P"/efiboot/loader/entries/*.conf;
     sed -i -E 's/(archisobasedir=[^ ]*)/\1 cow_spacesize=50%/' "$f"
 done
 
+# Live USB BIOS menu: CyberDeck picture and colours instead of Arch's
+python3 /src/branding/grub/render.py --syslinux "$P/syslinux/splash.png"
+sed -i -e 's/^MENU COLOR title .*/MENU COLOR title        1;36;44 #ff22d3ee #00000000 std/' \
+       -e 's/^MENU COLOR sel .*/MENU COLOR sel          7;37;40 #ff0d1015 #ff22d3ee all/' \
+       -e 's/^MENU COLOR border .*/MENU COLOR border       30;44   #00000000 #00000000 none/' \
+       -e 's/^MENU COLOR unsel .*/MENU COLOR unsel        37;44   #ffc9d1d9 #00000000 std/' \
+       "$P/syslinux/archiso_head.cfg"
+
 log "profiledef"
 sed -i \
     -e "s|^iso_name=.*|iso_name=\"cyberdeck-os\"|" \

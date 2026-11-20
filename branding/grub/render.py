@@ -3,6 +3,7 @@
 mark and name) and select_c.png (the cyan selection bar). Original artwork.
 
     render.py OUTDIR
+    render.py --syslinux FILE      640x480 splash for the live USB's BIOS menu
 """
 import math
 import os
@@ -72,7 +73,24 @@ def terminal_box(outdir):
         surf.write_to_png(os.path.join(outdir, f"terminal_{part}.png"))
 
 
+def syslinux_splash(path):
+    """640x480 background for the live USB's BIOS boot menu (the menu box sits in the middle)."""
+    w, h = 640, 480
+    surf = cairo.ImageSurface(cairo.FORMAT_RGB24, w, h)
+    c = cairo.Context(surf)
+    g = cairo.RadialGradient(w / 2, h * 0.2, 10, w / 2, h * 0.5, w * 0.8)
+    g.add_color_stop_rgb(0, 0.075, 0.086, 0.110)
+    g.add_color_stop_rgb(1, 0.020, 0.024, 0.031)
+    c.set_source(g)
+    c.paint()
+    mark(c, w / 2, 62, 64)
+    surf.write_to_png(path)
+
+
 def main():
+    if sys.argv[1:2] == ["--syslinux"]:
+        syslinux_splash(sys.argv[2])
+        return
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
     background(os.path.join(out, "background.png"))
