@@ -20,8 +20,9 @@ log "Packages"
 # Arch's live/rescue base, plus CyberDeck's list (comments and blank lines stripped).
 sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^$/d' /src/arch/packages.x86_64 >> "$P/packages.x86_64"
 sort -u -o "$P/packages.x86_64" "$P/packages.x86_64"
-# CyberDeck uses NetworkManager instead of releng's systemd-networkd + iwd setup.
-sed -i '/^iwd$/d' "$P/packages.x86_64"
+# CyberDeck uses NetworkManager instead of releng's systemd-networkd + iwd setup, and the desktop
+# VirtualBox helper instead of releng's console-only one (they conflict).
+sed -i -e '/^iwd$/d' -e '/^virtualbox-guest-utils-nox$/d' "$P/packages.x86_64"
 
 log "Files"
 # Arch's live system auto-logs-in root on the console and starts networkd/iwd; CyberDeck boots

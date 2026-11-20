@@ -75,6 +75,7 @@ networkmanager
 pipewire
 pipewire-pulse
 wireplumber
+pipewire-jack               # JACK apps go through PipeWire too (otherwise jack2 gets picked)
 bluez
 bluez-utils
 sudo
