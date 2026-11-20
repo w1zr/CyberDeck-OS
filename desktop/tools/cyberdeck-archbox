@@ -1,0 +1,47 @@
+#!/bin/sh
+# Arch Linux inside CyberDeck: a distrobox container from Arch's official image, with pacman.
+#   cyberdeck-archbox setup            create the "arch" box and update it (first run downloads ~200 MB)
+#   cyberdeck-archbox install <pkg>    pacman -S <pkg> in the box and add its app to the CyberDeck menu
+#   cyberdeck-archbox remove <pkg>     remove it (and its menu entry)
+#   cyberdeck-archbox shell            open a terminal inside Arch
+#   cyberdeck-archbox status           is the box set up?
+# Packages come from Arch's own signed repositories (pacman checks signatures). The AUR is not
+# set up: AUR packages are user-submitted and unreviewed; add an AUR helper yourself if you want one.
+set -eu
+BOX=arch
+IMAGE=docker.io/library/archlinux:latest
+
+exists() { distrobox list 2>/dev/null | awk -F'|' 'NR>1{gsub(/ /,"",$2); print $2}' | grep -qx "$BOX"; }
+
+case "${1:-}" in
+    setup)
+        if ! exists; then
+            distrobox create --yes --name "$BOX" --image "$IMAGE"
+        fi
+        distrobox enter "$BOX" -- sudo pacman -Syu --noconfirm
+        echo "Arch box ready. Open it with: cyberdeck-archbox shell"
+        ;;
+    install)
+        pkg="${2:?package name}"
+        exists || "$0" setup
+        distrobox enter "$BOX" -- sudo pacman -S --needed --noconfirm "$pkg"
+        # Export any app it ships to the CyberDeck menu (silently skip command-line-only packages).
+        distrobox enter "$BOX" -- sh -c "pacman -Qlq '$pkg' | grep '^/usr/share/applications/.*\.desktop$' | while read -r f; do distrobox-export --app \"\$f\"; done" || true
+        ;;
+    remove)
+        pkg="${2:?package name}"
+        distrobox enter "$BOX" -- sh -c "pacman -Qlq '$pkg' | grep '^/usr/share/applications/.*\.desktop$' | while read -r f; do distrobox-export --app \"\$f\" --delete; done" || true
+        distrobox enter "$BOX" -- sudo pacman -Rns --noconfirm "$pkg"
+        ;;
+    shell)
+        exists || "$0" setup
+        exec distrobox enter "$BOX"
+        ;;
+    status)
+        if exists; then echo "set up"; else echo "not set up"; fi
+        ;;
+    *)
+        sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+        exit 2
+        ;;
+esac

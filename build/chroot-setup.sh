@@ -218,6 +218,9 @@ install -D -m 0644 "$T/cyberdeck_layout.py" /usr/lib/cyberdeck/cyberdeck_layout.
 install -m 0755 "$T/cyberdeck-appearance" "$T/cyberdeck-livewall" "$T/cyberdeck-glass" "$T/cyberdeck-vscode" /usr/bin/
 install -D -m 0755 "$T/install-vscode" /usr/libexec/cyberdeck/install-vscode
 install -D -m 0755 "$T/system-helper" /usr/libexec/cyberdeck/system-helper
+install -D -m 0755 "$T/extras-helper" /usr/libexec/cyberdeck/extras-helper
+install -D -m 0644 "$T/org.cyberdeck.extras-helper.policy" /usr/share/polkit-1/actions/org.cyberdeck.extras-helper.policy
+install -m 0755 "$T/cyberdeck-archbox" /usr/bin/cyberdeck-archbox
 install -D -m 0644 "$T/org.cyberdeck.system-helper.policy" /usr/share/polkit-1/actions/org.cyberdeck.system-helper.policy
 install -D -m 0644 "$SRC/branding/neofetch-logo.txt" /usr/share/cyberdeck/neofetch-logo.txt
 install -D -m 0644 "$T/org.cyberdeck.install-vscode.policy" /usr/share/polkit-1/actions/org.cyberdeck.install-vscode.policy

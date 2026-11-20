@@ -1,0 +1,62 @@
+#!/bin/sh
+# Root helper for CyberDeck Appearance → Desktops & Arch (run through pkexec).
+#   extras-helper install <id>    install a desktop / window manager from Ubuntu's archive
+#   extras-helper remove <id>     remove it again
+#   extras-helper list            ids and whether each is installed
+# Only the fixed list below can be installed. Each adds a session you pick at the login screen
+# (the session menu on the login screen). XFCE stays the default.
+set -eu
+export DEBIAN_FRONTEND=noninteractive
+
+pkgs() {
+    case "$1" in
+        kde)       echo "kde-plasma-desktop" ;;
+        gnome)     echo "gnome-session gnome-shell gnome-control-center nautilus gnome-terminal" ;;
+        cinnamon)  echo "cinnamon-core" ;;
+        mate)      echo "mate-desktop-environment-core" ;;
+        lxqt)      echo "lxqt-core" ;;
+        budgie)    echo "budgie-desktop" ;;
+        i3)        echo "i3 suckless-tools rofi dunst nitrogen" ;;
+        bspwm)     echo "bspwm sxhkd polybar rofi dunst nitrogen" ;;
+        awesome)   echo "awesome rofi" ;;
+        openbox)   echo "openbox obconf tint2 rofi nitrogen" ;;
+        herbstluft) echo "herbstluftwm suckless-tools dunst" ;;
+        xmonad)    echo "xmonad suckless-tools" ;;
+        dwm)       echo "dwm suckless-tools" ;;
+        fluxbox)   echo "fluxbox" ;;
+        icewm)     echo "icewm" ;;
+        sway)      echo "sway swaybg foot wofi" ;;
+        ricing)    echo "kitty alacritty polybar rofi dunst nitrogen lxappearance conky-all" ;;
+        *) return 1 ;;
+    esac
+}
+IDS="kde gnome cinnamon mate lxqt budgie i3 bspwm awesome openbox herbstluft xmonad dwm fluxbox icewm sway ricing"
+
+case "${1:-}" in
+    install)
+        p=$(pkgs "${2:-}") || { echo "unknown id" >&2; exit 2; }
+        # Keep LightDM as the login screen; never let a desktop's own display manager take over.
+        echo "lightdm shared/default-x-display-manager select lightdm" | debconf-set-selections
+        apt-get update
+        # No recommends: avoids pulling a second display manager (gdm3/sddm) and lots of extras.
+        # shellcheck disable=SC2086
+        apt-get install -y --no-install-recommends $p
+        ;;
+    remove)
+        p=$(pkgs "${2:-}") || { echo "unknown id" >&2; exit 2; }
+        # shellcheck disable=SC2086
+        apt-get remove -y $p
+        apt-get autoremove -y
+        ;;
+    list)
+        for id in $IDS; do
+            first=$(pkgs "$id" | awk '{print $1}')
+            if dpkg-query -W -f='${Status}' "$first" 2>/dev/null | grep -q 'install ok installed'; then
+                echo "$id installed"
+            else
+                echo "$id available"
+            fi
+        done
+        ;;
+    *) echo "usage: extras-helper install|remove <id> | list" >&2; exit 2 ;;
+esac

@@ -42,6 +42,12 @@ timeshift                # system snapshots and restore
 # --- Arch-style features ---
 distrobox                # run Arch Linux (pacman, AUR) and other distros in containers
 podman                   # container engine for distrobox
+netavark                 # podman container networking
+aardvark-dns             # DNS inside containers
+passt                    # rootless networking (podman's default in 4.9)
+slirp4netns              # rootless networking fallback
+fuse-overlayfs           # rootless container storage
+catatonit                # tiny init for containers
 
 # --- Customization ---
 picom                    # compositor with blur: CyberDeck glass effects

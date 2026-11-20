@@ -68,6 +68,86 @@ class Appearance(Gtk.Window):
         stack.add_titled(self.page_layout(), 'layout', 'Layout')
         stack.add_titled(self.page_more(), 'more', 'Theme')
         stack.add_titled(self.page_system(), 'system', 'System')
+        stack.add_titled(self.page_desktops(), 'desktops', 'Desktops & Arch')
+
+    # ---------- Desktops & Arch: Arch-style choice of desktop, and pacman in a container
+    DESKTOPS = (
+        ('kde', 'KDE Plasma', 'Full-featured, very customizable desktop'),
+        ('gnome', 'GNOME', 'Modern, simple desktop'),
+        ('cinnamon', 'Cinnamon', 'Classic desktop from Linux Mint'),
+        ('mate', 'MATE', 'Traditional, light desktop'),
+        ('lxqt', 'LXQt', 'Very light Qt desktop'),
+        ('budgie', 'Budgie', 'Elegant, simple desktop'),
+        ('i3', 'i3', 'Tiling window manager (keyboard driven)'),
+        ('bspwm', 'bspwm', 'Tiling window manager, configured by scripts'),
+        ('awesome', 'awesome', 'Tiling window manager, configured in Lua'),
+        ('openbox', 'Openbox', 'Minimal floating window manager'),
+        ('herbstluft', 'herbstluftwm', 'Manual tiling window manager'),
+        ('xmonad', 'xmonad', 'Tiling window manager, configured in Haskell'),
+        ('dwm', 'dwm', 'Minimal tiling window manager (suckless)'),
+        ('fluxbox', 'Fluxbox', 'Light floating window manager'),
+        ('icewm', 'IceWM', 'Light, Windows-like window manager'),
+        ('sway', 'Sway', 'Wayland tiling compositor (needs a real GPU)'),
+        ('ricing', 'Ricing kit', 'kitty, Alacritty, Polybar, Rofi, Dunst, Conky, Nitrogen'),
+    )
+
+    def page_desktops(self):
+        v = self.page('Desktops & Arch',
+                      'Like Arch Linux, pick your own desktop: install any of these, then choose '
+                      'it from the session menu on the login screen. CyberDeck (XFCE) stays '
+                      'available. Everything comes from Ubuntu\'s official archive.')
+        status = {}
+        r = subprocess.run(['/usr/libexec/cyberdeck/extras-helper', 'list'],
+                           capture_output=True, text=True)
+        for line in r.stdout.splitlines():
+            k, _, s = line.partition(' ')
+            status[k] = s
+        grid = Gtk.Grid(column_spacing=14, row_spacing=6)
+        for i, (did, name, about) in enumerate(self.DESKTOPS):
+            lab = Gtk.Label(xalign=0)
+            lab.set_markup(f'<b>{name}</b>  <span alpha="65%">{about}</span>')
+            grid.attach(lab, 0, i, 1, 1)
+            installed = status.get(did) == 'installed'
+            b = Gtk.Button(label='Remove' if installed else 'Install')
+            b.connect('clicked', self.on_desktop, did, 'remove' if installed else 'install')
+            grid.attach(b, 1, i, 1, 1)
+        sw = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, min_content_height=300)
+        sw.add(grid)
+        v.pack_start(sw, True, True, 0)
+
+        h = Gtk.Label(xalign=0, margin_top=8)
+        h.set_markup('<span size="large" weight="bold">Arch Linux box</span>')
+        v.pack_start(h, False, False, 0)
+        a = Gtk.Label(xalign=0, wrap=True, label=(
+            'A real Arch Linux system in a container, with pacman and Arch\'s rolling, up-to-date '
+            'packages. Apps you install there appear in your CyberDeck menu. First setup '
+            'downloads about 200 MB. (The AUR is not set up: its packages are unreviewed.)'))
+        a.get_style_context().add_class('dim-label')
+        v.pack_start(a, False, False, 0)
+        row = Gtk.Box(spacing=8)
+        for label, args in (('Set up Arch box', ['setup']), ('Open Arch terminal', ['shell'])):
+            b = Gtk.Button(label=label)
+            b.connect('clicked', lambda _b, a=args: self.in_terminal(['cyberdeck-archbox'] + a))
+            row.pack_start(b, False, False, 0)
+        self.arch_pkg = Gtk.Entry(placeholder_text='pacman package, e.g. neovim', width_chars=22)
+        row.pack_start(self.arch_pkg, False, False, 0)
+        ib = Gtk.Button(label='Install from Arch')
+        ib.connect('clicked', self.on_arch_install)
+        row.pack_start(ib, False, False, 0)
+        v.pack_start(row, False, False, 0)
+        return v
+
+    @staticmethod
+    def in_terminal(cmd):
+        subprocess.Popen(['xfce4-terminal', '--hold', '--title=CyberDeck', '-x'] + cmd)
+
+    def on_desktop(self, _b, did, action):
+        self.in_terminal(['pkexec', '/usr/libexec/cyberdeck/extras-helper', action, did])
+
+    def on_arch_install(self, _b):
+        pkg = self.arch_pkg.get_text().strip()
+        if re.fullmatch(r'[a-z0-9@._+-]+', pkg):
+            self.in_terminal(['cyberdeck-archbox', 'install', pkg])
 
     # ---------- System: clock, device name, passcode
     def page_system(self):
