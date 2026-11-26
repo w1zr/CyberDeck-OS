@@ -153,6 +153,7 @@ done
 for f in "$ROOTFS"/usr/share/polkit-1/actions/*.policy; do
     put "$f" "/usr/share/polkit-1/actions/$(basename "$f")" 644
 done
+put "$ROOTFS/etc/pam.d/cyberdeck-lock" /etc/pam.d/cyberdeck-lock 644         # lock screen password check
 put "$HERE/branding/logo.svg" /usr/share/icons/hicolor/scalable/apps/cyberdeck-logo.svg 644
 put "$HERE/branding/logo-mark.svg" /usr/share/icons/hicolor/scalable/apps/cyberdeck-mark.svg 644
 put "$HERE/branding/logo-mark-dark.svg" /usr/share/icons/hicolor/scalable/apps/cyberdeck-mark-dark.svg 644
