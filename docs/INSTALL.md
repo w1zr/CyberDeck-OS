@@ -61,6 +61,11 @@ in the firmware settings before starting from the stick.
 VirtualBox: enable **3D acceleration** and give the VM 4 GB RAM or more. VMware and Hyper-V guest
 tools are included too.
 
+## Already running Arch Linux?
+You don't need the ISO: `./install.sh` in this repository puts the CyberDeck desktop on your
+existing Arch system (packages from Arch's official repos, your configs backed up first,
+`./install.sh --restore` to undo). See the README.
+
 ## After installing
 - **Apps** (CyberDeck Settings > Apps, Super+I): one click installs Office and PDF (LibreOffice,
   Papers), Video and music (VLC), Photos and drawing (GIMP, Inkscape), a Code editor (Code - OSS),

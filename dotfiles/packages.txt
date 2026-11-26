@@ -1,0 +1,62 @@
+# Packages install.sh adds to an existing Arch Linux system (all from Arch's official repos).
+# The CyberDeck OS ISO ships the same desktop (see arch/packages.x86_64).
+
+# Hyprland desktop
+hyprland
+xdg-desktop-portal-hyprland
+xdg-desktop-portal-gtk
+hyprlock
+hypridle
+swaylock
+swaybg
+polkit-gnome
+qt5-wayland
+qt6-wayland
+
+# CyberDeck Shell and the rice
+quickshell
+waybar
+rofi
+swaync
+foot
+kitty
+fastfetch
+cava
+btop
+playerctl
+brightnessctl
+grim
+slurp
+hyprshot
+wl-clipboard
+cliphist
+matugen
+gtk-layer-shell
+gst-plugins-good
+gst-plugin-gtk
+gst-libav
+
+# CyberDeck Settings and tools (Python, GTK 4, libadwaita)
+python
+python-gobject
+python-cairo
+gtk4
+libadwaita
+
+# Look
+papirus-icon-theme
+noto-fonts
+noto-fonts-emoji
+ttf-jetbrains-mono-nerd
+inter-font
+
+# Terminal and files
+starship
+eza
+bash-completion
+thunar
+tumbler
+gvfs
+xdg-user-dirs
+pavucontrol
+network-manager-applet

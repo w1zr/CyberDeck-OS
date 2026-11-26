@@ -84,7 +84,7 @@ ID=cyberdeck
 ID_LIKE=arch
 BUILD_ID=rolling
 VERSION_ID=${VERSION}
-ANSI_COLOR="38;2;34;211;238"
+ANSI_COLOR="38;2;232;176;92"
 HOME_URL="https://archlinux.org/"
 LOGO=cyberdeck-logo
 EOF
