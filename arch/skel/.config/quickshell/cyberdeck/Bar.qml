@@ -111,17 +111,61 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             filled: !bar.flat
             topFlat: bar.style === "notch" && !bar.bottom
-            padding: bar.style === "island" ? 14 : bar.style === "notch" ? 22 : 12
+            round: bar.style === "island"
+            padding: bar.style === "island" ? 16 : bar.style === "notch" ? 22 : 12
             spacing: 14
 
+            // island: logo (apps), now playing, workspaces, date + time chip, status, weather
+            BarText {
+                visible: bar.style === "island"
+                icon: true; accent: true
+                text: ""                              // Arch logo: app launcher
+                onClicked: Sys.run("rofi -show drun")
+            }
+            BarText {
+                visible: bar.style === "island" && bar.player !== null && Config.item("media")
+                icon: true; dim: !(bar.player && bar.player.isPlaying)
+                text: ""
+                onClicked: bar.player.togglePlaying()
+                onScrolled: delta => delta > 0 ? bar.player.next() : bar.player.previous()
+            }
             Workspaces { visible: bar.style === "island" && Config.item("workspaces") }
             BarText {
+                visible: bar.style === "island"
+                dim: true
+                text: Sys.shortDate
+                onClicked: Popups.todayOpen = !Popups.todayOpen
+            }
+            Rectangle {                                     // the time, in an accent chip
+                visible: bar.style === "island"
+                anchors.verticalCenter: parent.verticalCenter
+                width: chipText.implicitWidth + 18
+                height: Theme.barHeight - 12
+                radius: height / 2
+                color: Theme.accent
+                Text {
+                    id: chipText
+                    anchors.centerIn: parent
+                    text: Sys.time
+                    color: Theme.accentFg
+                    font.family: Theme.font; font.pixelSize: Theme.fontSize; font.weight: Font.Bold
+                }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                            onClicked: Popups.todayOpen = !Popups.todayOpen }
+            }
+            BarText {
+                visible: bar.style !== "island"
                 text: (Config.clockDate ? Sys.shortDate + "   " : "") + Sys.time
                 font.pixelSize: Theme.fontSize + 1
                 font.weight: Font.Bold
                 onClicked: Popups.todayOpen = !Popups.todayOpen
             }
             StatusRow { visible: bar.style === "island" }
+            BarText {
+                visible: bar.style === "island" && Config.item("weather") && Sys.weatherTemp !== ""
+                text: Sys.weatherIcon + " " + Sys.weatherTemp
+                onClicked: Popups.todayOpen = !Popups.todayOpen
+            }
         }
 
         // ---------------- right ----------------

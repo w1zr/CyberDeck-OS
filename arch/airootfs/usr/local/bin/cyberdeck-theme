@@ -1,6 +1,6 @@
 #!/bin/sh
 # CyberDeck theme: one color theme across window borders, bar, launcher, notifications, terminal.
-#   cyberdeck-theme <mono|forest|ember|cyber>   switch
+#   cyberdeck-theme <dusk|cyber|mono|...>    switch
 #   cyberdeck-theme                             (re)apply the current theme (runs at login)
 #   cyberdeck-theme --pick                      choose from a menu (Super+T)
 #   cyberdeck-theme --list
@@ -17,7 +17,7 @@ case "${1:-}" in
                  | rofi -dmenu -i -p "Theme") || exit 0
         set -- "$(echo "$choice" | sed 's/.*(\(.*\))/\1/')" ;;
 esac
-name="${1:-$(cat "$STATE/theme" 2>/dev/null || echo cyber)}"
+name="${1:-$(cat "$STATE/theme" 2>/dev/null || echo dusk)}"
 [ -f "$THEMES/$name.theme" ] || { echo "no theme '$name' (try --list)" >&2; exit 2; }
 # shellcheck disable=SC1090
 . "$THEMES/$name.theme"

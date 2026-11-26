@@ -436,7 +436,7 @@ class Settings(Adw.ApplicationWindow):
             with open(os.path.join(STATE, "theme"), encoding="utf-8") as f:
                 cur = f.read().strip()
         except OSError:
-            cur = "cyber"
+            cur = "dusk"
         for i, (tid, _l) in enumerate(self.themes):
             if tid == cur:
                 self.theme_row.set_selected(i)

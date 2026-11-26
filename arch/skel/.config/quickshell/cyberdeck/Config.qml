@@ -19,6 +19,11 @@ Singleton {
     property var items: ({})
     property var widgets: ({ clock: true, weather: true, stats: true, music: true })
     property bool widgetsOn: false
+    property string workspaceStyle: "dots"   // dots | numbers
+    property string clockStyle: "split"      // split (two-tone "19 45") | stacked | classic
+    property string statsStyle: "bars"       // bars | rings
+    property bool dock: false
+    property var pinned: []
 
     function item(name) { return items[name] === undefined ? true : items[name]; }
     function widget(name) { return widgetsOn && (widgets[name] === undefined ? true : widgets[name]); }
@@ -42,6 +47,11 @@ Singleton {
                 config.items = s.items || {};
                 config.widgets = s.widgets || config.widgets;
                 config.widgetsOn = !!s.desktop_widgets;
+                config.workspaceStyle = s.workspace_style === "numbers" ? "numbers" : "dots";
+                config.clockStyle = ["split", "stacked", "classic"].includes(s.clock_style) ? s.clock_style : "split";
+                config.statsStyle = s.stats_style === "rings" ? "rings" : "bars";
+                config.dock = !!s.dock && (s.bar_engine || "cyberdeck") === "cyberdeck";
+                config.pinned = s.pinned || [];
             } catch (e) { console.warn("settings.json:", e); }
         }
     }

@@ -1,0 +1,12 @@
+# CyberDeck Rice theme: Dusk (violet night with a warm amber accent)
+NAME="Dusk"
+BG="#120d18"
+BG_ALT="#221a2c"
+FG="#f2ebe1"
+FG_DIM="#8e8398"
+ACCENT="#e8b05c"
+ACCENT_FG="#1a1208"
+URGENT="#ff6b7d"
+ALPHA="d9"
+TERM_ALPHA="0.80"
+MATRIX="yellow"      # cmatrix color in the showcase

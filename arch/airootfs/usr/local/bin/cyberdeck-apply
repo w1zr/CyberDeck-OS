@@ -36,12 +36,16 @@ DEFAULTS = {
     "scale": 1.0,                 # display scale
     "bar_engine": "cyberdeck",    # cyberdeck (CyberDeck Shell, Quickshell) | waybar
     "bar_position": "top",        # top | bottom (CyberDeck Shell); Waybar also left | right
-    "bar_style": "islands",       # island | islands | pills | panel (flat) | notch
+    "bar_style": "island",        # island | islands | pills | panel (flat) | notch
     "bar_autohide": False,        # CyberDeck Shell: slide away until the mouse touches the edge
-    "desktop_widgets": False,     # CyberDeck Shell: clock, weather, gauges, music on the desktop
-    "widgets": {"clock": True, "weather": True, "stats": True, "music": True},
+    "desktop_widgets": True,      # CyberDeck Shell: clock, weather, usage, music, calendar, to-do
+    "widgets": {"clock": True, "weather": True, "stats": True, "music": True, "calendar": True,
+                "todo": True},
+    "clock_style": "split",       # desktop clock: split | stacked | classic
+    "stats_style": "bars",        # desktop usage: bars | rings
+    "workspace_style": "dots",    # bar workspaces: dots | numbers
     "bar_size": "normal",         # compact | normal | large
-    "dock": False,                # a second bar with open apps (Mac-style dock)
+    "dock": True,                 # pinned and open apps along the bottom
     "pinned": ["firefox", "thunar", "foot", "cyberdeck-settings"],  # dock apps
     "taskbar": False,             # open apps in the main bar (Windows-style)
     "items": {
@@ -57,7 +61,7 @@ DEFAULTS = {
 
 # Layout presets only change these keys; everything else stays as the user set it.
 LAYOUTS = {
-    "cyberdeck": {"bar_position": "top", "bar_style": "islands", "bar_size": "normal", "dock": False,
+    "cyberdeck": {"bar_position": "top", "bar_style": "island", "bar_size": "normal", "dock": True,
                   "taskbar": False},
     "mac": {"bar_position": "top", "bar_style": "panel", "bar_size": "compact", "dock": True,
             "taskbar": False},
@@ -336,7 +340,7 @@ def bar_config(s):
         dock["group/dock"]["modules"].append("wlr/taskbar")
         bars.append(dock)
     if shell_engine(s):
-        bars = [b for b in bars if b.get("name") == "dock"]   # CyberDeck Shell draws the bar
+        bars = []                           # CyberDeck Shell draws the bar and the dock
     return bars
 
 
@@ -543,7 +547,7 @@ def sh(*cmd):
 
 
 def start_waybar(s=None):
-    """Start the bar: CyberDeck Shell (plus Waybar only for a dock) or Waybar."""
+    """Start the bar: CyberDeck Shell (bar, dock, widgets) or Waybar."""
     s = s or load()
     sh("pkill", "-x", "waybar")
     if shell_engine(s):
@@ -552,8 +556,8 @@ def start_waybar(s=None):
                              stderr=subprocess.DEVNULL, start_new_session=True)
         except OSError:
             s = dict(s, bar_engine="waybar")
-        if shell_engine(s) and not s.get("dock"):
-            return
+        if shell_engine(s):
+            return                          # CyberDeck Shell draws the bar and the dock
     else:
         sh("cyberdeck-shell", "--stop")
     try:
@@ -657,7 +661,8 @@ def main(argv):
                 return 2
         save(s)
         after = (s.get("bar_engine"), s.get("dock"), s.get("bar_position"), s.get("pinned"))
-        apply.restart_bar = (not shell_engine(s)) or before != after
+        # CyberDeck Shell follows settings.json live; it only restarts when the engine changes
+        apply.restart_bar = before[0] != after[0] or (not shell_engine(s) and before != after)
         apply(s)
         return 0
     apply(s, start="--start" in argv)

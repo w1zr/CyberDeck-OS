@@ -11,7 +11,8 @@ Rectangle {
 
     implicitWidth: row.implicitWidth + padding * 2
     implicitHeight: Theme.barHeight
-    radius: filled ? Theme.radius : 0
+    property bool round: false          // fully rounded ends (the island)
+    radius: !filled ? 0 : round ? height / 2 : Theme.radius
     color: filled ? Theme.surface : "transparent"
     border.width: filled ? 1 : 0
     border.color: Theme.line

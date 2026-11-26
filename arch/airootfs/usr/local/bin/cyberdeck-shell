@@ -1,5 +1,5 @@
 #!/bin/sh
-# CyberDeck Shell (Quickshell): the bar, Today card and desktop widgets.
+# CyberDeck Shell (Quickshell): the bar, dock, Today card and desktop widgets.
 #   cyberdeck-shell           start (replaces a running one)
 #   cyberdeck-shell --stop
 # Virtual machines use Qt's software renderer: their graphics reject GPU buffers from Qt Quick
@@ -9,6 +9,7 @@ pkill -x qs 2>/dev/null
 [ "${1:-}" = "--stop" ] && exit 0
 
 log="${XDG_RUNTIME_DIR:-/tmp}/cyberdeck-shell.log"
+export QS_ICON_THEME="${QS_ICON_THEME:-Papirus-Dark}"     # app icons in the dock and tray
 case "$(systemd-detect-virt --vm 2>/dev/null)" in
     ""|none) ;;
     *) export QT_QUICK_BACKEND=software ;;

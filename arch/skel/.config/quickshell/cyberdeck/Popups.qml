@@ -5,4 +5,5 @@ import Quickshell
 
 Singleton {
     property bool todayOpen: false
+    property bool overviewOpen: false
 }

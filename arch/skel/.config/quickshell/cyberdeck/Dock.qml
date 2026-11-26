@@ -1,0 +1,181 @@
+// The dock (Settings > Bar > Dock): pinned apps, then other open apps. Icons grow under the
+// pointer; dots under an icon show its open windows. Click opens or switches to the app,
+// middle-click opens a new window, right-click closes it. Now playing sits on the right.
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Widgets
+import Quickshell.Services.Mpris
+
+PanelWindow {
+    id: dock
+    required property var modelData
+    screen: modelData
+    visible: Config.dock
+
+    readonly property bool atTop: Config.barPosition === "bottom"
+    readonly property int base: 44           // icon size at rest
+    readonly property int grow: 20           // extra size right under the pointer
+    readonly property var player: Mpris.players.values.length > 0 ? Mpris.players.values[0] : null
+
+    WlrLayershell.namespace: "cyberdeck-dock"
+    WlrLayershell.layer: WlrLayer.Top
+    anchors { bottom: !atTop; top: atTop }
+    margins { bottom: atTop ? 0 : 8; top: atTop ? Theme.barHeight + 16 : 0 }
+    exclusiveZone: base + 24
+    implicitWidth: box.width + 40
+    implicitHeight: base + grow + 30
+    color: "transparent"
+    mask: Region { item: box }
+
+    function entryFor(id) {
+        if (!id) return null;
+        return DesktopEntries.byId(id) || DesktopEntries.heuristicLookup(id);
+    }
+    function windowsOf(key) {
+        const out = [];
+        for (const t of ToplevelManager.toplevels.values) {
+            if (!t.appId) continue;
+            const e = entryFor(t.appId);
+            if (t.appId === key || (e && e.id === key)) out.push(t);
+        }
+        return out;
+    }
+    // [{key, entry}] pinned first, then open apps that are not pinned
+    readonly property var apps: {
+        DesktopEntries.applications.values.length;      // re-run once the app list has loaded
+        const list = [], seen = {};
+        for (const id of Config.pinned) {
+            const e = entryFor(id);
+            if (!e || seen[e.id]) continue;
+            seen[e.id] = true;
+            list.push({ key: e.id, entry: e });
+        }
+        for (const t of ToplevelManager.toplevels.values) {
+            if (!t.appId) continue;
+            const e = entryFor(t.appId);
+            const key = e ? e.id : t.appId;
+            if (seen[key]) continue;
+            seen[key] = true;
+            list.push({ key: key, entry: e });
+        }
+        return list;
+    }
+
+    Rectangle {
+        id: box
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: dock.atTop ? undefined : parent.bottom
+        anchors.top: dock.atTop ? parent.top : undefined
+        anchors.bottomMargin: 6
+        width: row.width + 24
+        height: dock.base + 22
+        radius: 22
+        color: Theme.surface
+        border.color: Theme.line
+        border.width: 1
+
+        HoverHandler { id: hover }
+
+        Row {
+            id: row
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 11
+            spacing: 8
+
+            DockButton {                         // all apps
+                glyph: ""
+                onClicked: Sys.run("rofi -show drun")
+            }
+            Rectangle { width: 1; height: dock.base - 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 7; color: Theme.line }
+
+            Repeater {
+                model: dock.apps
+                Item {
+                    id: cell
+                    required property var modelData
+                    readonly property var wins: { ToplevelManager.toplevels.values.length; return dock.windowsOf(modelData.key); }
+                    readonly property bool front: wins.some(w => w.activated)
+                    // grow with nearness to the pointer
+                    readonly property real near: {
+                        if (!hover.hovered) return 0;
+                        const p = hover.point.position.x - (box.mapFromItem(cell, 0, 0).x + dock.base / 2);
+                        return Math.max(0, 1 - Math.abs(p) / (dock.base * 2.2));
+                    }
+                    width: dock.base + dock.grow * near
+                    height: dock.base
+                    anchors.bottom: parent.bottom
+                    Behavior on width { NumberAnimation { duration: 90 } }
+
+                    IconImage {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 2
+                        implicitSize: parent.width - 4
+                        source: Quickshell.iconPath(cell.modelData.entry ? cell.modelData.entry.icon : cell.modelData.key,
+                                                    "application-x-executable")
+                    }
+                    Row {                         // open windows
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.top: parent.bottom
+                        anchors.topMargin: 2
+                        spacing: 3
+                        Repeater {
+                            model: Math.min(cell.wins.length, 3)
+                            Rectangle {
+                                width: cell.front ? 10 : 4; height: 4; radius: 2
+                                color: cell.front ? Theme.accent : Theme.fgDim
+                            }
+                        }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: mouse => {
+                            const e = cell.modelData.entry;
+                            if (mouse.button === Qt.RightButton) {
+                                for (const w of cell.wins) w.close();
+                            } else if (mouse.button === Qt.MiddleButton || cell.wins.length === 0) {
+                                if (e) e.execute();
+                            } else {
+                                // switch to it; if it is already in front, go to its next window
+                                const i = cell.wins.findIndex(w => w.activated);
+                                cell.wins[(i + 1) % cell.wins.length].activate();
+                            }
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                visible: media.visible
+                width: 1; height: dock.base - 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 7; color: Theme.line
+            }
+            Row {                                // now playing
+                id: media
+                visible: dock.player !== null && dock.player.trackTitle !== ""
+                anchors.bottom: parent.bottom
+                height: dock.base
+                spacing: 8
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 130
+                    Text { width: parent.width; elide: Text.ElideRight; text: dock.player ? dock.player.trackTitle : ""
+                           color: Theme.fg; font.family: Theme.font; font.pixelSize: 12; font.weight: Font.Bold }
+                    Text { width: parent.width; elide: Text.ElideRight; text: dock.player ? dock.player.trackArtist : ""
+                           color: Theme.fgDim; font.family: Theme.font; font.pixelSize: 11 }
+                }
+                DockButton {
+                    glyph: dock.player && dock.player.isPlaying ? "" : ""
+                    onClicked: dock.player.togglePlaying()
+                }
+            }
+            DockButton {                         // overview of all workspaces
+                glyph: ""
+                onClicked: Popups.overviewOpen = !Popups.overviewOpen
+            }
+        }
+    }
+}

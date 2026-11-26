@@ -1,12 +1,12 @@
 -- CyberDeck OS: Hyprland desktop (Hyprland 0.57+ Lua config).
 -- Colors come from the active CyberDeck theme (cyberdeck-theme writes cyberdeck_colors.lua).
--- Change themes: Super+T, or run: cyberdeck-theme mono|forest|ember|cyber
+-- Change themes: Super+T, or run: cyberdeck-theme dusk|cyber|mono|...
 -- Your own changes: ~/.config/hypr/user.lua (loaded last, kept across CyberDeck updates).
 
 local home = os.getenv("HOME")
 local ok, c = pcall(dofile, home .. "/.config/hypr/cyberdeck_colors.lua")
 if not ok then
-    c = { accent = "rgba(22d3eeff)", accent2 = "rgba(7d8794ff)", border = "rgba(171c24aa)" }
+    c = { accent = "rgba(e8b05cff)", accent2 = "rgba(8e8398ff)", border = "rgba(221a2caa)" }
 end
 -- Gaps, rounding, transparency, blur, animations, scale: CyberDeck Settings (cyberdeck-apply).
 local look = { gaps_in = 6, gaps_out = 14, rounding = 14, active_opacity = 0.96,
