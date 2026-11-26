@@ -15,6 +15,7 @@ rofi -dmenu -i -markup-rows -no-custom -p "Keys" -mesg "CyberDeck keyboard short
 <b>Super+J</b>   <span alpha="65%">Switch split direction</span>
 <b>Super+Arrows</b>   <span alpha="65%">Move focus</span>
 <b>Super+Shift+Arrows</b>   <span alpha="65%">Move window</span>
+<b>Super+Tab</b>   <span alpha="65%">Overview: all workspaces, find a window</span>
 <b>Super+1 ... 9</b>   <span alpha="65%">Go to workspace</span>
 <b>Super+Shift+1 ... 9</b>   <span alpha="65%">Move window to workspace</span>
 <b>Super+drag</b>   <span alpha="65%">Move window with the mouse (right button: resize)</span>

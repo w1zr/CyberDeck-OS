@@ -152,6 +152,7 @@ hl.bind(mod .. " + I", run("cyberdeck-settings"))
 hl.bind(mod .. " + slash", run("cyberdeck-keys"))
 hl.bind(mod .. " + T", run("cyberdeck-theme --pick"))
 hl.bind(mod .. " + W", run("cyberdeck-wallpaper --pick"))
+hl.bind(mod .. " + Tab", run("qs -c cyberdeck ipc call overview toggle"))   -- workspace overview
 hl.bind(mod .. " + N", run("swaync-client -t -sw"))
 hl.bind(mod .. " + L", run("loginctl lock-session"))   -- hypridle runs cyberdeck-lock
 hl.bind(mod .. " + X", run("cyberdeck-power-menu"))

@@ -171,7 +171,7 @@ PanelWindow {
                             } else {
                                 // switch to it; if it is already in front, go to its next window
                                 const i = cell.wins.findIndex(w => w.activated);
-                                cell.wins[(i + 1) % cell.wins.length].activate();
+                                Sys.focusWindow(cell.wins[(i + 1) % cell.wins.length]);
                             }
                         }
                     }

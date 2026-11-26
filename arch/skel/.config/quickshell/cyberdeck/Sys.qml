@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 
 Singleton {
     id: sys
@@ -110,4 +111,15 @@ Singleton {
     }
 
     function run(cmd) { Quickshell.execDetached(["sh", "-c", cmd]); }
+
+    // Focus a window. Hyprland ignores plain "activate" requests from other programs, so go
+    // through Hyprland by the window's address. w: a HyprlandToplevel or a Wayland Toplevel.
+    function focusWindow(w) {
+        let h = w && w.address !== undefined ? w : null;
+        if (!h) for (const t of Hyprland.toplevels.values) if (t.wayland === w) { h = t; break; }
+        if (!h) { if (w && w.activate) w.activate(); return; }
+        let a = String(h.address);
+        if (!a.startsWith("0x")) a = "0x" + a;
+        Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.focus({ window = \"address:" + a + "\" })"]);
+    }
 }

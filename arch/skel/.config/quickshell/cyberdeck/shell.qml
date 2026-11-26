@@ -2,6 +2,7 @@
 // Started by cyberdeck-shell; settings come from CyberDeck Settings (Super+I).
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 ShellRoot {
     Variants {
@@ -17,4 +18,16 @@ ShellRoot {
         Dock {}
     }
     TodayCard {}
+    Overview {}
+
+    // keyboard shortcuts reach the shell through IPC, e.g.
+    //   qs -c cyberdeck ipc call overview toggle      (Super+Tab)
+    IpcHandler {
+        target: "overview"
+        function toggle(): void { Popups.overviewOpen = !Popups.overviewOpen; }
+    }
+    IpcHandler {
+        target: "today"
+        function toggle(): void { Popups.todayOpen = !Popups.todayOpen; }
+    }
 }
