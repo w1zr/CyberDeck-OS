@@ -32,6 +32,21 @@ BUNDLES = "/usr/local/lib/cyberdeck/install-bundle"
 LIVE_CSS = """
 .live-badge { background: alpha(black, 0.65); color: white; border-radius: 6px;
               padding: 1px 6px; margin: 6px; font-size: 9pt; font-weight: 700; }
+.cd-rail-pane { background: alpha(@window_bg_color, 0.6); }
+.cd-rail { background: transparent; padding: 4px 6px; }
+.cd-rail > row { border-radius: 14px; padding: 10px 2px; margin: 2px 0; }
+.cd-rail > row:selected { background: alpha(@accent_bg_color, 0.20); color: @accent_color; }
+.cd-rail > row label { font-size: 8.5pt; font-weight: 600; }
+.cd-rail > row image { -gtk-icon-size: 20px; }
+.cd-crumb { font-size: 8pt; font-weight: 700; letter-spacing: 1px; opacity: 0.55; }
+.cd-title { font-size: 22pt; font-weight: 800; }
+.cd-hero { padding: 22px 24px; border-radius: 20px;
+           background: linear-gradient(135deg, alpha(@accent_bg_color, 0.30),
+                                       alpha(@accent_bg_color, 0.06)); }
+.cd-greet { font-size: 20pt; font-weight: 800; }
+.cd-chip { background: alpha(@window_fg_color, 0.08); border-radius: 99px; padding: 3px 11px;
+           font-size: 9pt; }
+.cd-tile { padding: 12px 14px; border-radius: 14px; }
 """
 
 
@@ -78,26 +93,81 @@ class Settings(Adw.ApplicationWindow):
         self.loading = False
 
         self.toasts = Adw.ToastOverlay()
-        stack = Adw.ViewStack()
-        for name, title, icon, page in (
-            ("look", "Look", "preferences-desktop-appearance-symbolic", self.look_page()),
-            ("motion", "Motion", "media-playback-start-symbolic", self.motion_page()),
-            ("bar", "Bar", "view-app-grid-symbolic", self.bar_page()),
-            ("wallpaper", "Wallpaper", "preferences-desktop-wallpaper-symbolic", self.wall_page()),
-            ("apps", "Apps", "system-software-install-symbolic", self.apps_page()),
-            ("system", "System", "computer-symbolic", self.system_page()),
+        self.rows = []
+        self.item_rows = []
+        # a rail of pages on the left, the page with a big title on the right
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE,
+                               transition_duration=180, hexpand=True, vexpand=True)
+        self.rail = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
+        self.rail.add_css_class("cd-rail")
+        self.page_ids = []
+        for name, title, icon, sub, build in (
+            ("home", "Home", "user-home-symbolic", "Your desktop at a glance", self.home_page),
+            ("look", "Look", "preferences-desktop-appearance-symbolic",
+             "Layout, theme, glass, windows and desktop widgets", self.look_page),
+            ("motion", "Motion", "media-playback-start-symbolic",
+             "How windows, workspaces, menus and the shell move", self.motion_page),
+            ("bar", "Bar and dock", "view-app-grid-symbolic",
+             "The island bar, its items, the clock and the dock", self.bar_page),
+            ("wallpaper", "Wallpaper", "preferences-desktop-wallpaper-symbolic",
+             "Pictures and moving wallpapers", self.wall_page),
+            ("apps", "Apps", "system-software-install-symbolic",
+             "Terminal, shell and app bundles", self.apps_page),
+            ("system", "System", "computer-symbolic", "This computer, security and display",
+             self.system_page),
         ):
-            stack.add_titled_with_icon(page, name, title, icon)
-        header = Adw.HeaderBar()
-        # icons over labels: fits five pages even when the window has half the screen
-        switcher = Adw.ViewSwitcher(stack=stack, policy=Adw.ViewSwitcherPolicy.NARROW)
-        header.set_title_widget(switcher)
-        view = Adw.ToolbarView()
-        view.add_top_bar(header)
-        view.set_content(stack)
-        self.toasts.set_child(view)
+            self.stack.add_named(self.titled(title, sub, build()), name)
+            self.page_ids.append(name)
+            item = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            item.append(Gtk.Image.new_from_icon_name(icon))
+            item.append(Gtk.Label(label=title, wrap=True, justify=Gtk.Justification.CENTER,
+                                  max_width_chars=9))
+            self.rail.append(item)
+        self.rail.connect("row-selected", self.page_chosen)
+
+        rail_box = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, width_request=96)
+        rail_box.set_child(self.rail)
+        rail_view = Adw.ToolbarView()
+        rail_view.add_css_class("cd-rail-pane")
+        rail_view.add_top_bar(Adw.HeaderBar(show_end_title_buttons=False, show_title=False))
+        rail_view.set_content(rail_box)
+
+        content = Adw.ToolbarView()
+        content.add_top_bar(Adw.HeaderBar(show_title=False))
+        content.set_content(self.stack)
+        body = Gtk.Box()
+        body.append(rail_view)
+        body.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
+        body.append(content)
+        self.toasts.set_child(body)
         self.set_content(self.toasts)
+        self.rail.select_row(self.rail.get_row_at_index(0))
         self.refresh()
+
+    def titled(self, title, sub, page):
+        """A page with the CyberDeck breadcrumb line and a big title above it."""
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        head = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin_start=12,
+                       margin_end=12, margin_top=4, margin_bottom=6)
+        crumb = Gtk.Label(label=("CyberDeck Settings  \u00b7  " + sub).upper(), xalign=0)
+        crumb.add_css_class("cd-crumb")
+        big = Gtk.Label(label=title, xalign=0)
+        big.add_css_class("cd-title")
+        head.append(crumb)
+        head.append(big)
+        clamp = Adw.Clamp(maximum_size=600, tightening_threshold=400)   # lines up with the rows
+        clamp.set_child(head)
+        box.append(clamp)
+        page.set_vexpand(True)
+        box.append(page)
+        return box
+
+    def page_chosen(self, _box, row):
+        if row is not None:
+            self.stack.set_visible_child_name(self.page_ids[row.get_index()])
+
+    def go(self, name):
+        self.rail.select_row(self.rail.get_row_at_index(self.page_ids.index(name)))
 
     # ---------------------------------------------------------- helpers
     def toast(self, text):
@@ -150,7 +220,18 @@ class Settings(Adw.ApplicationWindow):
     def switch(self, title, subtitle, key):
         row = Adw.SwitchRow(title=title, subtitle=subtitle or "")
         row._key = key
-        row.connect("notify::active", lambda r, _p: self.queue(key, r.get_active()))
+
+        def changed(r, _p):
+            if self.loading:
+                return
+            self.queue(key, r.get_active())
+            self.loading = True                    # the same switch on another page follows
+            for other in self.rows:
+                if other is not r and getattr(other, "_key", None) == key \
+                        and isinstance(other, Adw.SwitchRow):
+                    other.set_active(r.get_active())
+            self.loading = False
+        row.connect("notify::active", changed)
         return row
 
     def slider(self, title, subtitle, key, lo, hi, step=1, factor=1):
@@ -172,6 +253,121 @@ class Settings(Adw.ApplicationWindow):
         return row
 
     # ---------------------------------------------------------- pages
+    def home_page(self):
+        page = Adw.PreferencesPage()
+        hero = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        hero.add_css_class("cd-hero")
+        hello = Gtk.Label(label="WELCOME BACK", xalign=0)
+        hello.add_css_class("cd-crumb")
+        self.greet = Gtk.Label(xalign=0)
+        self.greet.add_css_class("cd-greet")
+        self.when = Gtk.Label(xalign=0)
+        self.when.add_css_class("dim-label")
+        self.chips = Gtk.Box(spacing=8, margin_top=4)
+        buttons = Gtk.Box(spacing=10, margin_top=10)
+        for label, icon, cmd in (("Wallpaper", "preferences-desktop-wallpaper-symbolic",
+                                  ["cyberdeck-wallpaper", "--pick"]),
+                                 ("Overview", "view-grid-symbolic",
+                                  ["qs", "-c", "cyberdeck", "ipc", "call", "overview", "toggle"]),
+                                 ("Shortcuts", "input-keyboard-symbolic", ["cyberdeck-keys"])):
+            b = Gtk.Button()
+            b.set_child(Adw.ButtonContent(label=label, icon_name=icon))
+            b.add_css_class("pill")
+            if label == "Wallpaper":
+                b.add_css_class("suggested-action")
+            b.connect("clicked", lambda _b, c=cmd: subprocess.Popen(c, start_new_session=True))
+            buttons.append(b)
+        for w in (hello, self.greet, self.when, self.chips, buttons):
+            hero.append(w)
+        g = Adw.PreferencesGroup()
+        g.add(hero)
+        page.add(g)
+        self.update_greeting()
+        GLib.timeout_add_seconds(30, self.update_greeting)
+
+        g = Adw.PreferencesGroup(title="Quick switches")
+        self.light_row = Adw.SwitchRow(
+            title="Light mode", subtitle="Running slow? No blur or shadows and shorter animations")
+        self.light_row.connect("notify::active", self.light_changed)
+        g.add(self.light_row)
+        for r in (self.switch("Desktop widgets", "Clock, weather, usage, calendar and to-do",
+                              "desktop_widgets"),
+                  self.switch("Hide widgets behind windows",
+                              "They come back on an empty workspace", "widgets_autohide"),
+                  self.switch("Animations", None, "animations")):
+            self.rows.append(r)
+            g.add(r)
+        page.add(g)
+
+        g = Adw.PreferencesGroup(title="Make it yours")
+        flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, column_spacing=10,
+                           row_spacing=10, max_children_per_line=3, homogeneous=True)
+        for title, sub, icon, target in (
+                ("Theme", "Colours and glass", "applications-graphics-symbolic", "look"),
+                ("Motion", "Animation style", "media-playback-start-symbolic", "motion"),
+                ("Bar and dock", "Style, items, icons", "view-app-grid-symbolic", "bar"),
+                ("Wallpaper", "Pictures and live", "preferences-desktop-wallpaper-symbolic",
+                 "wallpaper"),
+                ("Terminal and shell", "Kitty, Bash, Fish...", "utilities-terminal-symbolic",
+                 "apps"),
+                ("System", "Name, lock, scale", "computer-symbolic", "system")):
+            b = Gtk.Button()
+            b.add_css_class("cd-tile")
+            row = Gtk.Box(spacing=12)
+            row.append(Gtk.Image.new_from_icon_name(icon))
+            col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            t = Gtk.Label(label=title, xalign=0)
+            t.add_css_class("heading")
+            d = Gtk.Label(label=sub, xalign=0)
+            d.add_css_class("dim-label")
+            d.add_css_class("caption")
+            col.append(t)
+            col.append(d)
+            row.append(col)
+            b.set_child(row)
+            b.connect("clicked", lambda _b, n=target: self.go(n))
+            flow.append(b)
+        g.add(flow)
+        page.add(g)
+        return page
+
+    def update_greeting(self):
+        import time
+        h = time.localtime().tm_hour
+        part = ("Good night" if h < 5 else "Good morning" if h < 12
+                else "Good afternoon" if h < 18 else "Good evening")
+        try:
+            import pwd
+            full = pwd.getpwuid(os.getuid()).pw_gecos.split(",")[0].strip()
+        except (KeyError, ImportError):
+            full = ""
+        self.greet.set_label(f"{part}, {(full or GLib.get_user_name()).split()[0]}")
+        self.when.set_label(time.strftime("%A, %d %B  \u00b7  %H:%M"))
+        while (c := self.chips.get_first_child()) is not None:
+            self.chips.remove(c)
+        try:
+            with open("/proc/uptime", encoding="utf-8") as f:
+                up = int(float(f.read().split()[0]) // 60)
+        except OSError:
+            up = 0
+        theme = "dusk"
+        try:
+            with open(os.path.join(STATE, "theme"), encoding="utf-8") as f:
+                theme = f.read().strip() or theme
+        except OSError:
+            pass
+        for text in (f"Theme \u00b7 {theme.title()}",
+                     f"Up {up // 60}h {up % 60}m" if up >= 60 else f"Up {up}m", os_name()):
+            chip = Gtk.Label(label=text)
+            chip.add_css_class("cd-chip")
+            self.chips.append(chip)
+        return True
+
+    def light_changed(self, row, _p):
+        if self.loading:
+            return
+        self.queue("effects", "light" if row.get_active() else "auto")
+
     def look_page(self):
         page = Adw.PreferencesPage()
 
@@ -191,7 +387,6 @@ class Settings(Adw.ApplicationWindow):
         g.add(self.theme_row)
         page.add(g)
 
-        self.rows = []
         g = Adw.PreferencesGroup(title="Performance")
         r = self.combo("Effects", "Light turns off blur and shadows and shortens animations. "
                        "Automatic uses Light in virtual machines.",
@@ -248,8 +443,7 @@ class Settings(Adw.ApplicationWindow):
 
     def motion_page(self):
         page = Adw.PreferencesPage()
-        g = Adw.PreferencesGroup(title="Motion",
-                                 description="How windows, workspaces, menus and the shell move")
+        g = Adw.PreferencesGroup(title="Style")
         for r in (
             self.switch("Animations", "Off: everything appears at once", "animations"),
             self.combo("Style", "Smooth eases things into place; Bouncy overshoots a little",
@@ -316,7 +510,6 @@ class Settings(Adw.ApplicationWindow):
         page.add(g)
 
         g = Adw.PreferencesGroup(title="Show in the bar")
-        self.item_rows = []
         for key, title, sub in (
             ("workspaces", "Workspaces", None), ("media", "Now playing", "Music and video controls"),
             ("weather", "Weather", "From wttr.in, which estimates your location from your IP"),
@@ -535,6 +728,8 @@ class Settings(Adw.ApplicationWindow):
         for i, (val, _l) in enumerate(getattr(self, "shells", [])):
             if val == self.current_shell():
                 self.shell_row.set_selected(i)
+        if hasattr(self, "light_row"):
+            self.light_row.set_active(s.get("effects") == "light")
         for i, (val, _l) in enumerate(self.layout_row._options):
             if val == s.get("layout"):
                 self.layout_row.set_selected(i)
