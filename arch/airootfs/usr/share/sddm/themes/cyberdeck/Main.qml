@@ -1,5 +1,7 @@
-// CyberDeck OS sign-in screen (SDDM, Qt 6). Original CyberDeck design: the desktop wallpaper,
-// softened, with a 12-hour clock and one glass card. Uses SDDM's own API only:
+// CyberDeck OS sign-in screen (SDDM, Qt 6). Original CyberDeck design, two states:
+//   resting - the wallpaper with a big clock and the date in the corner; any key or click wakes it
+//   sign in - the wallpaper blurs, the user's initial, name and an underline password field
+// Escape or 40 s without typing goes back to resting. Uses SDDM's own API only:
 // userModel / sessionModel / sddm.login / sddm.powerOff / sddm.reboot / keyboard.capsLock.
 import QtQuick
 import QtQuick.Controls
@@ -10,12 +12,23 @@ Rectangle {
     width: 1280; height: 800
     color: "#0b0b0c"
 
-    readonly property color accent: config.accent || "#22d3ee"
+    readonly property color accent: config.accent || "#e8b05c"
     readonly property color fg: "#f3f4f6"
     readonly property color dim: "#9ca3af"
     readonly property string uiFont: "Inter"
     readonly property string iconFont: "JetBrainsMono Nerd Font"
     property bool busy: false
+    property bool awake: false             // false: resting clock; true: sign-in
+    readonly property var ease: [0.05, 0.7, 0.1, 1, 1, 1]      // arriving things slow into place
+
+    function wake() {
+        if (!awake) { awake = true; password.forceActiveFocus(); }
+        idle.restart();
+    }
+    Timer { id: idle; interval: 40000; onTriggered: if (password.text === "" && !root.busy) root.awake = false }
+    focus: true
+    Keys.onPressed: event => { if (!root.awake) { root.wake(); event.accepted = true; } }
+    MouseArea { anchors.fill: parent; onClicked: root.wake(); z: -1 }
 
     // ---------- background: the wallpaper, blurred and dimmed ----------
     Image {
@@ -23,47 +36,75 @@ Rectangle {
         anchors.fill: parent
         source: config.background ? "file://" + config.background : ""
         fillMode: Image.PreserveAspectCrop
-        visible: false
+        // stays visible underneath: where the blur effect can't draw (software rendering in
+        // virtual machines) the plain wallpaper still shows
     }
     MultiEffect {
         anchors.fill: wall
         source: wall
         blurEnabled: true
-        blur: 0.5
-        blurMax: 40
-        brightness: 0.04
+        blur: root.awake ? 0.6 : 0.0
+        blurMax: 48
+        brightness: root.awake ? -0.06 : 0.0
+        Behavior on blur { NumberAnimation { duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: root.ease } }
+        Behavior on brightness { NumberAnimation { duration: 420 } }
     }
-    Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.12 }
+    Rectangle {
+        anchors.fill: parent; color: "#000000"; opacity: root.awake ? 0.28 : 0.08
+        Behavior on opacity { NumberAnimation { duration: 420 } }
+    }
 
-    // ---------- clock (12-hour) ----------
+    // ---------- clock: big in the corner while resting, smaller above the card when awake ----------
     Column {
         id: clock
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: parent.height * 0.14
-        spacing: 2
         property date now: new Date()
+        Timer { interval: 1000; running: true; repeat: true; onTriggered: clock.now = new Date() }
         // "h" is 12-hour only when AM/PM is in the same format string, so format once and split.
         property var parts: Qt.formatTime(now, "h:mm AP").split(" ")
-        Timer { interval: 1000; running: true; repeat: true; onTriggered: clock.now = new Date() }
+        x: root.awake ? (root.width - width) / 2 : 64
+        y: root.awake ? root.height * 0.10 : root.height - height - 84
+        scale: root.awake ? 0.62 : 1
+        transformOrigin: Item.Bottom
+        spacing: 0
+        Behavior on x { NumberAnimation { duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: root.ease } }
+        Behavior on y { NumberAnimation { duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: root.ease } }
+        Behavior on scale { NumberAnimation { duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: root.ease } }
         Row {
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 10
+            spacing: 12
             Text {
                 id: hm
                 text: clock.parts[0]
-                color: root.fg; font.family: root.uiFont; font.pixelSize: 96; font.weight: Font.Light
+                color: root.fg; font.family: root.uiFont; font.pixelSize: 150; font.weight: Font.Black
             }
             Text {
                 text: clock.parts.length > 1 ? clock.parts[1] : ""
-                color: root.dim; font.family: root.uiFont; font.pixelSize: 26; font.weight: Font.Medium
+                color: root.accent; font.family: root.uiFont; font.pixelSize: 34; font.weight: Font.Bold
                 anchors.baseline: hm.baseline
             }
         }
         Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: Qt.formatDate(clock.now, "dddd, MMMM d")
-            color: root.dim; font.family: root.uiFont; font.pixelSize: 20
+            x: 6
+            text: Qt.formatDate(clock.now, "dddd, d MMMM")
+            color: root.fg; font.family: root.uiFont; font.pixelSize: 26; font.weight: Font.DemiBold
         }
+    }
+
+    Row {                              // resting hint, bottom right
+        anchors.right: parent.right; anchors.bottom: parent.bottom
+        anchors.rightMargin: 30; anchors.bottomMargin: 72
+        spacing: 10
+        opacity: root.awake ? 0 : 1
+        Behavior on opacity { NumberAnimation { duration: 250 } }
+        Rectangle {
+            width: 10; height: 10; radius: 5; color: root.accent
+            anchors.verticalCenter: parent.verticalCenter
+            SequentialAnimation on opacity {
+                loops: Animation.Infinite; running: !root.awake
+                NumberAnimation { to: 0.25; duration: 900 }
+                NumberAnimation { to: 1; duration: 900 }
+            }
+        }
+        Text { text: "Press any key to sign in"; color: root.fg; font.family: root.uiFont; font.pixelSize: 15 }
     }
 
     // ---------- users (a Repeater creates every entry; the card shows the selected one) ----------
@@ -87,14 +128,15 @@ Rectangle {
     }
 
     // ---------- sign-in card ----------
-    Rectangle {
+    Item {
         id: card
-        width: 360; height: col.implicitHeight + 56
+        width: 380; height: col.implicitHeight + 40
         anchors.horizontalCenter: parent.horizontalCenter
-        y: parent.height * 0.48
-        radius: 22
-        color: Qt.rgba(0.07, 0.07, 0.09, 0.62)
-        border.color: Qt.rgba(1, 1, 1, 0.10); border.width: 1
+        y: parent.height * 0.42 + (root.awake ? 0 : 30)
+        opacity: root.awake ? 1 : 0
+        visible: opacity > 0
+        Behavior on y { NumberAnimation { duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: root.ease } }
+        Behavior on opacity { NumberAnimation { duration: 320 } }
 
         SequentialAnimation {
             id: shake
@@ -113,12 +155,11 @@ Rectangle {
             Rectangle {    // avatar: the user's initial in an accent ring
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 76; height: 76; radius: 38
-                color: Qt.rgba(1, 1, 1, 0.08)
-                border.color: root.accent; border.width: 2
+                color: root.accent
                 Text {
                     anchors.centerIn: parent
                     text: root.realName().charAt(0).toUpperCase()
-                    color: root.fg; font.family: root.uiFont; font.pixelSize: 32; font.weight: Font.DemiBold
+                    color: "#1a1208"; font.family: root.uiFont; font.pixelSize: 32; font.weight: Font.Bold
                 }
             }
 
@@ -148,31 +189,37 @@ Rectangle {
                 width: parent.width; height: 44
                 echoMode: TextInput.Password
                 passwordCharacter: "•"
-                placeholderText: "Password"
-                placeholderTextColor: "#6b7280"
+                placeholderText: "Enter your password"
+                placeholderTextColor: Qt.rgba(1, 1, 1, 0.55)
                 color: root.fg
-                font.family: root.uiFont; font.pixelSize: 15
-                leftPadding: 16; rightPadding: 48
+                horizontalAlignment: TextInput.AlignHCenter
+                font.family: root.uiFont; font.pixelSize: 16
+                leftPadding: 40; rightPadding: 40
                 enabled: !root.busy
-                focus: true
-                background: Rectangle {
-                    radius: 12
-                    color: Qt.rgba(0, 0, 0, 0.35)
-                    border.width: password.activeFocus ? 2 : 1
-                    border.color: password.activeFocus ? root.accent : Qt.rgba(1, 1, 1, 0.14)
+                background: Item {
+                    Rectangle {                 // a thin underline that widens when focused
+                        anchors.bottom: parent.bottom
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: password.activeFocus ? parent.width : parent.width * 0.7
+                        height: 2; radius: 1
+                        color: message.error !== "" ? "#ff6b7d"
+                             : password.text.length > 0 ? root.accent : Qt.rgba(1, 1, 1, 0.5)
+                        Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                    }
                 }
                 onAccepted: root.doLogin()
-                Keys.onEscapePressed: text = ""
+                onTextChanged: idle.restart()
+                Keys.onEscapePressed: { text = ""; root.awake = false; root.forceActiveFocus(); }
 
                 Rectangle {    // sign-in arrow
                     anchors.right: parent.right; anchors.rightMargin: 6
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 32; height: 32; radius: 9
+                    width: 32; height: 32; radius: 16
                     color: password.text.length > 0 ? root.accent : Qt.rgba(1, 1, 1, 0.08)
                     Text {
                         anchors.centerIn: parent
                         text: "→"
-                        color: password.text.length > 0 ? "#0b0b0c" : root.dim
+                        color: password.text.length > 0 ? "#1a1208" : root.dim
                         font.pixelSize: 18; font.weight: Font.Bold
                     }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.doLogin() }
@@ -184,7 +231,7 @@ Rectangle {
                 property string error: ""
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: error !== "" ? error : (keyboard.capsLock ? "Caps Lock is on" : "")
-                color: error !== "" ? "#f87171" : "#fbbf24"
+                color: error !== "" ? "#ff6b7d" : root.accent
                 font.family: root.uiFont; font.pixelSize: 13
                 height: 16
             }
@@ -282,5 +329,5 @@ Rectangle {
         }
     }
 
-    Component.onCompleted: password.forceActiveFocus()
+    Component.onCompleted: root.forceActiveFocus()
 }
