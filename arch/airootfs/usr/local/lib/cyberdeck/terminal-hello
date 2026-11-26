@@ -1,0 +1,13 @@
+#!/bin/sh
+# System info (fastfetch) when a terminal window opens: called by CyberDeck's bash, zsh and fish
+# configs. Once per window (shells started inside it set CYBERDECK_FETCHED), never over SSH or in
+# tmux. Off: CyberDeck Settings > Look > "System info in new terminals".
+case "${TERM:-}" in
+    foot|foot-extra|xterm-kitty|alacritty) ;;
+    *) exit 0 ;;
+esac
+[ -z "${CYBERDECK_FETCHED:-}" ] && [ -z "${CYBERDECK_NO_FETCH:-}" ] || exit 0
+[ -z "${SSH_TTY:-}" ] && [ -z "${TMUX:-}" ] || exit 0
+[ -e "${XDG_CONFIG_HOME:-$HOME/.config}/cyberdeck/no-terminal-fetch" ] && exit 0
+command -v fastfetch >/dev/null 2>&1 || exit 0
+exec fastfetch --config "${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch/terminal.jsonc" 2>/dev/null

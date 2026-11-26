@@ -45,6 +45,7 @@ DEFAULTS = {
     "bar_style": "island",        # island | islands | pills | panel (flat) | notch
     "bar_autohide": False,        # CyberDeck Shell: slide away until the mouse touches the edge
     "desktop_widgets": True,      # CyberDeck Shell: clock, weather, usage, music, calendar, to-do
+    "widgets_autohide": True,     # hide the widgets while windows are open on the workspace
     "widgets": {"clock": True, "weather": True, "stats": True, "music": True, "calendar": True,
                 "todo": True},
     "clock_style": "split",       # desktop clock: split | stacked | classic
@@ -53,7 +54,8 @@ DEFAULTS = {
     "bar_size": "normal",         # compact | normal | large
     "dock": True,                 # pinned and open apps along the bottom
     "dock_icons": "original",     # original | tinted (app icons in the theme's accent colour)
-    "pinned": ["firefox", "thunar", "foot", "cyberdeck-settings"],  # dock apps
+    "pinned": ["firefox", "thunar", "cyberdeck-terminal", "cyberdeck-settings"],  # dock apps
+    "terminal": "auto",           # auto (Kitty; foot in virtual machines) | kitty | foot | alacritty
     "taskbar": False,             # open apps in the main bar (Windows-style)
     "items": {
         "workspaces": True, "media": True, "weather": True, "system": False, "volume": True,
@@ -271,7 +273,7 @@ def bar_config(s):
             # wttr.in estimates your location from your IP address; turn Weather off to stop it.
             "exec": "curl -sf --max-time 6 'https://wttr.in/?format=%c%t' | sed 's/+//; s/  */ /'",
             "interval": 900, "tooltip-format": "Click for the 3-day forecast",
-            "on-click": "foot --app-id cyberdeck-popup --title Weather sh -c "
+            "on-click": "cyberdeck-terminal -a cyberdeck-popup -T Weather sh -c "
                         "'curl -s --max-time 10 \"https://wttr.in/?nF\" || echo Weather is not available right now.; read _'",
         },
         "group/system": {"orientation": "inherit", "modules": ["cpu", "memory"]},
@@ -649,6 +651,7 @@ def apply(s, start=False):
     write(os.path.join(CFG, "hypr", "cyberdeck_look.lua"), hypr_look(s))
     write(os.path.join(CFG, "hypr", "hypridle.conf"), hypridle(s))
     write(os.path.join(STATE, "term_alpha"), term_alpha(s))
+    write(os.path.join(STATE, "terminal"), str(s.get("terminal", "auto")) + chr(10))   # cyberdeck-terminal
     marker = os.path.join(STATE, "no-terminal-fetch")
     if s.get("terminal_fetch", True):
         if os.path.exists(marker):

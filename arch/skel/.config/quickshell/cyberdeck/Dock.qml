@@ -54,8 +54,11 @@ PanelWindow {
         onExited: dock.tintRev++
     }
 
+    // every terminal window belongs to the pinned "Terminal" (cyberdeck-terminal)
+    readonly property var terminals: ["foot", "footclient", "kitty", "Alacritty", "alacritty"]
     function entryFor(id) {
         if (!id) return null;
+        if (terminals.includes(id)) id = "cyberdeck-terminal";
         return DesktopEntries.byId(id) || DesktopEntries.heuristicLookup(id);
     }
     function windowsOf(key) {

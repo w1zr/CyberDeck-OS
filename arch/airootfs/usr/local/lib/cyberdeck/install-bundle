@@ -50,6 +50,11 @@ TITLE[sec-defense]="Check this computer"; MAIN[sec-defense]=lynis
 DESC[sec-defense]="Lynis security audit, rkhunter rootkit check, ClamAV virus scanner (run them yourself; nothing runs in the background)"
 PKGS[sec-defense]="lynis rkhunter clamav"
 
+# not listed on the Apps page: installed when picked in Settings > Apps > Terminal
+TITLE[terminal-alacritty]="Alacritty"; MAIN[terminal-alacritty]=alacritty
+DESC[terminal-alacritty]="The Alacritty terminal"
+PKGS[terminal-alacritty]="alacritty"
+
 ORDER="office media graphics code windows gaming sec-network sec-web sec-reverse sec-defense"
 
 installed() { pacman -Q "$1" >/dev/null 2>&1; }

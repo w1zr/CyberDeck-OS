@@ -19,6 +19,7 @@ Singleton {
     property var items: ({})
     property var widgets: ({ clock: true, weather: true, stats: true, music: true })
     property bool widgetsOn: false
+    property bool widgetsAutoHide: true      // hide the widgets while windows are open on the workspace
     property string workspaceStyle: "dots"   // dots | numbers
     property string clockStyle: "split"      // split (two-tone "19 45") | stacked | classic
     property string statsStyle: "bars"       // bars | rings
@@ -52,6 +53,7 @@ Singleton {
                 config.items = s.items || {};
                 config.widgets = s.widgets || config.widgets;
                 config.widgetsOn = !!s.desktop_widgets;
+                config.widgetsAutoHide = s.widgets_autohide === undefined ? true : !!s.widgets_autohide;
                 config.workspaceStyle = s.workspace_style === "numbers" ? "numbers" : "dots";
                 config.clockStyle = ["split", "stacked", "classic"].includes(s.clock_style) ? s.clock_style : "split";
                 config.statsStyle = s.stats_style === "rings" ? "rings" : "bars";

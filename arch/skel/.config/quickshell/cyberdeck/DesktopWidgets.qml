@@ -5,18 +5,26 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import Quickshell.Services.Mpris
 
 Scope {
     id: root
     required property var modelData
+    // Settings > Look > "Hide widgets behind windows": shown on an empty workspace only
+    readonly property bool covered: {
+        if (!Config.widgetsAutoHide) return false;
+        const mon = Hyprland.monitorFor(root.modelData);
+        const ws = mon ? mon.activeWorkspace : Hyprland.focusedWorkspace;
+        return ws !== null && ws.toplevels.values.length > 0;
+    }
     readonly property var player: Mpris.players.values.length > 0 ? Mpris.players.values[0] : null
 
     // ------------------------------------------------------------------ left
     PanelWindow {
         id: left
         screen: root.modelData
-        visible: Config.widgetsOn
+        visible: Config.widgetsOn && !root.covered
         WlrLayershell.namespace: "cyberdeck-widgets"
         WlrLayershell.layer: WlrLayer.Bottom
         anchors { top: true; left: true }
@@ -158,7 +166,7 @@ Scope {
     PanelWindow {
         id: right
         screen: root.modelData
-        visible: Config.widgetsOn && (Config.widget("calendar") || Config.widget("todo"))
+        visible: Config.widgetsOn && !root.covered && (Config.widget("calendar") || Config.widget("todo"))
         WlrLayershell.namespace: "cyberdeck-widgets"
         WlrLayershell.layer: WlrLayer.Bottom
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand     // typing a to-do

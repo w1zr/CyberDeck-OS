@@ -23,3 +23,6 @@
   ["/usr/local/bin/cyberdeck-shell"]="0:0:755"
   ["/usr/local/lib/cyberdeck/wallpaper-colors"]="0:0:755"
   ["/usr/local/lib/cyberdeck/tint-icons"]="0:0:755"
+  ["/usr/local/lib/cyberdeck/set-shell"]="0:0:755"
+  ["/usr/local/lib/cyberdeck/terminal-hello"]="0:0:755"
+  ["/usr/local/bin/cyberdeck-terminal"]="0:0:755"

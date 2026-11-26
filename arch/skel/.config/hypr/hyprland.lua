@@ -138,7 +138,7 @@ hl.window_rule({ name = "float-tools",
 local mod = "SUPER"
 local function run(cmd) return hl.dsp.exec_cmd(cmd) end
 
-hl.bind(mod .. " + Return", run("foot"))
+hl.bind(mod .. " + Return", run("cyberdeck-terminal"))     -- Kitty, foot or Alacritty (Settings > Apps)
 hl.bind(mod .. " + Space", run("rofi -show drun"))
 hl.bind(mod .. " + D", run("rofi -show drun"))
 hl.bind(mod .. " + E", run("thunar"))

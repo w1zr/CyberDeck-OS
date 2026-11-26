@@ -211,9 +211,12 @@ class Settings(Adw.ApplicationWindow):
 
         g = Adw.PreferencesGroup(title="Desktop widgets",
                                  description="On the desktop, under your windows (CyberDeck Shell)")
-        r = self.switch("Show desktop widgets", None, "desktop_widgets")
-        self.rows.append(r)
-        g.add(r)
+        for r in (self.switch("Show desktop widgets", None, "desktop_widgets"),
+                  self.switch("Hide widgets behind windows",
+                              "They show on an empty workspace and step aside when you open a window",
+                              "widgets_autohide")):
+            self.rows.append(r)
+            g.add(r)
         self.widget_rows = []
         for r in (self.combo("Clock style", None,
                              [("split", "Split - hours in the accent colour"),
@@ -367,6 +370,20 @@ class Settings(Adw.ApplicationWindow):
 
     def apps_page(self):
         page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(title="Terminal and shell")
+        r = self.combo("Terminal", "Super+Enter opens it. Automatic: Kitty, or foot in virtual machines",
+                       [("auto", "Automatic"), ("kitty", "Kitty"), ("foot", "foot"),
+                        ("alacritty", "Alacritty (installs when picked)")], "terminal",
+                       on_change=self.set_terminal)
+        self.rows.append(r)
+        g.add(r)
+        self.shell_row = Adw.ComboRow(title="Shell", subtitle="What runs inside the terminal. "
+                                      "Zsh and Fish install when picked; asks for your password")
+        self.shells = [("bash", "Bash"), ("zsh", "Zsh"), ("fish", "Fish")]
+        self.shell_row.set_model(Gtk.StringList.new([l for _, l in self.shells]))
+        self.shell_row.connect("notify::selected", self.shell_changed)
+        g.add(self.shell_row)
+        page.add(g)
         self.apps_group = Adw.PreferencesGroup(
             title="Add apps",
             description="Installed from Arch's official repositories, together with any waiting "
@@ -410,12 +427,42 @@ class Settings(Adw.ApplicationWindow):
             (self.sec_group if row._sec else self.apps_group).add(row)
             self.app_rows.append(row)
 
+    def current_shell(self):
+        try:
+            import pwd
+            return os.path.basename(pwd.getpwuid(os.getuid()).pw_shell)
+        except (KeyError, ImportError):
+            return "bash"
+
+    def set_terminal(self, value):
+        self.queue("terminal", value)
+        if value == "alacritty" and not GLib.find_program_in_path("alacritty"):
+            root = "sudo" if os.path.isdir("/run/archiso") else "pkexec"
+            script = (f"{root} {BUNDLES} terminal-alacritty; echo; "
+                      "echo 'Press Enter to close this window.'; read _")
+            subprocess.Popen(["foot", "--title", "Installing Alacritty", "sh", "-c", script],
+                             start_new_session=True)
+
+    def shell_changed(self, row, _p):
+        if self.loading:
+            return
+        shell = self.shells[row.get_selected()][0]
+        if shell == self.current_shell():
+            return
+        root = "sudo" if os.path.isdir("/run/archiso") else "pkexec"
+        user = GLib.get_user_name()
+        script = (f"{root} /usr/local/lib/cyberdeck/set-shell {user} {shell}; echo; "
+                  "echo 'Press Enter to close this window.'; read _")
+        subprocess.Popen(["cyberdeck-terminal", "-T", f"Shell: {shell}", "sh", "-c", script],
+                         start_new_session=True)
+        self.toast(f"Changing your shell to {shell}...")
+
     def install_bundle(self, bid, title):
         # Progress shows in a terminal. The live session (no password) uses sudo; installed
         # systems ask for the password through polkit.
         root = "sudo" if os.path.isdir("/run/archiso") else "pkexec"
         script = f"{root} {BUNDLES} {bid}; echo; echo 'Press Enter to close this window.'; read _"
-        proc = Gio.Subprocess.new(["foot", "--title", f"Installing {title}", "sh", "-c", script],
+        proc = Gio.Subprocess.new(["cyberdeck-terminal", "-T", f"Installing {title}", "sh", "-c", script],
                                   Gio.SubprocessFlags.NONE)
         self.toast(f"Installing {title}...")
 
@@ -447,7 +494,7 @@ class Settings(Adw.ApplicationWindow):
         pw = Adw.ActionRow(title="Password", subtitle="Used to sign in, unlock and for sudo")
         b = Gtk.Button(label="Change...", valign=Gtk.Align.CENTER)
         b.connect("clicked", lambda _b: subprocess.Popen(
-            ["foot", "--title", "Change password", "sh", "-c",
+            ["cyberdeck-terminal", "-T", "Change password", "sh", "-c",
              "passwd; echo; echo Press Enter to close.; read _"], start_new_session=True))
         pw.add_suffix(b)
         g.add(pw)
@@ -485,6 +532,9 @@ class Settings(Adw.ApplicationWindow):
             r.set_active(bool(s.get("items", {}).get(r._item, True)))
         for r in getattr(self, "widget_rows", []):
             r.set_active(bool(s.get("widgets", {}).get(r._widget, True)))
+        for i, (val, _l) in enumerate(getattr(self, "shells", [])):
+            if val == self.current_shell():
+                self.shell_row.set_selected(i)
         for i, (val, _l) in enumerate(self.layout_row._options):
             if val == s.get("layout"):
                 self.layout_row.set_selected(i)

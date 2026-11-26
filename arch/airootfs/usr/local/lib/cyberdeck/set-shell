@@ -1,0 +1,26 @@
+#!/bin/bash
+# Change a user's login shell (CyberDeck Settings > Apps > Shell). Run as root (pkexec).
+#   set-shell USER bash|zsh|fish
+# Zsh and Fish are installed from Arch's official repositories first if needed (Zsh with its
+# autosuggestion and syntax-highlighting plugins). New terminal windows use the new shell.
+set -euo pipefail
+user=${1:-}; shell=${2:-}
+[ -n "$user" ] && id "$user" >/dev/null 2>&1 || { echo "no such user: $user" >&2; exit 2; }
+if [ -n "${PKEXEC_UID:-}" ] && [ "$(id -u "$user")" != "$PKEXEC_UID" ]; then
+    echo "you can only change your own shell" >&2; exit 1
+fi
+case "$shell" in
+    bash) pkgs=(); path=/bin/bash ;;
+    zsh)  pkgs=(zsh zsh-autosuggestions zsh-syntax-highlighting); path=/usr/bin/zsh ;;
+    fish) pkgs=(fish); path=/usr/bin/fish ;;
+    *) echo "shell must be bash, zsh or fish" >&2; exit 2 ;;
+esac
+missing=()
+for p in "${pkgs[@]}"; do pacman -Q "$p" >/dev/null 2>&1 || missing+=("$p"); done
+if [ ${#missing[@]} -gt 0 ]; then
+    echo "Installing ${missing[*]} from Arch's official repositories..."
+    pacman -S --needed --noconfirm "${missing[@]}"
+fi
+grep -qx "$path" /etc/shells || echo "$path" >> /etc/shells
+chsh -s "$path" "$user"
+echo "Your shell is now $shell. New terminal windows use it."

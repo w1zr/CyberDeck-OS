@@ -68,4 +68,4 @@ open=$(echo "$line" | cut -d'|' -f2)
 case "$open" in
     wireshark|zaproxy|ghidra|cutter) exec $open ;;
 esac
-exec foot --title "$name" sh -c "$open 2>&1 | less -R; echo; echo \"$name is ready in this terminal.\"; exec bash"
+exec cyberdeck-terminal -T "$name" sh -c "$open 2>&1 | less -R; echo; echo \"$name is ready in this terminal.\"; exec \"\${SHELL:-bash}\""

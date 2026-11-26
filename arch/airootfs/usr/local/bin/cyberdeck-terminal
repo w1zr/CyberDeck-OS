@@ -1,0 +1,41 @@
+#!/bin/sh
+# Opens your terminal (CyberDeck Settings > Apps > Terminal): Kitty, foot or Alacritty.
+#   cyberdeck-terminal                         a new terminal window (Super+Enter)
+#   cyberdeck-terminal [-T TITLE] [-a APP_ID] [COMMAND ARGS...]
+# "Automatic" uses Kitty, except in virtual machines, whose graphics Kitty can't draw on; there
+# it uses foot. A terminal that isn't installed falls back to foot.
+set -u
+title= appid=
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -T) title=$2; shift 2 ;;
+        -a) appid=$2; shift 2 ;;
+        --) shift; break ;;
+        *) break ;;
+    esac
+done
+
+want=$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/cyberdeck/terminal" 2>/dev/null || echo auto)
+in_vm() { v=$(systemd-detect-virt --vm 2>/dev/null); [ -n "$v" ] && [ "$v" != none ]; }
+case "$want" in
+    kitty|foot|alacritty) term=$want ;;
+    *) if in_vm; then term=foot; else term=kitty; fi ;;
+esac
+command -v "$term" >/dev/null 2>&1 || term=foot
+
+# the login shell as it is now (Settings > Apps > Shell applies without logging out)
+login_shell=$(getent passwd "$(id -un)" | cut -d: -f7)
+[ -x "${login_shell:-}" ] && export SHELL="$login_shell"
+
+case "$term" in
+    kitty)
+        set -- ${title:+--title "$title"} ${appid:+--class "$appid"} "$@"
+        exec kitty "$@" ;;
+    alacritty)
+        if [ $# -gt 0 ]; then set -- -e "$@"; fi
+        set -- ${title:+--title "$title"} ${appid:+--class "$appid"} "$@"
+        exec alacritty "$@" ;;
+    *)
+        set -- ${title:+--title "$title"} ${appid:+--app-id "$appid"} "$@"
+        exec foot "$@" ;;
+esac

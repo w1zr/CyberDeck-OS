@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal
+GenericName=Terminal
+Comment=Your terminal (choose Kitty, foot or Alacritty in CyberDeck Settings > Apps)
+Exec=cyberdeck-terminal
+Icon=utilities-terminal
+Terminal=false
+Categories=System;TerminalEmulator;
+Keywords=shell;prompt;command;commandline;console;kitty;foot;

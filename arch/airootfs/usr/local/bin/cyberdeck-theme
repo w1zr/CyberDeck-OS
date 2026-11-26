@@ -79,10 +79,64 @@ selection-background=$(hex "$ACCENT")
 selection-foreground=$(hex "$ACCENT_FG")
 regular0=$(hex "$BG_ALT")
 bright0=$(hex "$FG_DIM")
+regular3=$(hex "$ACCENT")
+bright3=$(hex "$ACCENT")
 regular6=$(hex "$ACCENT")
 bright6=$(hex "$ACCENT")
 regular7=$(hex "$FG")
 bright7=ffffff
+EOF
+
+# Kitty and Alacritty (new windows pick them up; Kitty windows also update live)
+mkdir -p "$CFG/kitty" "$CFG/alacritty"
+cat > "$CFG/kitty/colors.conf" <<EOF
+# CyberDeck theme: $NAME (written by cyberdeck-theme)
+background_opacity ${TERM_ALPHA}
+background ${BG}
+foreground ${FG}
+cursor ${ACCENT}
+cursor_text_color ${ACCENT_FG}
+selection_background ${ACCENT}
+selection_foreground ${ACCENT_FG}
+url_color ${ACCENT}
+active_border_color ${ACCENT}
+active_tab_background ${ACCENT}
+active_tab_foreground ${ACCENT_FG}
+inactive_tab_background ${BG_ALT}
+inactive_tab_foreground ${FG_DIM}
+color0 ${BG_ALT}
+color8 ${FG_DIM}
+color3 ${ACCENT}
+color11 ${ACCENT}
+color7 ${FG}
+color15 #ffffff
+EOF
+cat > "$CFG/alacritty/colors.toml" <<EOF
+# CyberDeck theme: $NAME (written by cyberdeck-theme)
+[window]
+opacity = ${TERM_ALPHA}
+
+[colors.primary]
+background = "${BG}"
+foreground = "${FG}"
+
+[colors.cursor]
+cursor = "${ACCENT}"
+text = "${ACCENT_FG}"
+
+[colors.selection]
+background = "${ACCENT}"
+text = "${ACCENT_FG}"
+
+[colors.normal]
+black = "${BG_ALT}"
+yellow = "${ACCENT}"
+white = "${FG}"
+
+[colors.bright]
+black = "${FG_DIM}"
+yellow = "${ACCENT}"
+white = "#ffffff"
 EOF
 
 # Apply live if the desktop is running
@@ -90,6 +144,7 @@ if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
     hyprctl reload >/dev/null 2>&1 || true
     pkill -SIGUSR2 -x waybar 2>/dev/null || true       # waybar reloads its style
     swaync-client -rs >/dev/null 2>&1 || true
+    pkill -SIGUSR1 -x kitty 2>/dev/null || true        # kitty re-reads its config
 
     [ "${1:-}" ] && notify-send -a CyberDeck "Theme: $NAME" 2>/dev/null || true
 fi
