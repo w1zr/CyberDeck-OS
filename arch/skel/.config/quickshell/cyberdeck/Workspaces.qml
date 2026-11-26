@@ -32,7 +32,7 @@ Row {
             readonly property bool used: ws.occupied(wid)
             width: ws.dots ? (active ? 22 : 8) : (active ? 28 : 18)
             height: Theme.barHeight - 14
-            Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            Behavior on width { Anim { base: 240; kind: "enter" } }
 
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
@@ -42,7 +42,7 @@ Row {
                 color: cell.active ? Theme.accent
                      : ws.dots ? (mouse.containsMouse ? Theme.fg : cell.used ? Theme.fgDim : Theme.hover)
                      : mouse.containsMouse ? Theme.hover : "transparent"
-                Behavior on color { ColorAnimation { duration: 150 } }
+                Behavior on color { ColorAnimation { duration: Motion.ms(160) } }
             }
             Text {
                 visible: !ws.dots

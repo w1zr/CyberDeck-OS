@@ -53,6 +53,7 @@ PanelWindow {
     Item {
         id: content
         visible: bar.shown
+        Reveal { active: bar.shown; rise: bar.bottom ? 10 : -10; from: 0.98; base: 320 }
         anchors {
             fill: parent
             leftMargin: bar.flat ? 10 : Theme.gap
@@ -116,11 +117,14 @@ PanelWindow {
             spacing: 14
 
             // island: logo (apps), now playing, workspaces, date + time chip, status, weather
-            BarText {
+            Image {                                         // CyberDeck logo: app launcher
                 visible: bar.style === "island"
-                icon: true; accent: true
-                text: ""                              // Arch logo: app launcher
-                onClicked: Sys.run("rofi -show drun")
+                anchors.verticalCenter: parent.verticalCenter
+                source: Theme.logo
+                sourceSize: Qt.size(20, 20)
+                width: 20; height: 20
+                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor
+                            onClicked: Sys.run("rofi -show drun") }
             }
             BarText {
                 visible: bar.style === "island" && bar.player !== null && Config.item("media")

@@ -5,6 +5,7 @@ GenericName=Settings
 Comment=Layout, colors, glass, bar, dock, wallpaper and system options
 Exec=cyberdeck-settings
 Icon=preferences-system
+StartupWMClass=org.cyberdeck.Settings
 Terminal=false
 Categories=Settings;DesktopSettings;
 Keywords=appearance;theme;taskbar;bar;dock;wallpaper;transparency;glass;layout;hostname;

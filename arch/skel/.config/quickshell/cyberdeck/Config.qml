@@ -22,7 +22,12 @@ Singleton {
     property string workspaceStyle: "dots"   // dots | numbers
     property string clockStyle: "split"      // split (two-tone "19 45") | stacked | classic
     property string statsStyle: "bars"       // bars | rings
+    property bool animations: true
+    property string motionPreset: "smooth"   // snappy | smooth | bouncy | calm | off
+    property real motionLength: 1.0          // 0.5 (quick) .. 2 (slow)
+    property bool motionShell: true          // bar, dock, popups and widgets animate
     property bool dock: false
+    property string dockIcons: "original"    // original | tinted
     property var pinned: []
 
     function item(name) { return items[name] === undefined ? true : items[name]; }
@@ -50,6 +55,11 @@ Singleton {
                 config.workspaceStyle = s.workspace_style === "numbers" ? "numbers" : "dots";
                 config.clockStyle = ["split", "stacked", "classic"].includes(s.clock_style) ? s.clock_style : "split";
                 config.statsStyle = s.stats_style === "rings" ? "rings" : "bars";
+                config.animations = s.animations === undefined ? true : !!s.animations;
+                config.motionPreset = ["snappy", "smooth", "bouncy", "calm", "off"].includes(s.motion) ? s.motion : "smooth";
+                config.motionLength = Math.max(0.5, Math.min(2, Number(s.motion_length) || 1));
+                config.motionShell = s.motion_shell === undefined ? true : !!s.motion_shell;
+                config.dockIcons = s.dock_icons === "tinted" ? "tinted" : "original";
                 config.dock = !!s.dock && (s.bar_engine || "cyberdeck") === "cyberdeck";
                 config.pinned = s.pinned || [];
             } catch (e) { console.warn("settings.json:", e); }

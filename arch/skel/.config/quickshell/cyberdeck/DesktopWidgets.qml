@@ -29,6 +29,7 @@ Scope {
         Column {
             id: col
             spacing: 16
+            Reveal { active: left.visible; rise: 20; base: 520 }
 
             // ---- clock ----
             Column {
@@ -132,11 +133,11 @@ Scope {
             GlassCard {
                 visible: Config.widget("stats")
                 width: Config.statsStyle === "rings" ? 300 : 290
-                height: Config.statsStyle === "rings" ? 110 : 122
+                height: Config.statsStyle === "rings" ? 110 : 140
                 Column {
                     visible: Config.statsStyle !== "rings"
                     anchors.centerIn: parent
-                    spacing: 8
+                    spacing: 10
                     StatBar { label: "CPU"; value: Sys.cpu }
                     StatBar { label: "Memory"; value: Sys.mem }
                     StatBar { label: "Disk"; value: Sys.disk }
@@ -171,6 +172,7 @@ Scope {
         Column {
             id: rcol
             spacing: 16
+            Reveal { active: right.visible; rise: 20; base: 600 }
 
             GlassCard {
                 visible: Config.widget("calendar")

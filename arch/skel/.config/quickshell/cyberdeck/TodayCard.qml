@@ -35,6 +35,7 @@ PanelWindow {
         border.color: Theme.line
         focus: true
         Keys.onEscapePressed: Popups.todayOpen = false
+        Reveal { active: card.visible; rise: Config.barPosition === "bottom" ? 14 : -14; from: 0.94 }
 
         RowLayout {
             anchors.fill: parent

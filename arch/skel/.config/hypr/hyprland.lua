@@ -22,6 +22,14 @@ hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 hl.env("GDK_BACKEND", "wayland,x11")
+-- Virtual machines: GTK 4's GPU renderer can lose its connection on their emulated 3D, so GTK
+-- apps draw on the CPU there (real hardware keeps the GPU renderer).
+local vf = io.popen("systemd-detect-virt --vm 2>/dev/null")
+if vf then
+    local virt = vf:read("*l")
+    vf:close()
+    if virt and virt ~= "" and virt ~= "none" then hl.env("GSK_RENDERER", "cairo") end
+end
 
 ---------------- start-up ----------------
 hl.on("hyprland.start", function()
@@ -81,9 +89,19 @@ hl.config({
     },
 })
 
+-- Motion curves (Settings > Motion picks which are used where; cyberdeck-apply writes look.motion).
+-- md_*: Material 3 motion tokens - emphasized decelerate (arriving), emphasized accelerate
+-- (leaving) and standard (moving in place). Springs: pop (firm) and bounce (playful overshoot).
+hl.curve("md_decel", { type = "bezier", points = { {0.05, 0.7}, {0.1, 1} } })
+hl.curve("md_accel", { type = "bezier", points = { {0.3, 0}, {0.8, 0.15} } })
+hl.curve("md_std", { type = "bezier", points = { {0.2, 0}, {0, 1} } })
+hl.curve("calm", { type = "bezier", points = { {0.4, 0}, {0.2, 1} } })
 hl.curve("smooth", { type = "bezier", points = { {0.25, 1}, {0.5, 1} } })
 hl.curve("pop", { type = "spring", mass = 1, stiffness = 260, damping = 22 })
-if look.quick_motion then
+hl.curve("bounce", { type = "spring", mass = 1, stiffness = 190, damping = 13 })
+if type(look.motion) == "table" then
+    for _, a in ipairs(look.motion) do hl.animation(a) end
+elseif look.quick_motion then
     -- Light effects (virtual machines, slow graphics): short, simple motion
     hl.animation({ leaf = "windows", enabled = true, speed = 2, bezier = "smooth", style = "popin 92%" })
     hl.animation({ leaf = "border", enabled = false })

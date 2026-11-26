@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Tinted app icons for the dock (Settings > Bar > Dock icons > Tinted).
+
+    tint-icons ACCENT NAME...      e.g. tint-icons "#e8b05c" firefox thunar foot
+
+Each icon (looked up in the current icon theme) is redrawn in shades of the accent colour:
+dark parts become a deep shade, light parts a pale one, transparency is kept. Results are cached
+in ~/.cache/cyberdeck/tint/<accent>/<name>.png, so each icon is made once per colour. This runs
+on the CPU, so it works on every graphics setup (no shaders needed)."""
+import os
+import re
+import sys
+
+import gi
+gi.require_version("Gtk", "4.0")
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import Gdk, GdkPixbuf, GLib, Gtk  # noqa: E402
+
+SIZE = 128
+
+
+def hex_rgb(s):
+    s = s.strip().lstrip("#")
+    return tuple(int(s[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def lookup(theme, name):
+    if os.path.isabs(name):
+        return name if os.path.exists(name) else None
+    for n in (name, "application-x-executable"):
+        if theme.has_icon(n):
+            p = theme.lookup_icon(n, None, SIZE, 1, Gtk.TextDirection.LTR, 0)
+            f = p.get_file()
+            if f and f.get_path():
+                return f.get_path()
+    return None
+
+
+def tint(src, dst, accent):
+    pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(src, SIZE, SIZE, True)
+    if not pb.get_has_alpha():
+        pb = pb.add_alpha(False, 0, 0, 0)
+    w, h, rs, nc = pb.get_width(), pb.get_height(), pb.get_rowstride(), pb.get_n_channels()
+    px = bytearray(pb.get_pixels())
+    ar, ag, ab = accent
+    # dark end: the accent at 25%; light end: the accent mixed 40% toward white
+    dark = (ar * 0.25, ag * 0.25, ab * 0.25)
+    light = (ar + (255 - ar) * 0.40, ag + (255 - ag) * 0.40, ab + (255 - ab) * 0.40)
+    for y in range(h):
+        row = y * rs
+        for x in range(w):
+            i = row + x * nc
+            if px[i + 3] == 0:
+                continue
+            lum = (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) / 255
+            t = min(1.0, max(0.0, (lum - 0.08) / 0.84))
+            px[i] = int(dark[0] + (light[0] - dark[0]) * t)
+            px[i + 1] = int(dark[1] + (light[1] - dark[1]) * t)
+            px[i + 2] = int(dark[2] + (light[2] - dark[2]) * t)
+    out = GdkPixbuf.Pixbuf.new_from_bytes(GLib.Bytes.new(bytes(px)), GdkPixbuf.Colorspace.RGB,
+                                          True, 8, w, h, rs)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    out.savev(dst + ".tmp", "png", [], [])
+    os.replace(dst + ".tmp", dst)
+
+
+def main(argv):
+    if len(argv) < 2:
+        print(__doc__, file=sys.stderr)
+        return 2
+    accent = argv[0]
+    if not re.fullmatch(r"#?[0-9a-fA-F]{6}", accent):
+        print("accent must be #rrggbb", file=sys.stderr)
+        return 2
+    rgb = hex_rgb(accent)
+    cache = os.path.join(os.path.expanduser("~/.cache/cyberdeck/tint"), accent.lstrip("#").lower())
+    try:
+        Gtk.init()
+    except Exception:
+        pass
+    display = Gdk.Display.get_default()
+    theme = Gtk.IconTheme.get_for_display(display) if display else Gtk.IconTheme()
+    for name in argv[1:]:
+        safe = re.sub(r"[^A-Za-z0-9._-]", "_", name)
+        dst = os.path.join(cache, safe + ".png")
+        if os.path.exists(dst):
+            continue
+        src = lookup(theme, name)
+        if not src:
+            continue
+        try:
+            tint(src, dst, rgb)
+        except Exception as e:          # a broken icon file must not stop the others
+            print(f"{name}: {e}", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

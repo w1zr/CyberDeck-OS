@@ -24,6 +24,7 @@ Singleton {
     readonly property color hover: Qt.rgba(fg.r, fg.g, fg.b, 0.10)
 
     readonly property string font: "Inter"
+    readonly property string logo: "file:///usr/share/icons/hicolor/scalable/apps/cyberdeck-mark.svg"
     readonly property string iconFont: "JetBrainsMono Nerd Font"
     readonly property int barHeight: Config.barSize === "compact" ? 30 : Config.barSize === "large" ? 42 : 36
     readonly property int fontSize: Config.barSize === "compact" ? 12 : Config.barSize === "large" ? 14 : 13

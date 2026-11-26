@@ -81,6 +81,7 @@ class Settings(Adw.ApplicationWindow):
         stack = Adw.ViewStack()
         for name, title, icon, page in (
             ("look", "Look", "preferences-desktop-appearance-symbolic", self.look_page()),
+            ("motion", "Motion", "media-playback-start-symbolic", self.motion_page()),
             ("bar", "Bar", "view-app-grid-symbolic", self.bar_page()),
             ("wallpaper", "Wallpaper", "preferences-desktop-wallpaper-symbolic", self.wall_page()),
             ("apps", "Apps", "system-software-install-symbolic", self.apps_page()),
@@ -152,16 +153,21 @@ class Settings(Adw.ApplicationWindow):
         row.connect("notify::active", lambda r, _p: self.queue(key, r.get_active()))
         return row
 
-    def slider(self, title, subtitle, key, lo, hi, step=1):
+    def slider(self, title, subtitle, key, lo, hi, step=1, factor=1):
+        """factor: the setting is the shown value / factor (e.g. 100 for a percent of 1.0)"""
         row = Adw.ActionRow(title=title, subtitle=subtitle or "")
         scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, lo, hi, step)
         scale.set_size_request(240, -1)
         scale.set_draw_value(True)
         scale.set_value_pos(Gtk.PositionType.RIGHT)
         scale.set_valign(Gtk.Align.CENTER)
-        scale.connect("value-changed", lambda sc: self.queue(key, int(sc.get_value())))
+        if factor == 1:
+            scale.connect("value-changed", lambda sc: self.queue(key, int(sc.get_value())))
+        else:
+            scale.connect("value-changed", lambda sc: self.queue(key, round(sc.get_value() / factor, 2)))
         row.add_suffix(scale)
         row._scale = scale
+        row._factor = factor
         row._key = key
         return row
 
@@ -209,8 +215,16 @@ class Settings(Adw.ApplicationWindow):
         self.rows.append(r)
         g.add(r)
         self.widget_rows = []
+        for r in (self.combo("Clock style", None,
+                             [("split", "Split - hours in the accent colour"),
+                              ("stacked", "Stacked - hours over minutes"),
+                              ("classic", "Classic - 7:45 PM")], "clock_style"),
+                  self.combo("Usage style", None, [("bars", "Bars"), ("rings", "Rings")], "stats_style")):
+            self.rows.append(r)
+            g.add(r)
         for key, title in (("clock", "Big clock"), ("weather", "Weather"),
-                           ("stats", "CPU, memory and disk gauges"), ("music", "Now playing")):
+                           ("stats", "CPU, memory and disk"), ("music", "Now playing"),
+                           ("calendar", "Calendar"), ("todo", "To-do list")):
             wr = Adw.SwitchRow(title=title)
             wr._widget = key
             wr.connect("notify::active", self.widget_changed)
@@ -221,12 +235,49 @@ class Settings(Adw.ApplicationWindow):
         g = Adw.PreferencesGroup(title="Windows")
         for r in (self.slider("Corner rounding", None, "rounding", 0, 30),
                   self.slider("Gaps", "Space around windows", "gaps", 0, 40),
-                  self.switch("Animations", None, "animations"),
                   self.switch("System info in new terminals",
                               "Shows the CyberDeck logo and system details when a terminal opens",
                               "terminal_fetch")):
             self.rows.append(r)
             g.add(r)
+        page.add(g)
+        return page
+
+    def motion_page(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(title="Motion",
+                                 description="How windows, workspaces, menus and the shell move")
+        for r in (
+            self.switch("Animations", "Off: everything appears at once", "animations"),
+            self.combo("Style", "Smooth eases things into place; Bouncy overshoots a little",
+                       [("smooth", "Smooth"), ("snappy", "Snappy - short and quick"),
+                        ("bouncy", "Bouncy - springy"), ("calm", "Calm - slow and soft"),
+                        ("off", "Off")], "motion"),
+            self.slider("Animation length", "100 = normal; lower is quicker, higher is slower",
+                        "motion_length", 50, 200, 10, factor=100),
+        ):
+            self.rows.append(r)
+            g.add(r)
+        page.add(g)
+
+        g = Adw.PreferencesGroup(title="What moves")
+        for r in (
+            self.combo("Windows opening and closing", None,
+                       [("popin", "Pop in - grow from the centre"), ("slide", "Slide"),
+                        ("fade", "Fade"), ("none", "No animation")], "motion_windows"),
+            self.combo("Switching workspaces", None,
+                       [("slide", "Slide sideways"), ("slidevert", "Slide up and down"),
+                        ("slidefade", "Slide and fade"), ("fade", "Fade"),
+                        ("none", "No animation")], "motion_workspaces"),
+            self.switch("Launcher, menus and notifications", None, "motion_popups"),
+            self.switch("Bar, dock, cards and widgets", "CyberDeck Shell", "motion_shell"),
+        ):
+            self.rows.append(r)
+            g.add(r)
+        page.add(g)
+        g = Adw.PreferencesGroup(
+            description="In virtual machines, Look > Effects > Automatic keeps motion short so it "
+                        "stays smooth; choose Full there for every animation.")
         page.add(g)
         return page
 
@@ -247,10 +298,15 @@ class Settings(Adw.ApplicationWindow):
                         ("panel", "Flat - solid strip"),
                         ("notch", "Notch - centre joined to the edge")], "bar_style"),
             self.switch("Hide until the mouse touches the edge", "CyberDeck Shell", "bar_autohide"),
+            self.combo("Workspaces", "CyberDeck Shell",
+                       [("dots", "Dots - the current one is a pill"), ("numbers", "Numbers")],
+                       "workspace_style"),
             self.combo("Size", None, [("compact", "Compact"), ("normal", "Normal"),
                                       ("large", "Large")], "bar_size"),
             self.switch("Open apps in the bar", "Like a Windows taskbar", "taskbar"),
-            self.switch("Dock", "Pinned and open apps along the bottom, like a Mac", "dock"),
+            self.switch("Dock", "Pinned and open apps; icons grow under the pointer", "dock"),
+            self.combo("Dock icons", "Tinted recolours every app icon in the theme's accent",
+                       [("original", "Original colours"), ("tinted", "Tinted")], "dock_icons"),
         ):
             self.rows.append(r)
             g.add(r)
@@ -424,7 +480,7 @@ class Settings(Adw.ApplicationWindow):
             elif isinstance(r, Adw.SwitchRow):
                 r.set_active(bool(v))
             elif hasattr(r, "_scale") and v is not None:
-                r._scale.set_value(v)
+                r._scale.set_value(float(v) * r._factor)
         for r in self.item_rows:
             r.set_active(bool(s.get("items", {}).get(r._item, True)))
         for r in getattr(self, "widget_rows", []):

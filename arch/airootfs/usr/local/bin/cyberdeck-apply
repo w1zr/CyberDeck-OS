@@ -31,6 +31,12 @@ DEFAULTS = {
     "rounding": 14,               # window corner radius, px
     "gaps": 14,                   # space around windows, px
     "animations": True,
+    "motion": "smooth",           # snappy | smooth | bouncy | calm | off (Settings > Motion)
+    "motion_length": 1.0,         # 0.5 quick .. 2.0 slow
+    "motion_workspaces": "slide", # slide | slidevert | slidefade | fade | none
+    "motion_windows": "popin",    # popin | slide | fade | none (windows opening and closing)
+    "motion_popups": True,        # launcher, notifications and menus animate
+    "motion_shell": True,         # CyberDeck Shell: bar, dock, popups and widgets animate
     "effects": "auto",            # auto | full | light (light: no blur or shadows, quick motion)
     "terminal_fetch": True,       # system info (fastfetch) when a terminal window opens
     "scale": 1.0,                 # display scale
@@ -46,6 +52,7 @@ DEFAULTS = {
     "workspace_style": "dots",    # bar workspaces: dots | numbers
     "bar_size": "normal",         # compact | normal | large
     "dock": True,                 # pinned and open apps along the bottom
+    "dock_icons": "original",     # original | tinted (app icons in the theme's accent colour)
     "pinned": ["firefox", "thunar", "foot", "cyberdeck-settings"],  # dock apps
     "taskbar": False,             # open apps in the main bar (Windows-style)
     "items": {
@@ -488,6 +495,63 @@ def light_effects(s):
     return e == "light" or (e == "auto" and in_vm())
 
 
+# Motion presets (Settings > Motion). Speeds are Hyprland's (1 = 100 ms). Curves are defined in
+# hyprland.lua: md_decel / md_accel / md_std are Material 3's emphasized-decelerate,
+# emphasized-accelerate and standard easings; "bounce" and "pop" are springs; "calm" is soft.
+MOTION = {
+    #           windows in         windows out        fade               layers (popups)    workspaces
+    "snappy": [(2.5, "md_decel"), (1.6, "md_accel"), (1.8, "md_std"), (2.0, "md_decel"), (2.6, "md_decel")],
+    "smooth": [(4.0, "md_decel"), (2.4, "md_accel"), (3.0, "md_std"), (3.4, "md_decel"), (4.4, "md_decel")],
+    "bouncy": [(5.0, "@bounce"), (2.4, "md_accel"), (3.0, "md_std"), (4.0, "@pop"), (5.0, "@pop")],
+    "calm": [(6.5, "calm"), (4.0, "calm"), (5.0, "calm"), (5.0, "calm"), (7.0, "calm")],
+}
+
+
+def motion_lua(s):
+    """Hyprland animation list for cyberdeck_look.lua, or None for Hyprland's defaults off."""
+    preset = s.get("motion", "smooth")
+    if not s["animations"] or preset == "off":
+        return "{}"
+    light = light_effects(s)
+    if light:
+        preset = "snappy"
+    rows = MOTION.get(preset, MOTION["smooth"])
+    ln = max(0.5, min(2.0, float(s.get("motion_length", 1.0))))
+
+    def anim(leaf, row, style=None, on=True):
+        speed, curve = row
+        a = {"leaf": leaf, "enabled": on, "speed": round(speed * ln, 2)}
+        if curve.startswith("@"):
+            a["spring"] = curve[1:]
+        else:
+            a["bezier"] = curve
+        if style:
+            a["style"] = style
+        parts = []
+        for k, v in a.items():
+            parts.append(f'{k} = {str(v).lower() if isinstance(v, bool) else repr(v) if isinstance(v, str) else v}')
+        return "{ " + ", ".join(parts) + " }"
+
+    win = s.get("motion_windows", "popin")
+    pop = "70%" if preset == "bouncy" else "88%"
+    wstyle = {"popin": f"popin {pop}", "slide": "slide", "fade": None}.get(win)
+    ws = s.get("motion_workspaces", "slide")
+    wsstyle = {"slide": "slide", "slidevert": "slidevert", "slidefade": "slidefade 20%",
+               "fade": "fade"}.get(ws)
+    out = [
+        anim("windowsIn", rows[0], wstyle, win != "none"),
+        anim("windowsOut", rows[1], wstyle if win != "popin" else "popin 90%", win != "none"),
+        anim("windowsMove", rows[0]),
+        anim("border", rows[2], None, not light),
+        anim("fade", rows[2]),
+        anim("layersIn", rows[3], "slide" if preset != "calm" else "fade", bool(s.get("motion_popups", True))),
+        anim("layersOut", rows[1], "fade", bool(s.get("motion_popups", True))),
+        anim("workspaces", rows[4], wsstyle, ws != "none"),
+    ]
+    nl = chr(10) + " " * 8
+    return "{" + nl + ("," + nl).join(out) + "," + chr(10) + "    }"
+
+
 def hypr_look(s):
     t = clamp(int(s["transparency"]), 0, 100)
     active = round(1.0 - 0.22 * t / 100, 2)
@@ -511,6 +575,7 @@ return {{
     animations = {str(bool(s["animations"])).lower()},
     shadows = {str(not light).lower()},
     quick_motion = {str(light).lower()},     -- shorter, simpler animations
+    motion = {motion_lua(s)},
     scale = {float(s["scale"])},
 }}
 """
@@ -647,7 +712,8 @@ def main(argv):
         before = (s.get("bar_engine"), s.get("dock"), s.get("bar_position"), s.get("pinned"))
         for pair in argv[1:]:
             k, _, v = pair.partition("=")
-            v = parse_value(v)
+            # text settings stay text ("off" is a blur/motion choice, not False)
+            v = v if isinstance(DEFAULTS.get(k), str) else parse_value(v)
             if k == "layout" and v in LAYOUTS:
                 s.update(LAYOUTS[v])
             if k.startswith("items.") and k[6:] in s["items"]:

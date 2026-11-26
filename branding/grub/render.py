@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Render the CyberDeck GRUB theme pictures: background.png (dark gradient with the CyberDeck
-mark and name) and select_c.png (the cyan selection bar). Original artwork.
+mark and name) and select_c.png (the amber selection bar). Original artwork.
 
     render.py OUTDIR
     render.py --syslinux FILE      640x480 splash for the live USB's BIOS menu
@@ -15,24 +15,38 @@ W, H = 1920, 1080
 
 
 def mark(c, cx, cy, s):
-    """The CyberDeck mark (hexagonal C with a cyan node), s = height."""
+    """The CyberDeck mark: three fanned cards (a deck), the front one amber with a >_ prompt.
+    s = overall height. Same shape as branding/logo-mark.svg."""
+    def card(deg):
+        c.save()
+        c.translate(-70, 50); c.rotate(math.radians(deg)); c.translate(70, -50)
+        r, x, y, w, h = 20, -70, -50, 140, 100
+        c.new_sub_path()
+        c.arc(x + w - r, y + r, r, -math.pi / 2, 0)
+        c.arc(x + w - r, y + h - r, r, 0, math.pi / 2)
+        c.arc(x + r, y + h - r, r, math.pi / 2, math.pi)
+        c.arc(x + r, y + r, r, math.pi, 1.5 * math.pi)
+        c.close_path()
     c.save()
     c.translate(cx, cy)
-    c.scale(s / 190, s / 190)
-    c.set_source_rgb(0.96, 0.96, 0.96)
-    c.set_line_width(34)
-    c.set_line_join(cairo.LINE_JOIN_MITER)
-    c.move_to(50, -78); c.line_to(-36, -78); c.line_to(-79, 0); c.line_to(-36, 78); c.line_to(50, 78)
-    c.stroke()
-    c.set_source_rgb(0.133, 0.827, 0.933)
-    r, x, y, w, h = 7, 52, -18, 36, 36
-    c.new_sub_path()
-    c.arc(x + w - r, y + r, r, -math.pi / 2, 0)
-    c.arc(x + w - r, y + h - r, r, 0, math.pi / 2)
-    c.arc(x + r, y + h - r, r, math.pi / 2, math.pi)
-    c.arc(x + r, y + r, r, math.pi, 1.5 * math.pi)
-    c.close_path()
+    c.scale(s / 160, s / 160)
+    c.translate(-4, -10)
+    for deg, a in ((16, 0.30), (6, 0.62)):
+        card(deg); c.set_source_rgba(1, 1, 1, a); c.fill(); c.restore()
+    card(-6)
+    c.set_source_rgb(0.910, 0.690, 0.361)          # #e8b05c
     c.fill()
+    ink = (0.090, 0.067, 0.039)                     # #17110a
+    c.set_source_rgb(*ink)
+    c.set_line_width(15)
+    c.set_line_cap(cairo.LINE_CAP_ROUND)
+    c.set_line_join(cairo.LINE_JOIN_ROUND)
+    c.move_to(-42, -20); c.line_to(-18, 2); c.line_to(-42, 24)
+    c.stroke()
+    c.move_to(1, 22); c.line_to(27, 22)
+    c.set_line_width(14)
+    c.stroke()
+    c.restore()                                     # card(-6)
     c.restore()
 
 
@@ -58,7 +72,7 @@ def background(path):
 def select_bar(path):
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, 8, 8)
     c = cairo.Context(surf)
-    c.set_source_rgb(0.133, 0.827, 0.933)
+    c.set_source_rgb(0.910, 0.690, 0.361)
     c.paint()
     surf.write_to_png(path)
 

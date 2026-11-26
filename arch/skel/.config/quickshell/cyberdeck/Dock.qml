@@ -4,6 +4,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Io
 import Quickshell.Widgets
 import Quickshell.Services.Mpris
 
@@ -27,6 +28,31 @@ PanelWindow {
     implicitHeight: base + grow + 30
     color: "transparent"
     mask: Region { item: box }
+
+    // ---- tinted icons (Settings > Bar > Dock icons): recoloured copies made by tint-icons ----
+    readonly property bool tinted: Config.dockIcons === "tinted"
+    readonly property string accentHex: Theme.accent.toString().slice(1, 7).toLowerCase()
+    readonly property string tintDir: Quickshell.env("HOME") + "/.cache/cyberdeck/tint/" + accentHex + "/"
+    property int tintRev: 0                  // bumps when new tinted copies are ready
+    function iconName(item) { return item.entry && item.entry.icon ? item.entry.icon : item.key; }
+    function iconSource(item) {
+        const n = iconName(item);
+        if (tinted && tintRev > 0)
+            return "file://" + tintDir + n.replace(/[^A-Za-z0-9._-]/g, "_") + ".png";
+        return Quickshell.iconPath(n, "application-x-executable");
+    }
+    function makeTints() {
+        if (!tinted) return;
+        tinter.command = ["/usr/local/lib/cyberdeck/tint-icons", "#" + accentHex].concat(apps.map(iconName));
+        tinter.running = true;
+    }
+    onTintedChanged: makeTints()
+    onAccentHexChanged: { tintRev = 0; makeTints(); }
+    onAppsChanged: makeTints()
+    Process {
+        id: tinter
+        onExited: dock.tintRev++
+    }
 
     function entryFor(id) {
         if (!id) return null;
@@ -76,6 +102,7 @@ PanelWindow {
         border.width: 1
 
         HoverHandler { id: hover }
+        Reveal { active: dock.visible; rise: dock.atTop ? -24 : 24; from: 0.9; base: 460 }
 
         Row {
             id: row
@@ -85,7 +112,7 @@ PanelWindow {
             spacing: 8
 
             DockButton {                         // all apps
-                glyph: ""
+                image: Theme.logo
                 onClicked: Sys.run("rofi -show drun")
             }
             Rectangle { width: 1; height: dock.base - 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 7; color: Theme.line }
@@ -106,15 +133,14 @@ PanelWindow {
                     width: dock.base + dock.grow * near
                     height: dock.base
                     anchors.bottom: parent.bottom
-                    Behavior on width { NumberAnimation { duration: 90 } }
+                    Behavior on width { Anim { base: 110 } }
 
                     IconImage {
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: 2
                         implicitSize: parent.width - 4
-                        source: Quickshell.iconPath(cell.modelData.entry ? cell.modelData.entry.icon : cell.modelData.key,
-                                                    "application-x-executable")
+                        source: dock.iconSource(cell.modelData)
                     }
                     Row {                         // open windows
                         anchors.horizontalCenter: parent.horizontalCenter
