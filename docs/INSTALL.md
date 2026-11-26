@@ -84,11 +84,19 @@ existing Arch system (packages from Arch's official repos, your configs backed u
   (https://github.com/ValveSoftware/steam-for-linux/issues/13893), seen on many distributions.
   Close every Steam process and start Steam again; on laptops with NVIDIA graphics, starting it
   on the built-in graphics has helped others.
-- **CyberDeck Shell** (the bar, Quickshell): Settings > Bar > Style: Island (one pill in the
-  middle), Islands, Pills, Flat or Notch; top or bottom; hide until the mouse touches the edge.
-  Click the clock for the Today card (calendar, weather, CPU/memory/disk). Settings > Look >
-  Desktop widgets adds a big clock, weather, gauges and now playing to the desktop. Waybar is
-  still there as the classic bar (Settings > Bar > Bar).
+- **CyberDeck Shell** (Quickshell): the island bar in the middle (logo, music, workspace dots,
+  date, time, status, weather); other styles: Islands, Pills, Flat, Notch. Click the time for the
+  Today card. The **dock** along the bottom: pinned and open apps, icons grow under the pointer,
+  dots show open windows; click switches to an app, middle-click opens another window,
+  right-click closes it; icons Original or **Tinted** in the theme colour (Settings > Bar and dock).
+  **Desktop widgets**: a big two-tone clock, weather, usage, music, a calendar and a to-do list;
+  they step aside while windows are open (Settings > Look). Waybar is still there as the classic bar.
+- **Motion** (Settings > Motion): Smooth, Snappy, Bouncy, Calm or Off, how long animations take,
+  and what moves (windows, workspaces, menus and notifications, the shell).
+- **Terminal and shell** (Settings > Apps): Kitty (foot in virtual machines, whose graphics Kitty
+  can't use) or Alacritty; Bash, Zsh or Fish. Zsh and Fish install when picked.
+- **Lock screen** (Super+L): the date over a big clock, your picture and a greeting; type your
+  password and press Enter. **Sign-in screen**: press any key to sign in.
 - **Smooth in virtual machines**: Settings > Look > Effects is Automatic, which turns off blur and
   shadows and shortens animations in a VM (their 3D is slow); choose Full for the glass look.
 - **Weather**: click the weather pill for a 3-day forecast (from wttr.in; turn it off in Settings > Bar).
@@ -98,13 +106,14 @@ existing Arch system (packages from Arch's official repos, your configs backed u
 | Keys | Does |
 |---|---|
 | Super+Space | app launcher |
-| Super+Enter | terminal |
+| Super+Enter | terminal (Kitty, foot or Alacritty: Settings > Apps) |
 | Super+E / Super+B | files / Firefox |
 | Super+Q | close window |
 | Super+F / Super+V | fullscreen / float window |
-| Super+I | **CyberDeck Settings**: layout (CyberDeck, Mac-style, Windows-style), theme, transparency and blur, bar position/style/items, dock, clock, wallpaper, device name, lock timer, display scale |
-| Super+T | colour theme (Mono, Forest, Ember, Cyber) |
-| Super+W | wallpaper (add your own in Settings > Wallpaper, or to `~/Pictures/Wallpapers`) |
+| Super+I | **CyberDeck Settings**: Home (quick switches), Look (layout, theme, glass, widgets), Motion, Bar and dock, Wallpaper, Apps (terminal, shell, app bundles), System |
+| Super+T | colour theme (Dusk, Cyber, Ember, Forest, Mono, Ocean, Rose, Sand, Violet, From wallpaper) |
+| Super+W | wallpaper picker: arrows to browse, Enter to set (add your own in Settings > Wallpaper, or to `~/Pictures/Wallpapers`) |
+| Super+Tab | overview: every workspace and its windows; type to find a window |
 | Super+Shift+Enter | showcase layout (btop, fastfetch, matrix, cava) |
 | Super+N | dashboard: Wi-Fi and Bluetooth toggles, theme, wallpaper, screenshot, Settings, lock, power, volume, media, notifications |
 | Super+/ | list of all shortcuts |
