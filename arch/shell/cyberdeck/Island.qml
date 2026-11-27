@@ -151,12 +151,12 @@ PanelWindow {
                     asynchronous: true
                     visible: status === Image.Ready
                 }
-                Text {
-                    anchors.centerIn: parent
+                Glyph {
+                    anchors.fill: parent
                     visible: cover.status !== Image.Ready     // no cover: a music note
                     text: "󰎆"
                     color: Theme.accent
-                    font.family: Theme.iconFont; font.pixelSize: 26
+                    size: 26
                 }
             }
             Column {
@@ -192,11 +192,11 @@ PanelWindow {
                         required property var modelData
                         width: 34; height: 34; radius: 17
                         color: modelData.act === "toggle" ? Theme.accent : (b.containsMouse ? Theme.hover : "transparent")
-                        Text {
-                            anchors.centerIn: parent
+                        Glyph {
+                            anchors.fill: parent
                             text: parent.modelData.glyph
                             color: parent.modelData.act === "toggle" ? Theme.accentFg : Theme.fg
-                            font.family: Theme.iconFont; font.pixelSize: 17
+                            size: 17
                         }
                         MouseArea {
                             id: b

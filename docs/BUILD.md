@@ -27,7 +27,7 @@ open, the build writes a timestamped copy next to it instead of failing.
   - turns off releng's SSH server, cloud-init and boot-time waits;
   - installs `cyberdeck-desktop` with pacman (so installed systems can update it), copies the
     rest of `airootfs/` (live-USB and system settings) and `skel/` (per-user settings: the
-    Hyprland loader, Waybar, foot, rofi, swaync, fastfetch) into the image, renders the artwork
+    Hyprland loader, Waybar, foot, rofi, fastfetch) into the image, renders the artwork
     from `branding/`, sets up the live user, and runs `mkarchiso`;
   - copies the local package repository to `out/repo/` for `arch/release.sh repo`.
 - The installer (`arch/calamares/`) copies the live image to disk. Then

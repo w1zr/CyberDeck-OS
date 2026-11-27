@@ -35,6 +35,7 @@ Singleton {
     property string motionCurve: "style"     // style | glide | inout | expressive | linear
     property real motionSpeedShell: 1.0      // Settings > Motion > Desktop speed (percent / 100)
     property bool motionShell: true          // bar, dock, popups and widgets animate
+    property bool infiniteDesktop: false     // Settings > Windows > Infinite desktop (InfiniteDesktop.qml)
     property bool islandVolume: true         // Settings > Bar and dock > Dynamic island
     property bool islandMusic: true
     property bool dock: false
@@ -46,6 +47,7 @@ Singleton {
     property bool dockMedia: true
     property bool barMenuButton: true
     property bool barDate: true
+    property bool desktop: true               // false: Waybar draws the bar (the shell keeps notifications)
     property int workspaceCount: 0            // 0 = 1-4 plus any in use
     property var pinned: []
 
@@ -99,6 +101,7 @@ Singleton {
                 config.motionCurve = ["glide", "inout", "expressive", "linear"].includes(s.motion_curve) ? s.motion_curve : "style";
                 config.motionSpeedShell = Math.max(0.3, Math.min(3, (Number(s.motion_speed_shell) || 100) / 100));
                 config.motionShell = s.motion_shell === undefined ? true : !!s.motion_shell;
+                config.infiniteDesktop = !!s.infinite_desktop;
                 config.islandVolume = s.island_volume === undefined ? true : !!s.island_volume;
                 config.islandMusic = s.island_music === undefined ? true : !!s.island_music;
                 config.dockIcons = s.dock_icons === "tinted" ? "tinted" : "original";
@@ -110,6 +113,7 @@ Singleton {
                 config.barMenuButton = s.bar_menu_button === undefined ? true : !!s.bar_menu_button;
                 config.barDate = s.bar_date === undefined ? true : !!s.bar_date;
                 config.workspaceCount = Number(s.workspace_count) || 0;
+                config.desktop = (s.bar_engine || "cyberdeck") === "cyberdeck";
                 config.dock = !!s.dock && (s.bar_engine || "cyberdeck") === "cyberdeck";
                 config.pinned = s.pinned || [];
             } catch (e) { console.warn("settings.json:", e); }

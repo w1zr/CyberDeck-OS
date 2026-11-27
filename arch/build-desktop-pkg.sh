@@ -11,6 +11,7 @@
 #   /usr/share/dbus-1/services/org.cyberdeck.*  CyberDeck Files answers "show in folder" and the
 #                                       Xfce desktop's file manager calls
 #   /usr/share/xfce4/helpers/cyberdeck-files.desktop  Xfce's "preferred file manager" choice
+#   /usr/local/share/applications/*     overrides: hide apps the CyberDeck panels replace, Steam's
 #   /usr/share/cyberdeck/...            themes, fastfetch art, Hyprland base config, wallpaper
 #                                       renderer, the package signing key
 #   /usr/share/polkit-1/actions/org.cyberdeck.*, /usr/share/sddm/themes/cyberdeck, /etc/pam.d/cyberdeck-lock
@@ -43,7 +44,15 @@ for f in "$A"/usr/share/dbus-1/services/org.cyberdeck.*.service; do
     put "$f" "usr/share/dbus-1/services/$(basename "$f")" 644
 done
 put "$A/usr/share/xfce4/helpers/cyberdeck-files.desktop" usr/share/xfce4/helpers/cyberdeck-files.desktop 644
-for f in "$A"/usr/share/cyberdeck/*; do put "$f" "usr/share/cyberdeck/$(basename "$f")" 644; done
+for f in "$A"/usr/local/share/applications/*.desktop; do         # e.g. Steam's; hides pavucontrol, blueman, nm-connection-editor
+    put "$f" "usr/local/share/applications/$(basename "$f")" 644
+done
+for f in "$A"/usr/share/cyberdeck/*; do
+    [ -f "$f" ] && put "$f" "usr/share/cyberdeck/$(basename "$f")" 644
+done
+# Firefox: CyberDeck's start page and dark look, through Firefox's own policy file
+put "$A/usr/share/cyberdeck/firefox/policies.json" etc/firefox/policies/policies.json 644
+for f in "$A"/usr/share/cyberdeck/start/*; do put "$f" "usr/share/cyberdeck/start/$(basename "$f")" 644; done
 for f in /src/arch/themes/*.theme; do put "$f" "usr/share/cyberdeck/themes/$(basename "$f")" 644; done
 put /src/branding/wallpapers/render.py usr/share/cyberdeck/render-wallpaper.py 644
 put /src/arch/shell/hypr/cyberdeck.lua usr/share/cyberdeck/hypr/cyberdeck.lua 644

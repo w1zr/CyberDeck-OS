@@ -7,6 +7,9 @@
 # renderer is used, with the software renderer as a fallback if it fails to start.
 pkill -x qs 2>/dev/null
 [ "${1:-}" = "--stop" ] && exit 0
+# the desktop is the notification server: systems updated from older CyberDeck still have
+# swaync, which D-Bus starts if a notification comes in first; stop it so the shell takes over
+pkill -x swaync 2>/dev/null
 
 log="${XDG_RUNTIME_DIR:-/tmp}/cyberdeck-shell.log"
 export QS_ICON_THEME="${QS_ICON_THEME:-Papirus-Dark}"     # app icons in the dock and tray

@@ -1,9 +1,16 @@
+import time
+
 import psutil
 from gi.repository import GLib, Gtk
 
 from .. import ui
 from ..core import games_data, system, tweaks
 from ..util import fmt_temp, human_bytes, settings
+
+
+def greeting():
+    h = time.localtime().tm_hour
+    return "Good morning" if 5 <= h < 12 else "Good afternoon" if 12 <= h < 18 else "Good evening"
 
 
 class Dashboard(ui.Page):
@@ -14,40 +21,77 @@ class Dashboard(ui.Page):
     def build(self):
         self.live = system.Live()
         self.timer = None
-        self.summary = ui.label("", "rt-sub", selectable=True)
-        self.body.pack_start(self.summary, False, False, 0)
-        ui.bg(self._summary, lambda t: self.summary.set_text(t))
 
-        banner = self.card("CPU threads, live")
-        self.bars = ui.Bars()
-        banner.add(self.bars)
+        # ---- hero: greeting, this PC, live CPU banner
+        hero = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        hero.get_style_context().add_class("rt-hero")
+        top = Gtk.Box(spacing=12)
+        words = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.hello = ui.label(greeting(), "rt-hero-title", wrap=False)
+        self.summary = ui.label("Reading this PC...", "rt-sub", selectable=True)
+        words.pack_start(self.hello, False, False, 0)
+        words.pack_start(self.summary, False, False, 0)
+        top.pack_start(words, True, True, 0)
+        self.gm_pill = ui.label("", "rt-pill", wrap=False)
+        self.gm_pill.set_valign(Gtk.Align.START)
+        top.pack_end(self.gm_pill, False, False, 0)
+        hero.pack_start(top, False, False, 0)
+        style = settings().get("banner_style") or "cores"
+        self.banner = ui.Banner(style if style in ("cores", "wave") else "cores")
+        hero.pack_start(self.banner, False, False, 0)
+        self.banner.set_no_show_all(style == "off")
+        self.cpu_line = ui.label("", "rt-muted", wrap=False)
+        hero.pack_start(self.cpu_line, False, False, 0)
+        self.body.pack_start(hero, False, False, 0)
+        ui.bg(self._summary, lambda t: self.summary.set_text(t if isinstance(t, str) else ""))
 
+        # ---- four rings with a sparkline each
         grid = Gtk.Grid(column_spacing=14, row_spacing=14, column_homogeneous=True)
         self.body.pack_start(grid, False, False, 0)
         self.tiles = {}
-        for i, (key, name, mx) in enumerate([("cpu", "CPU", 100), ("ram", "Memory", 100), ("gpu", "GPU", 100),
-                                             ("disk", "Disk (/)", 100), ("net", "Network", 0),
-                                             ("io", "Disk activity", 0)]):
+        for i, (key, name) in enumerate([("cpu", "CPU"), ("ram", "Memory"), ("gpu", "GPU"), ("disk", "Disk (/)")]):
             c = ui.Card(name)
-            big = ui.label("…", "rt-big", wrap=False)
-            small = ui.label("", "rt-sub")
-            g = ui.Graph(maximum=mx)
-            c.add(big)
+            ring = ui.Ring(118, 10)
+            ring.set_halign(Gtk.Align.CENTER)
+            small = ui.label("", "rt-muted", xalign=0.5)
+            small.set_justify(Gtk.Justification.CENTER)
+            g = ui.Graph(maximum=100, height=36)
+            c.add(ring)
             c.add(small)
             c.add(g)
-            grid.attach(c, i % 3, i // 3, 1, 1)
+            grid.attach(c, i, 0, 1, 1)
+            self.tiles[key] = (ring, small, g)
+
+        io = Gtk.Grid(column_spacing=14, row_spacing=14, column_homogeneous=True)
+        self.body.pack_start(io, False, False, 0)
+        for i, (key, name) in enumerate([("net", "Network"), ("io", "Disk activity")]):
+            c = ui.Card(name)
+            big = ui.label("…", "rt-mid", wrap=False)
+            small = ui.label("", "rt-muted")
+            g = ui.Graph(maximum=0, height=44)
+            c.add(ui.hbox(big, small, spacing=14))
+            c.add(g)
+            io.attach(c, i, 0, 1, 1)
             self.tiles[key] = (big, small, g)
 
-        act = self.card("Quick actions")
+        # ---- quick start tiles (same as the Windows Quick Start)
+        q = self.card("Quick start")
+        tiles = Gtk.Grid(column_spacing=12, row_spacing=12, column_homogeneous=True)
+        for i, (t, sub, ic, pid) in enumerate([
+                ("Presets", "Tune this PC in one click", "tweaks", "tweaks"),
+                ("Health Check", "Find and fix problems", "health", "health"),
+                ("AI assistant", "Ask about this PC, offline", "ai", "ai"),
+                ("App Starter", "Install apps safely", "apps", "apps"),
+                ("Cleanup", "Free up disk space", "storage", "storage"),
+                ("Drivers", "Check your drivers", "drivers", "drivers")]):
+            tiles.attach(ui.tile(t, sub, ic, lambda p=pid: self.app.show_page(p)), i % 3, i // 3, 1, 1)
+        q.add(tiles)
+
+        act = self.card("Game Mode")
         self.gm_label = ui.label("", "rt-sub")
         act.add(self.gm_label)
-        act.add(ui.hbox(
-            ui.button("Toggle Game Mode", self._game_mode, "rt-primary",
-                      "CPU governor to performance while on; back to the previous governor when off."),
-            ui.button("Presets", lambda: self.app.show_page("tweaks")),
-            ui.button("Drivers", lambda: self.app.show_page("drivers")),
-            ui.button("App Starter", lambda: self.app.show_page("apps")),
-            ui.button("Health Check", lambda: self.app.show_page("health"))))
+        act.add(ui.button("Toggle Game Mode", self._game_mode, "rt-primary",
+                          "CPU governor to performance while on; back to the previous governor when off."))
         self.reco = ui.label("", "rt-sub")
         act.add(self.reco)
         ui.bg(tweaks.recommend, lambda r: self.reco.set_text(
@@ -66,6 +110,7 @@ class Dashboard(ui.Page):
         return "  ·  ".join(parts)
 
     def shown(self):
+        self.hello.set_text(greeting())
         if self.timer is None:
             interval = int(settings().get("interval", 1) or 1)
             self.timer = GLib.timeout_add_seconds(interval, self._tick)
@@ -83,32 +128,33 @@ class Dashboard(ui.Page):
     def _show(self, s):
         if isinstance(s, tuple):
             return
-        self.bars.set(s["per_cpu"])
-        b, sm, g = self.tiles["cpu"]
-        b.set_text(f"{s['cpu']:.0f} %")
-        sm.set_text(f"{s['cpu_mhz'] or 'Unavailable'} MHz · {fmt_temp(s['cpu_temp'])} · load {s['load'][0]:.2f}")
+        self.banner.set(s["per_cpu"], s["cpu"])
+        self.cpu_line.set_text(f"{len(s['per_cpu'])} threads · {s['cpu_mhz'] or 'Unavailable'} MHz · "
+                               f"load average {s['load'][0]:.2f}")
+        ring, sm, g = self.tiles["cpu"]
+        ring.set(s["cpu"], f"{s['cpu']:.0f}%", "load")
+        sm.set_text(f"{fmt_temp(s['cpu_temp'])}")
         g.push(s["cpu"])
-        b, sm, g = self.tiles["ram"]
+        ring, sm, g = self.tiles["ram"]
         pct = 100 * s["ram_used"] / s["ram_total"]
-        b.set_text(f"{pct:.0f} %")
-        sm.set_text(f"{human_bytes(s['ram_used'])} of {human_bytes(s['ram_total'])} · swap {human_bytes(s['swap_used'])}")
+        ring.set(pct, f"{pct:.0f}%", "in use")
+        sm.set_text(f"{human_bytes(s['ram_used'])} of {human_bytes(s['ram_total'])}")
         g.push(pct)
-        b, sm, g = self.tiles["gpu"]
+        ring, sm, g = self.tiles["gpu"]
         gpu = s["gpu"]
         if gpu:
-            b.set_text(f"{gpu['load']} %")
-            vr = (f"VRAM {human_bytes(gpu['vram_used'])} of {human_bytes(gpu['vram_total'])}"
-                  if gpu.get("vram_used") else "")
-            sm.set_text(f"{vr} · {gpu['source']}")
+            ring.set(gpu["load"], f"{gpu['load']}%", "load")
+            sm.set_text(f"VRAM {human_bytes(gpu['vram_used'])} of {human_bytes(gpu['vram_total'])}"
+                        if gpu.get("vram_used") else gpu["source"])
             g.push(gpu["load"])
         else:
-            b.set_text("Unavailable")
-            sm.set_text("This GPU driver doesn't report load (Intel, virtual GPUs). AMD and NVIDIA do.")
+            ring.set(None, "N/A", "no load data")
+            sm.set_text("This GPU driver doesn't report load")
             g.push(None)
-        b, sm, g = self.tiles["disk"]
+        ring, sm, g = self.tiles["disk"]
         pct = 100 * s["root_used"] / s["root_total"]
-        b.set_text(f"{pct:.0f} %")
-        sm.set_text(f"{human_bytes(s['root_used'])} used of {human_bytes(s['root_total'])}")
+        ring.set(pct, f"{pct:.0f}%", "used")
+        sm.set_text(f"{human_bytes(s['root_total'] - s['root_used'])} free")
         g.push(pct)
         b, sm, g = self.tiles["net"]
         b.set_text(f"↓ {human_bytes(s['net_down'])}/s")
@@ -149,6 +195,7 @@ class Dashboard(ui.Page):
                                    "machines).")
         else:
             self.gm_label.set_text(f"Game Mode: {'ON' if on else 'off'} · CPU governor now: {cur}")
+        self.gm_pill.set_text("Game Mode ON" if on else ("Game Mode off" if cur else "Game Mode N/A"))
 
     def _game_mode(self):
         from ..util import root

@@ -115,7 +115,7 @@
                 ]
             },
             "tooltip-format": "Volume {volume}%",
-            "on-click": "pavucontrol",
+            "on-click": "cyberdeck-sound",
             "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
         },
         "network": {
@@ -125,13 +125,13 @@
             "tooltip-format-wifi": "Wi-Fi: {essid} ({signalStrength}%) {ipaddr}",
             "tooltip-format-ethernet": "Ethernet: {ifname} {ipaddr}",
             "tooltip-format-disconnected": "Not connected",
-            "on-click": "nm-connection-editor"
+            "on-click": "cyberdeck-network"
         },
         "bluetooth": {
             "format": "",
             "format-connected": "\uf293 {device_alias}",
             "format-disabled": "",
-            "on-click": "blueman-manager"
+            "on-click": "cyberdeck-bluetooth"
         },
         "battery": {
             "states": {
@@ -153,8 +153,10 @@
             "spacing": 8
         },
         "custom/notifications": {
-            "exec": "swaync-client -swb",
+            "exec": "cyberdeck-notify --status",
             "return-type": "json",
+            "interval": "once",
+            "signal": 8,
             "format": "{icon}",
             "format-icons": {
                 "notification": "\uf0f3",
@@ -162,7 +164,8 @@
                 "dnd-notification": "\uf1f6",
                 "dnd-none": "\uf1f6"
             },
-            "on-click": "swaync-client -t -sw",
+            "on-click": "cyberdeck-notify",
+            "on-click-right": "cyberdeck-notify --dnd",
             "escape": true
         },
         "custom/power": {

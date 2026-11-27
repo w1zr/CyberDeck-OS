@@ -1,0 +1,63 @@
+<!doctype html>
+<!-- CyberDeck OS: Firefox's start page (set by /etc/firefox/policies/policies.json; change
+     your homepage in Firefox's settings any time). Works offline; searching uses DuckDuckGo. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CyberDeck</title>
+<style>
+  :root { --bg: #0e1014; --panel: #161a21; --fg: #e8eaf0; --dim: #7c8494; --accent: #6ea8ff; --line: #ffffff14; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+               font-family: Inter, "Noto Sans", system-ui, sans-serif; }
+  body { display: grid; place-items: center;
+         background: radial-gradient(1200px 600px at 50% -10%, #6ea8ff1f, transparent 70%), var(--bg); }
+  main { width: min(720px, 92vw); text-align: center; animation: rise .6s cubic-bezier(.05,.7,.1,1) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { main { animation: none; } }
+  .path { font-family: "JetBrainsMono Nerd Font", monospace; color: var(--accent); font-size: 12px; opacity: .85; }
+  .clock { font-size: 88px; font-weight: 800; letter-spacing: -2px; margin: 8px 0 0; }
+  .clock span { color: var(--accent); }
+  .date { color: var(--dim); margin-bottom: 34px; }
+  form { display: flex; align-items: center; gap: 10px; background: var(--panel); padding: 6px 6px 6px 20px;
+         border: 1px solid var(--line); border-radius: 6px 22px 6px 22px; }
+  form:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px #6ea8ff22; }
+  input { flex: 1; background: none; border: 0; outline: 0; color: var(--fg); font: inherit; font-size: 17px; padding: 12px 0; }
+  button { background: var(--accent); color: #0b1020; border: 0; border-radius: 4px 16px 4px 16px; font: inherit;
+           font-weight: 700; padding: 12px 20px; cursor: pointer; }
+  .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 26px; }
+  .links a { color: var(--fg); text-decoration: none; background: var(--panel); border: 1px solid var(--line);
+             border-radius: 4px 14px 4px 14px; padding: 10px 16px; font-size: 14px; transition: border-color .2s, transform .2s; }
+  .links a:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .links a b { color: var(--accent); margin-right: 6px; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <div class="path">cyberdeck://start</div>
+  <div class="clock" id="clock">--:--</div>
+  <div class="date" id="date"></div>
+  <form action="https://duckduckgo.com/" method="get" autocomplete="off">
+    <input name="q" placeholder="Search the web" autofocus aria-label="Search the web">
+    <button type="submit">Search</button>
+  </form>
+  <div class="links">
+    <a href="https://github.com/w1zr/CyberDeck-OS"><b>&#x276F;</b>CyberDeck on GitHub</a>
+    <a href="https://github.com/w1zr/CyberDeck-OS/blob/main/docs/INSTALL.md"><b>&#x276F;</b>Help and install guide</a>
+    <a href="https://wiki.archlinux.org/"><b>&#x276F;</b>Arch Wiki</a>
+    <a href="https://wiki.hypr.land/"><b>&#x276F;</b>Hyprland Wiki</a>
+  </div>
+</main>
+<script>
+  function tick() {
+    const d = new Date();
+    let h = d.getHours(), m = String(d.getMinutes()).padStart(2, "0");
+    document.getElementById("clock").innerHTML = String(h).padStart(2, "0") + "<span>" + m + "</span>";
+    document.getElementById("date").textContent =
+      d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+  }
+  tick(); setInterval(tick, 10000);
+</script>
+</body>
+</html>

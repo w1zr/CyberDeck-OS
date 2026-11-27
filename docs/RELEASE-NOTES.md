@@ -12,6 +12,9 @@ Secure Boot must be off.
 - The island bar with a **dynamic island** (volume and music cards), the dock (tinted icons,
   hover to reveal), desktop widgets, the CyberDeck Menu (Super+Space), overview (Super+Tab),
   wallpaper picker (Super+W), lock and sign-in screens with animations.
+- CyberDeck's own **notifications** (popups with actions, Do not disturb, history grouped by
+  app), **quick settings** (Super+N or the bell: Wi-Fi, Bluetooth, Night light, volume,
+  brightness, now playing) and **password dialog** for admin actions.
 - **CyberDeck Settings** (Super+I): look, motion (styles, bounce, easing, per-part speed, live
   preview), windows, bar and dock, wallpaper, terminal and shell, apps, updates, system.
 - 10 colour themes plus colours from your wallpaper, your own themes, recolourable CyberDeck
@@ -22,8 +25,9 @@ Secure Boot must be off.
   package repository (Settings > Updates).
 
 ## Known issues
-- NVIDIA graphics: NVIDIA's driver isn't included; see the install guide's NVIDIA section.
-- Steam can quit on its first start (Valve bug
-  [steam-for-linux#13893](https://github.com/ValveSoftware/steam-for-linux/issues/13893)); start
-  it again.
-- In virtual machines blur is off and animations are short by default (VM graphics are slow).
+- NVIDIA cards older than the GTX 16xx use the open-source driver (NVIDIA's driver dropped
+  them). Newer NVIDIA cards get NVIDIA's driver while installing (with internet) or from
+  Settings > Apps.
+- Steam can quit on its very first start (Valve bug
+  [steam-for-linux#13893](https://github.com/ValveSoftware/steam-for-linux/issues/13893));
+  CyberDeck starts it again by itself.

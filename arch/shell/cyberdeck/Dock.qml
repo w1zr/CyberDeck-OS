@@ -23,7 +23,10 @@ PanelWindow {
     property bool hold: false
     readonly property bool shown: !Config.dockAutoHide || hold || Popups.menuOpen
     property real hideT: shown ? 0 : 1                       // 0 = in place, 1 = tucked away
-    Behavior on hideT { Anim { base: 380; kind: dock.shown ? "enter" : "exit" } }
+    // the slide follows Settings > Motion: arriving uses its curve (with its Bounce, so a
+    // springy style springs the dock into place), leaving speeds up and away; Desktop speed sets
+    // the length
+    Behavior on hideT { Anim { base: 420; kind: dock.shown ? "enter" : "exit" } }
     Timer { id: hideTimer; interval: 650; onTriggered: dock.hold = false }
     readonly property var player: Mpris.players.values.length > 0 ? Mpris.players.values[0] : null
 
@@ -58,7 +61,9 @@ PanelWindow {
         item: edgeStrip
         Region { item: dock.hideT < 0.99 ? outZone : edgeStrip }
     }
-    Item { id: edgeStrip; anchors.left: parent.left; anchors.right: parent.right; height: 10
+    // 26 px tall: the dock comes up as soon as the pointer nears the bottom, no need to hit the
+    // very edge (only this band, around the dock, catches the pointer while it's hidden)
+    Item { id: edgeStrip; anchors.left: parent.left; anchors.right: parent.right; height: 26
            anchors.bottom: dock.atTop ? undefined : parent.bottom; anchors.top: dock.atTop ? parent.top : undefined }
     Item { id: outZone; anchors.horizontalCenter: parent.horizontalCenter; width: box.width + 16
            anchors.bottom: dock.atTop ? undefined : parent.bottom; anchors.top: dock.atTop ? parent.top : undefined
@@ -140,15 +145,28 @@ PanelWindow {
         return list;
     }
 
+    Item {                                   // slides, scales and fades the dock as hideT changes
+        id: slider
+        anchors.fill: parent
+        visible: dock.hideT < 0.999
+        opacity: 1 - 0.55 * Math.min(1, Math.max(0, dock.hideT))
+        transform: [
+            Scale {
+                origin.x: slider.width / 2
+                origin.y: dock.atTop ? 0 : slider.height
+                xScale: 1 - 0.06 * Math.min(1, Math.max(0, dock.hideT))
+                yScale: xScale
+            },
+            Translate { y: (dock.atTop ? -1 : 1) * dock.hideT * (box.height + 24) }
+        ]
+
     Rectangle {
         id: box
-        visible: dock.hideT < 0.999
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: dock.atTop ? undefined : parent.bottom
         anchors.top: dock.atTop ? parent.top : undefined
-        // sliding: the panel moves past the screen edge as hideT goes from 0 to 1
-        anchors.bottomMargin: (Config.dockAutoHide ? 14 : 6) - dock.hideT * (height + 24)
-        anchors.topMargin: -dock.hideT * (height + 24)
+        anchors.bottomMargin: Config.dockAutoHide ? 14 : 6
+        anchors.topMargin: 0
         width: row.width + 24
         height: dock.base + 20                 // fixed: hovered icons grow up past the top edge
         radius: Theme.r(22)
@@ -256,5 +274,6 @@ PanelWindow {
                 onClicked: Popups.overviewOpen = !Popups.overviewOpen
             }
         }
+    }
     }
 }

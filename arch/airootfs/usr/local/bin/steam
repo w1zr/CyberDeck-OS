@@ -1,0 +1,26 @@
+#!/bin/sh
+# CyberDeck: starts Steam (/usr/bin/steam). Valve's Steam client can quit on its very first
+# start ("Steam is already running" in its log, Valve bug ValveSoftware/steam-for-linux#13893).
+# When the first start ends within a minute, this starts Steam once more by itself. After
+# that it just runs Steam.
+real=/usr/bin/steam
+if [ ! -x "$real" ]; then
+    notify-send -a CyberDeck "Steam isn't installed" "Install it in CyberDeck Settings > Apps > Gaming." 2>/dev/null
+    echo "Steam isn't installed: CyberDeck Settings > Apps > Gaming" >&2
+    exit 1
+fi
+state=${XDG_STATE_HOME:-$HOME/.local/state}/cyberdeck
+if [ -f "$state/steam-started" ]; then
+    exec "$real" "$@"
+fi
+mkdir -p "$state"
+started=$(date +%s)
+"$real" "$@"
+rc=$?
+: > "$state/steam-started"
+if [ $(( $(date +%s) - started )) -lt 60 ]; then
+    # the first start quit at once: let its leftover processes finish, then start it again
+    sleep 3
+    exec "$real" "$@"
+fi
+exit $rc

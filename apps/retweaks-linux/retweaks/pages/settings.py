@@ -50,16 +50,22 @@ class SettingsPage(ui.Page):
         self.start = ui.combo([self.app.pages[p].title for p in pages],
                               pages.index(s.get("start_page")) if s.get("start_page") in pages else 0,
                               lambda t: s.set("start_page", pages[self.start.get_active()]))
+        styles = [("cores", "CPU cores live"), ("wave", "Load wave"), ("off", "Off")]
+        cur = s.get("banner_style") or "cores"
+        self.banner = ui.combo([n for _, n in styles], [k for k, _ in styles].index(cur) if cur in dict(styles) else 0,
+                               lambda t: s.set("banner_style", dict((n, k) for k, n in styles)[t]))
         grid = Gtk.Grid(column_spacing=12, row_spacing=6)
         for i, (lab, w) in enumerate([("Temperature unit", self.unit), ("Dashboard refresh (s)", self.interval),
-                                      ("Open on", self.start)]):
+                                      ("Open on", self.start), ("Dashboard banner", self.banner)]):
             grid.attach(ui.label(lab, "rt-sub"), 0, i, 1, 1)
             grid.attach(w, 1, i, 1, 1)
         b.add(grid)
         self.login = Gtk.CheckButton(label="Start ReTweaks when I sign in")
         self.login.set_active(AUTOSTART.exists())
         self.login.connect("toggled", self.toggle_login)
-        b.add(self.login)
+        from ..core import distro
+        if distro.compositor() != "hyprland":     # Hyprland doesn't run XDG autostart entries
+            b.add(self.login)
         b.add(ui.button("Show the welcome tour again", lambda: __import__(
             "retweaks.pages.help", fromlist=["welcome_tour"]).welcome_tour(self.app)))
 
@@ -68,12 +74,13 @@ class SettingsPage(ui.Page):
                         "Real functionality only: every control does a real system action and shows the true result.",
                         "rt-sub"))
         ab.add(ui.hbox(ui.button("Report a problem", lambda: ui.open_uri("https://github.com/w1zr/ReTweaks/issues")),
-                       ui.button("Open settings folder", lambda: ui.launch(["thunar", str(config_dir())]))))
+                       ui.button("Open settings folder", lambda: ui.open_folder(str(config_dir())))))
 
     def set_theme(self, name):
         s = settings()
         s.set("theme", name)
         theme.apply(name, s.get("custom_themes"), s.get("accent"))
+        getattr(self.app, "refresh_icons", lambda: None)()
         self.app.queue_draw()
         log_activity(f"Theme: {name}")
 

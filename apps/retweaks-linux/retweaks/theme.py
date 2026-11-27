@@ -38,6 +38,17 @@ BASE = {"bg": "#0f1115", "sidebar": "#13161b", "card": "#171a20", "card_hover": 
 ACCENTS = {"Midnight": "#8b95a5", "Pink": "#e91e63", "Blue": "#3b82f6", "Purple": "#a855f7", "Red": "#ef4444",
            "Green": "#22c55e", "Cyan": "#06b6d4"}
 THEMES = {name: {**BASE, "accent": a} for name, a in ACCENTS.items()}
+
+
+def _six(bg, side, card, hover, line, accent):
+    return {**BASE, "bg": bg, "sidebar": side, "card": card, "card_hover": hover, "input": hover, "border": line,
+            "accent": accent}
+
+
+# Windows ReTweaks' other full themes (appearance.THEMES: bg, sidebar, panel, panel2, line, accent)
+THEMES.update({"Graphite": _six("#09090b", "#101012", "#151518", "#222226", "#303035", "#eeeef0"),
+               "Silver": _six("#1b1d20", "#212428", "#292d32", "#343a40", "#474f57", "#c1cbd3"),
+               "Blackout": _six("#000000", "#030303", "#070707", "#101010", "#202020", "#f5f5f5")})
 THEMES.update(FULL_THEMES)
 
 EDITABLE = [("bg", "Background"), ("sidebar", "Sidebar"), ("card", "Cards"), ("border", "Borders"),
@@ -105,48 +116,78 @@ def from_code(code):
 
 
 def css(p):
+    light = p.get("light")
+    on_accent = "#ffffff" if light else _mix(p["bg"], "#000000", 0.2)
+    glow = _mix(p["accent"], p["card"], 0.82)
+    side_sel = _mix(p["accent"], p["sidebar"], 0.86)
+    hover_border = _mix(p["border"], p["accent"], 0.35)
     return f"""
+    * {{ font-family: "Inter", "Noto Sans", "Cantarell", "DejaVu Sans", sans-serif; }}
     window, .rt-bg {{ background-color: {p['bg']}; color: {p['text']}; }}
     .rt-sidebar {{ background-color: {p['sidebar']}; border-right: 1px solid {p['border']}; }}
-    .rt-sidebar row {{ border-radius: 8px; margin: 1px 8px; padding: 6px 10px; color: {p['subtext']}; }}
+    .rt-sidebar list {{ background-color: transparent; }}
+    .rt-sidebar row {{ border-radius: 10px; margin: 1px 10px; padding: 7px 10px; color: {p['subtext']};
+        transition: background-color 120ms ease, color 120ms ease; }}
     .rt-sidebar row:hover {{ background-color: {p['card_hover']}; color: {p['text']}; }}
-    .rt-sidebar row:selected {{ background-color: {p['card']}; color: {p['text']};
+    .rt-sidebar row:selected {{ background-color: {side_sel}; color: {p['text']};
         box-shadow: inset 3px 0 0 {p['accent']}; }}
-    .rt-group {{ color: {p['muted']}; font-size: 8pt; font-weight: bold; margin: 12px 18px 4px 18px; }}
-    .rt-brand {{ font-size: 15pt; font-weight: bold; color: {p['text']}; }}
-    .rt-title {{ font-size: 18pt; font-weight: bold; color: {p['text']}; }}
+    .rt-sidebar row:selected label {{ font-weight: 600; }}
+    .rt-group {{ color: {p['muted']}; font-size: 8pt; font-weight: 700; margin: 14px 22px 4px 22px; }}
+    .rt-brand {{ font-size: 16pt; font-weight: 800; color: {p['text']}; }}
+    .rt-brand-sub {{ font-size: 8pt; color: {p['muted']}; font-weight: 700; }}
+    .rt-title {{ font-size: 21pt; font-weight: 800; color: {p['text']}; }}
     .rt-sub {{ color: {p['subtext']}; }}
     .rt-muted {{ color: {p['muted']}; font-size: 9pt; }}
-    .rt-card {{ background-color: {p['card']}; border: 1px solid {p['border']}; border-radius: 12px; padding: 14px; }}
-    .rt-card-title {{ font-weight: bold; font-size: 11pt; color: {p['text']}; }}
-    .rt-big {{ font-size: 20pt; font-weight: bold; color: {p['text']}; }}
+    .rt-card {{ background-color: {p['card']}; border: 1px solid {p['border']}; border-radius: 16px; padding: 16px 18px;
+        transition: border-color 150ms ease; }}
+    .rt-card:hover {{ border-color: {hover_border}; }}
+    .rt-card-title {{ font-weight: 700; font-size: 11pt; color: {p['text']}; }}
+    .rt-hero {{ border-radius: 18px; border: 1px solid {p['border']};
+        background-image: linear-gradient(120deg, {glow}, {p['card']} 55%, {p['card']}); padding: 18px 22px; }}
+    .rt-hero-title {{ font-size: 18pt; font-weight: 800; color: {p['text']}; }}
+    .rt-big {{ font-size: 22pt; font-weight: 800; color: {p['text']}; }}
+    .rt-mid {{ font-size: 13pt; font-weight: 700; color: {p['text']}; }}
+    .rt-pill {{ background-color: {p['input']}; border-radius: 999px; padding: 2px 10px; font-size: 9pt; color: {p['subtext']}; }}
     .rt-good {{ color: {p['good']}; }} .rt-warn {{ color: {p['warn']}; }} .rt-bad {{ color: {p['bad']}; }}
     .rt-accent {{ color: {p['accent']}; }}
     button {{ background-image: none; background-color: {p['input']}; color: {p['text']};
-        border: 1px solid {p['border']}; border-radius: 8px; padding: 5px 12px; box-shadow: none; text-shadow: none; }}
-    button:hover {{ background-color: {p['card_hover']}; border-color: {p['accent']}; }}
+        border: 1px solid {p['border']}; border-radius: 10px; padding: 6px 14px; box-shadow: none; text-shadow: none;
+        transition: background-color 120ms ease, border-color 120ms ease; }}
+    button:hover {{ background-color: {p['card_hover']}; border-color: {_mix(p['border'], p['accent'], 0.6)}; }}
     button:active {{ background-color: {p['border']}; }}
-    button:disabled {{ color: {p['muted']}; }}
-    button.rt-primary {{ background-color: {p['accent']}; color: {p['bg'] if not p.get('light') else '#ffffff'};
-        border-color: {p['accent']}; font-weight: bold; }}
+    button:disabled {{ color: {p['muted']}; opacity: 0.6; }}
+    button.rt-primary {{ background-image: linear-gradient(180deg, {_mix(p['accent'], '#ffffff', 0.12)}, {p['accent']});
+        color: {on_accent}; border-color: {p['accent']}; font-weight: 700; }}
+    button.rt-primary:hover {{ background-image: linear-gradient(180deg, {_mix(p['accent'], '#ffffff', 0.25)}, {p['accent']}); }}
     button.rt-danger {{ color: {p['bad']}; }}
+    button.rt-tile {{ border-radius: 14px; padding: 14px; background-color: {p['card']}; }}
+    button.rt-tile:hover {{ background-color: {p['card_hover']}; border-color: {p['accent']}; }}
     entry, spinbutton, combobox button, textview text, textview {{ background-color: {p['input']}; color: {p['text']};
-        border-color: {p['border']}; border-radius: 6px; }}
-    entry {{ border: 1px solid {p['border']}; padding: 4px 8px; background-image: none; }}
-    entry:focus {{ border-color: {p['accent']}; }}
-    progressbar trough {{ background-color: {p['input']}; border: none; border-radius: 4px; min-height: 6px; }}
-    progressbar progress {{ background-color: {p['accent']}; border: none; border-radius: 4px; min-height: 6px; }}
-    scale trough {{ background-color: {p['input']}; }} scale highlight {{ background-color: {p['accent']}; }}
-    switch {{ background-color: {p['input']}; border-color: {p['border']}; }}
+        border-color: {p['border']}; border-radius: 10px; }}
+    entry {{ border: 1px solid {p['border']}; padding: 6px 10px; background-image: none; }}
+    entry:focus {{ border-color: {p['accent']}; box-shadow: 0 0 0 2px {glow}; }}
+    progressbar trough {{ background-color: {p['input']}; border: none; border-radius: 6px; min-height: 8px; }}
+    progressbar progress {{ background-image: linear-gradient(90deg, {_mix(p['accent'], p['card'], 0.3)}, {p['accent']});
+        border: none; border-radius: 6px; min-height: 8px; }}
+    scale trough {{ background-color: {p['input']}; border-radius: 6px; min-height: 6px; }}
+    scale highlight {{ background-color: {p['accent']}; border-radius: 6px; }}
+    scale slider {{ background-color: {p['text']}; border-radius: 999px; min-width: 16px; min-height: 16px; }}
+    switch {{ background-color: {p['input']}; border-color: {p['border']}; border-radius: 999px; }}
     switch:checked {{ background-color: {p['accent']}; }}
     treeview, treeview.view {{ background-color: {p['card']}; color: {p['text']}; }}
-    treeview:selected {{ background-color: {p['card_hover']}; color: {p['text']}; }}
-    treeview header button {{ background-color: {p['card']}; color: {p['subtext']}; border-radius: 0; }}
+    treeview:selected {{ background-color: {side_sel}; color: {p['text']}; }}
+    treeview header button {{ background-color: {p['card']}; color: {p['subtext']}; border-radius: 0; border-width: 0 0 1px 0; }}
     scrolledwindow, viewport {{ background-color: transparent; border: none; }}
+    scrollbar slider {{ background-color: {p['border']}; border-radius: 999px; min-width: 6px; min-height: 6px; }}
     list, row {{ background-color: transparent; }}
-    .rt-topbar {{ border-bottom: 1px solid {p['border']}; }}
     .rt-status {{ color: {p['subtext']}; font-size: 9pt; }}
-    tooltip {{ background-color: {p['card']}; color: {p['text']}; border: 1px solid {p['border']}; }}
+    .rt-toast {{ background-color: {p['card_hover']}; color: {p['text']}; border: 1px solid {p['border']};
+        border-left: 3px solid {p['accent']}; border-radius: 12px; padding: 10px 16px; margin: 18px;
+        box-shadow: 0 6px 24px rgba(0,0,0,0.45); }}
+    .rt-toast-bad {{ border-left-color: {p['bad']}; }}
+    tooltip {{ background-color: {p['card']}; color: {p['text']}; border: 1px solid {p['border']}; border-radius: 8px; }}
+    .rt-bubble-user {{ background-color: {side_sel}; border-radius: 14px; padding: 10px 14px; }}
+    .rt-bubble-ai {{ background-color: {p['card']}; border: 1px solid {p['border']}; border-radius: 14px; padding: 10px 14px; }}
     """
 
 

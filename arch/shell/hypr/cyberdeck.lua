@@ -19,7 +19,7 @@ local look = { gaps_in = 6, gaps_out = 14, rounding = 14, active_opacity = 0.96,
                dim_strength = 0.15, follow_mouse = 1, kb_layout = "us", sensitivity = 0,
                natural_scroll = false, touchpad_natural_scroll = true, tap_to_click = true,
                cursor_size = 24, wobble = false, wobble_intensity = 0.3, wobble_stiffness = 200,
-               wobble_damping = 12 }
+               wobble_damping = 12, infinite_desktop = false }
 local ok2, l = pcall(dofile, home .. "/.config/hypr/cyberdeck_look.lua")
 if ok2 and type(l) == "table" then for k, v in pairs(l) do look[k] = v end end
 
@@ -29,6 +29,15 @@ hl.monitor({ output = "", mode = "preferred", position = "auto", scale = look.sc
 hl.env("XCURSOR_SIZE", tostring(look.cursor_size))       -- Settings > System > Cursor size
 hl.env("HYPRCURSOR_SIZE", tostring(look.cursor_size))
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
+-- NVIDIA's own driver (installed when the PC has a supported NVIDIA card): what Hyprland needs
+local nv = io.open("/sys/module/nvidia_drm", "r")
+if nv then
+    nv:close()
+    hl.env("LIBVA_DRIVER_NAME", "nvidia")
+    hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
+    hl.env("NVD_BACKEND", "direct")
+    hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
+end
 hl.env("GDK_BACKEND", "wayland,x11")
 -- Virtual machines: GTK 4's GPU renderer can lose its connection on their emulated 3D, so GTK
 -- apps draw on the CPU there (real hardware keeps the GPU renderer).
@@ -41,12 +50,12 @@ end
 
 ---------------- start-up ----------------
 hl.on("hyprland.start", function()
-    hl.exec_cmd("cyberdeck-apply --start")      -- theme colors, bar settings, then starts the bar
+    -- theme colors, bar settings, then the desktop shell: bar, dock, notifications, password prompts
+    hl.exec_cmd("cyberdeck-apply --start")
     hl.exec_cmd("cyberdeck-wallpaper --restore")
-    hl.exec_cmd("swaync")
     hl.exec_cmd("hypridle")
-    hl.exec_cmd("/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1")
     hl.exec_cmd("wl-paste --watch cliphist store")
+    hl.exec_cmd("cyberdeck-bluetooth-agent")     -- Bluetooth pairing codes, asked in the Bluetooth panel
 end)
 
 ---------------- look ----------------
@@ -144,8 +153,8 @@ end
 hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 
 ---------------- blur behind the bar, launcher and notifications ----------------
-for _, ns in ipairs({ "waybar", "rofi", "swaync-control-center", "swaync-notification-window",
-                       "cyberdeck-shell", "cyberdeck-widgets" }) do
+for _, ns in ipairs({ "waybar", "rofi", "cyberdeck-shell", "cyberdeck-notifications",
+                       "cyberdeck-widgets" }) do
     hl.layer_rule({ name = "glass-" .. ns, match = { namespace = "^" .. ns .. "$" },
                     blur = look.blur, ignore_alpha = 0.0 })
 end
@@ -168,7 +177,7 @@ local function run(cmd) return hl.dsp.exec_cmd(cmd) end
 
 hl.bind(mod .. " + Return", run("cyberdeck-terminal"))     -- Kitty, foot or Alacritty (Settings > Apps)
 hl.bind(mod .. " + Space", run("cyberdeck-menu"))           -- the CyberDeck Menu
-hl.bind(mod .. " + D", run("rofi -show drun"))
+hl.bind(mod .. " + D", run("cyberdeck-menu"))               -- the CyberDeck Menu too
 hl.bind(mod .. " + E", run("cyberdeck-files"))             -- CyberDeck Files
 hl.bind(mod .. " + B", run("firefox"))
 hl.bind(mod .. " + Q", hl.dsp.window.close())
@@ -181,13 +190,13 @@ hl.bind(mod .. " + slash", run("cyberdeck-keys"))
 hl.bind(mod .. " + T", run("cyberdeck-theme --pick"))
 hl.bind(mod .. " + W", run("cyberdeck-wallpaper --pick"))
 hl.bind(mod .. " + Tab", run("qs -c cyberdeck ipc call overview toggle"))   -- workspace overview
-hl.bind(mod .. " + N", run("swaync-client -t -sw"))
+hl.bind(mod .. " + N", run("cyberdeck-notify"))            -- notifications and quick settings
 hl.bind(mod .. " + L", run("loginctl lock-session"))   -- hypridle runs cyberdeck-lock
 hl.bind(mod .. " + X", run("cyberdeck-power-menu"))
 hl.bind(mod .. " + SHIFT + Return", run("cyberdeck-showcase"))
 hl.bind(mod .. " + SHIFT + S", run("hyprshot -m region --clipboard-only"))
 hl.bind("Print", run("hyprshot -m output -o " .. home .. "/Pictures"))
-hl.bind(mod .. " + CTRL + V", run("cliphist list | rofi -dmenu | cliphist decode | wl-copy"))
+hl.bind(mod .. " + CTRL + V", run("cyberdeck-clipboard"))  -- clipboard history (CyberDeck chooser)
 
 for _, d in ipairs({ "left", "right", "up", "down" }) do
     hl.bind(mod .. " + " .. d, hl.dsp.focus({ direction = d }))
@@ -211,6 +220,37 @@ hl.bind("XF86MonBrightnessDown", run("brightnessctl -e4 -n2 set 5%-"), media)
 hl.bind("XF86AudioPlay", run("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioNext", run("playerctl next"), { locked = true })
 hl.bind("XF86AudioPrev", run("playerctl previous"), { locked = true })
+
+---------------- infinite desktop (Settings > Windows > Infinite desktop) ----------------
+-- The "canvas" workspace (Super+C) is an endless desktop: its windows float, and the view
+-- pans over them. Super+Ctrl+arrows pan, Super+Ctrl+Home goes back to the start; dragging or
+-- scrolling an empty spot pans too, and a minimap shows where everything is (the CyberDeck
+-- desktop's InfiniteDesktop.qml calls cd_pan). Panning moves every window on the canvas by the same amount.
+cd_canvas = cd_canvas or { x = 0, y = 0 }
+function cd_pan(dx, dy)
+    dx, dy = math.floor(dx + 0.5), math.floor(dy + 0.5)
+    if dx == 0 and dy == 0 then return end
+    for _, w in ipairs(hl.get_windows()) do
+        if w.workspace and w.workspace.name == "canvas" then
+            hl.dispatch(hl.dsp.window.move({ x = dx, y = dy, relative = true, window = "address:" .. w.address }))
+        end
+    end
+    cd_canvas.x = cd_canvas.x + dx
+    cd_canvas.y = cd_canvas.y + dy
+end
+function cd_pan_home() cd_pan(-cd_canvas.x, -cd_canvas.y) end
+if look.infinite_desktop then
+    -- windows open floating, centred, at a comfortable size (move them anywhere afterwards)
+    hl.window_rule({ name = "canvas-float", match = { workspace = "name:canvas" }, float = true,
+                     size = "1100 700", center = true })
+    hl.bind(mod .. " + C", hl.dsp.focus({ workspace = "name:canvas" }))
+    hl.bind(mod .. " + SHIFT + C", hl.dsp.window.move({ workspace = "name:canvas" }))
+    hl.bind(mod .. " + CTRL + left", function() cd_pan(400, 0) end)
+    hl.bind(mod .. " + CTRL + right", function() cd_pan(-400, 0) end)
+    hl.bind(mod .. " + CTRL + up", function() cd_pan(0, 300) end)
+    hl.bind(mod .. " + CTRL + down", function() cd_pan(0, -300) end)
+    hl.bind(mod .. " + CTRL + Home", cd_pan_home)
+end
 
 ---------------- your own settings ----------------
 pcall(dofile, home .. "/.config/hypr/user.lua")

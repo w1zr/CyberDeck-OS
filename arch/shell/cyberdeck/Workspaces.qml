@@ -45,14 +45,14 @@ Row {
                      : mouse.containsMouse ? Theme.hover : "transparent"
                 Behavior on color { ColorAnimation { duration: Motion.ms(160) } }
             }
-            Text {
+            Glyph {
                 visible: !ws.dots
-                anchors.centerIn: parent
-                text: cell.wid
+                anchors.fill: parent
+                text: String(cell.wid)
                 color: cell.active ? Theme.accentFg : cell.used ? Theme.fg : Theme.fgDim
-                font.family: Theme.font
-                font.pixelSize: Theme.fontSize - 1
-                font.weight: cell.active ? Font.Bold : Font.Medium
+                family: Theme.font
+                size: Theme.fontSize - 1
+                bold: cell.active
             }
             MouseArea {
                 id: mouse

@@ -2,10 +2,12 @@ import io
 import json
 
 import cairo
+import gi
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk
 
 from .. import ui, x11keys
 from ..core import crosshair as C
+from ..core import distro
 from ..util import log_activity, settings, share_dir
 
 
@@ -22,20 +24,47 @@ def pixbuf(c, scale=1):
     return loader.get_pixbuf()
 
 
+def layer_shell():
+    """GtkLayerShell (Wayland overlay surfaces) when this is a Wayland session and the library is installed."""
+    if distro.session() != "wayland":
+        return None
+    try:
+        gi.require_version("GtkLayerShell", "0.1")
+        from gi.repository import GtkLayerShell
+        return GtkLayerShell if GtkLayerShell.is_supported() else None
+    except (ValueError, ImportError, AttributeError):
+        return None
+
+
 class Overlay(Gtk.Window):
     """A click-through, always-on-top transparent window with the crosshair in the middle of a monitor.
-    Needs a compositor (xfwm4 compositing is on by default) for real transparency."""
+    X11: a popup window (needs the compositor for transparency). Wayland: a layer-shell overlay surface
+    (works on Hyprland, Sway and other wlroots compositors)."""
 
     def __init__(self):
-        super().__init__(type=Gtk.WindowType.POPUP)
+        self.ls = layer_shell()
+        super().__init__(type=Gtk.WindowType.TOPLEVEL if self.ls else Gtk.WindowType.POPUP)
         self.set_app_paintable(True)
         vis = self.get_screen().get_rgba_visual()
         if vis:
             self.set_visual(vis)
-        self.set_keep_above(True)
-        self.set_accept_focus(False)
-        self.set_skip_taskbar_hint(True)
-        self.set_type_hint(Gdk.WindowTypeHint.NOTIFICATION)
+        if self.ls:
+            L = self.ls
+            L.init_for_window(self)
+            L.set_layer(self, L.Layer.OVERLAY)
+            L.set_namespace(self, "retweaks-crosshair")
+            L.set_exclusive_zone(self, -1)
+            if hasattr(L, "set_keyboard_mode"):
+                L.set_keyboard_mode(self, L.KeyboardMode.NONE)
+            else:
+                L.set_keyboard_interactivity(self, False)
+            L.set_anchor(self, L.Edge.TOP, True)
+            L.set_anchor(self, L.Edge.LEFT, True)
+        else:
+            self.set_keep_above(True)
+            self.set_accept_focus(False)
+            self.set_skip_taskbar_hint(True)
+            self.set_type_hint(Gdk.WindowTypeHint.NOTIFICATION)
         self.connect("draw", self._draw)
         self.connect("realize", lambda w: w.input_shape_combine_region(cairo.Region()))
         self.pb = None
@@ -47,8 +76,14 @@ class Overlay(Gtk.Window):
         mon = disp.get_monitor(min(monitor, disp.get_n_monitors() - 1))
         g = mon.get_geometry()
         self.set_opacity(c.get("opacity", 100) / 100)
+        self.set_size_request(w, h)
         self.resize(w, h)
-        self.move(g.x + (g.width - w) // 2 + dx, g.y + (g.height - h) // 2 + dy)
+        if self.ls:
+            self.ls.set_monitor(self, mon)
+            self.ls.set_margin(self, self.ls.Edge.LEFT, max(0, (g.width - w) // 2 + dx))
+            self.ls.set_margin(self, self.ls.Edge.TOP, max(0, (g.height - h) // 2 + dy))
+        else:
+            self.move(g.x + (g.width - w) // 2 + dx, g.y + (g.height - h) // 2 + dy)
         self.show_all()
         if self.get_window():
             self.get_window().input_shape_combine_region(cairo.Region(), 0, 0)
@@ -210,6 +245,10 @@ class CrosshairPage(ui.Page):
             self.toggle_btn.set_label("Show crosshair")
         else:
             screen = Gdk.Screen.get_default()
+            if distro.session() == "wayland" and not layer_shell():
+                self.say("This Wayland desktop needs gtk-layer-shell for overlays (install gtk-layer-shell / "
+                         "gir1.2-gtklayershell-0.1).", False)
+                return
             if not screen.is_composited():
                 self.say("Window compositing is off (Tweaks: 'Turn off window effects'), so the overlay can't be "
                          "transparent. Turn compositing back on.", False)
@@ -218,10 +257,18 @@ class CrosshairPage(ui.Page):
             log_activity(f"Crosshair shown: {self.cur['name']}")
 
     def set_hotkey(self, key):
-        old = settings().get("crosshair_hotkey") or "F9"
-        lst = x11keys.listener()
-        lst.ungrab(old)
-        ok, msg = lst.grab(key, self.toggle)
+        from ..core import hotkeys
+        m = hotkeys.mode()
+        if m == "hyprland":
+            ok, msg = hotkeys.set_bind("crosshair", key, "retweaks --crosshair")
+        elif m == "manual":
+            ok, msg = True, (f"Wayland apps can't grab keys. Add a shortcut for {key} in your desktop's keyboard "
+                             "settings that runs:  retweaks --crosshair")
+        else:
+            old = settings().get("crosshair_hotkey") or "F9"
+            lst = x11keys.listener()
+            lst.ungrab(old)
+            ok, msg = lst.grab(key, self.toggle)
         if ok:
             settings().set("crosshair_hotkey", key)
         self.hk_state.set_text(f"Hotkey: {msg}" if ok else msg)

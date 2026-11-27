@@ -16,7 +16,7 @@ case "${1:-}" in
     --list) for t in "$THEMES"/*.theme "$MINE"/*.theme; do [ -f "$t" ] && basename "$t" .theme; done; exit 0 ;;
     --pick)
         choice=$(for t in "$THEMES"/*.theme "$MINE"/*.theme; do [ -f "$t" ] || continue; n=$(basename "$t" .theme); . "$t"; echo "$NAME ($n)"; done \
-                 | rofi -dmenu -i -p "Theme") || exit 0
+                 | cyberdeck-dmenu -p "Theme") || exit 0
         set -- "$(echo "$choice" | sed 's/.*(\(.*\))/\1/')" ;;
 esac
 name="${1:-$(cat "$STATE/theme" 2>/dev/null || echo midnight)}"
@@ -31,7 +31,7 @@ fi
 echo "$name" > "$STATE/theme"
 hex() { echo "${1#\#}"; }
 
-# GTK CSS colors (waybar, swaync)
+# GTK CSS colors (waybar)
 cat > "$STATE/colors.css" <<EOF
 /* CyberDeck theme: $NAME (written by cyberdeck-theme) */
 @define-color bg ${BG};
@@ -186,7 +186,6 @@ EOF
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
     hyprctl reload >/dev/null 2>&1 || true
     pkill -SIGUSR2 -x waybar 2>/dev/null || true       # waybar reloads its style
-    swaync-client -rs >/dev/null 2>&1 || true
     pkill -SIGUSR1 -x kitty 2>/dev/null || true        # kitty re-reads its config
 
     [ "${1:-}" ] && notify-send -a CyberDeck "Theme: $NAME" 2>/dev/null || true
