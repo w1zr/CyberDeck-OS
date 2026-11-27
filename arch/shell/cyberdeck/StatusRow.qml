@@ -55,7 +55,7 @@ Row {
         visible: Config.item("network")
         icon: true
         text: status.net.icon
-        onClicked: Sys.run("nm-connection-editor")
+        onClicked: Popups.networkOpen = !Popups.networkOpen
     }
     BarText {
         visible: Config.item("battery") && status.hasBattery
