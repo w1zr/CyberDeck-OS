@@ -39,6 +39,8 @@ DEFAULTS = {
     "shell_font": "inter",        # inter | noto | mono (bar, dock, cards, menus)
     "shell_radius": 18,           # corner rounding of the bar, dock, cards and menus (0..30)
     "shell_outline": "subtle",    # none | subtle | accent | glow (edge of the bar, dock and cards)
+    "window_wobble": False,       # windows wobble like jelly while you move them (Settings > Motion)
+    "wobble_style": "normal",     # subtle | normal | jelly
     "motion_bounce": "style",     # style | none | little | springy | very (overshoot as things arrive)
     "motion_curve": "style",      # style | glide | inout | expressive | linear (the easing)
     "motion_speed_windows": 100,  # percent of the animation length: lower is quicker
@@ -561,6 +563,10 @@ MOTION_CURVE_IN = {"glide": "md_decel", "inout": "cd_inout", "expressive": "cd_e
 MOTION_CURVE_OUT = {"glide": "md_accel", "inout": "cd_inout", "expressive": "md_accel", "linear": "cd_linear"}
 
 
+# Wobbly windows (Hyprland 0.57 decoration:wobble): intensity, spring stiffness, damping
+WOBBLE = {"subtle": (0.15, 260, 16), "normal": (0.3, 200, 12), "jelly": (0.6, 150, 8)}
+
+
 def motion_lua(s):
     """Hyprland animation list for cyberdeck_look.lua, or None for Hyprland's defaults off."""
     preset = s.get("motion", "smooth")
@@ -696,6 +702,10 @@ return {{
     shadows = {str(not light).lower()},
     quick_motion = {str(light).lower()},     -- shorter, simpler animations
     motion = {motion_lua(s)},
+    wobble = {str(bool(s.get("window_wobble"))).lower()},
+    wobble_intensity = {WOBBLE.get(s.get("wobble_style"), WOBBLE["normal"])[0]},
+    wobble_stiffness = {WOBBLE.get(s.get("wobble_style"), WOBBLE["normal"])[1]},
+    wobble_damping = {WOBBLE.get(s.get("wobble_style"), WOBBLE["normal"])[2]},
     scale = {float(s["scale"])},
     layout = "{s.get("window_layout", "dwindle") if s.get("window_layout") in ("dwindle", "master") else "dwindle"}",
     split_width_multiplier = {split_mul},

@@ -18,7 +18,8 @@ local look = { gaps_in = 6, gaps_out = 14, rounding = 14, active_opacity = 0.96,
                master_mfact = 0.55, border_size = 2, border_style = "gradient", dim_inactive = false,
                dim_strength = 0.15, follow_mouse = 1, kb_layout = "us", sensitivity = 0,
                natural_scroll = false, touchpad_natural_scroll = true, tap_to_click = true,
-               cursor_size = 24 }
+               cursor_size = 24, wobble = false, wobble_intensity = 0.3, wobble_stiffness = 200,
+               wobble_damping = 12 }
 local ok2, l = pcall(dofile, home .. "/.config/hypr/cyberdeck_look.lua")
 if ok2 and type(l) == "table" then for k, v in pairs(l) do look[k] = v end end
 
@@ -72,6 +73,9 @@ hl.config({
         dim_inactive = look.dim_inactive,
         dim_strength = look.dim_strength,
         shadow = { enabled = look.shadows, range = 18, render_power = 3, color = 0x66000000 },
+        -- Settings > Motion > Wobbly windows: windows bend like jelly while they move
+        wobble = { enabled = look.wobble, intensity = look.wobble_intensity,
+                   stiffness = look.wobble_stiffness, damping = look.wobble_damping },
         blur = {
             enabled = look.blur,
             size = look.blur_size,

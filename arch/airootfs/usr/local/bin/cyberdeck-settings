@@ -83,7 +83,7 @@ GLYPH = {"home": "\uf015", "look": "\uf1fc", "motion": "\uf0e7", "windows": "\uf
 ROW_GLYPHS = [
     ("animations", "\uf008"), ("motion_speed", "\uf0e4"), ("motion_bounce", "\uf1ce"),
     ("motion_curve", "\uf201"), ("motion_length", "\uf017"), ("motion_windows", "\uf2d0"),
-    ("motion_workspaces", "\uf07e"), ("motion", "\uf0e7"), ("theme", "\uf1fc"), ("effects", "\uf0d0"),
+    ("motion_workspaces", "\uf07e"), ("window_wobble", "\uf1ce"), ("wobble", "\uf1ce"), ("motion", "\uf0e7"), ("theme", "\uf1fc"), ("effects", "\uf0d0"),
     ("transparency", "\uf042"), ("blur", "\uf043"), ("shell_font", "\uf031"), ("shell_radius", "\uf096"),
     ("shell_outline", "\uf0c8"), ("layout", "\uf247"), ("desktop_widgets", "\uf009"),
     ("widgets", "\uf009"), ("clock", "\uf017"), ("stats", "\uf080"), ("window_", "\uf2d0"),
@@ -749,6 +749,10 @@ class Settings(Adw.ApplicationWindow):
                        [("slide", "Slide sideways"), ("slidevert", "Slide up and down"),
                         ("slidefade", "Slide and fade"), ("fade", "Fade"),
                         ("none", "No animation")], "motion_workspaces"),
+            self.switch("Wobbly windows", "Windows bend like jelly while you drag or move them",
+                        "window_wobble"),
+            self.combo("Wobble", None, [("subtle", "Subtle"), ("normal", "Normal"), ("jelly", "Jelly")],
+                       "wobble_style"),
             self.switch("Launcher, menus and notifications", None, "motion_popups"),
             self.switch("Bar, dock, cards and widgets", None, "motion_shell"),
         ):
