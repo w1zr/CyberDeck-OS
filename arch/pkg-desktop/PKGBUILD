@@ -10,7 +10,7 @@ pkgdesc="CyberDeck OS desktop: bar, dock, Settings, themes and tools for Hyprlan
 arch=(any)
 url="https://github.com/w1zr/CyberDeck-OS"
 license=(GPL-3.0-only)
-depends=(hyprland quickshell python python-gobject gtk4 libadwaita pacman-contrib fakeroot libnotify)
+depends=(hyprland quickshell python python-gobject gtk4 libadwaita pacman-contrib fakeroot libnotify hyprsunset)
 backup=(etc/pam.d/cyberdeck-lock)
 install=cyberdeck-desktop.install
 

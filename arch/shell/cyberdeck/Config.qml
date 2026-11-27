@@ -47,6 +47,7 @@ Singleton {
     property bool dockMedia: true
     property bool barMenuButton: true
     property bool barDate: true
+    property bool desktop: true               // false: Waybar draws the bar (the shell keeps notifications)
     property int workspaceCount: 0            // 0 = 1-4 plus any in use
     property var pinned: []
 
@@ -112,6 +113,7 @@ Singleton {
                 config.barMenuButton = s.bar_menu_button === undefined ? true : !!s.bar_menu_button;
                 config.barDate = s.bar_date === undefined ? true : !!s.bar_date;
                 config.workspaceCount = Number(s.workspace_count) || 0;
+                config.desktop = (s.bar_engine || "cyberdeck") === "cyberdeck";
                 config.dock = !!s.dock && (s.bar_engine || "cyberdeck") === "cyberdeck";
                 config.pinned = s.pinned || [];
             } catch (e) { console.warn("settings.json:", e); }

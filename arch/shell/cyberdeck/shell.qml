@@ -6,23 +6,23 @@ import Quickshell.Io
 
 ShellRoot {
     Variants {
-        model: Quickshell.screens
+        model: Config.desktop ? Quickshell.screens : []
         Bar {}
     }
     Variants {
-        model: Quickshell.screens
+        model: Config.desktop ? Quickshell.screens : []
         DesktopWidgets {}
     }
     Variants {
-        model: Quickshell.screens
+        model: Config.desktop ? Quickshell.screens : []
         Dock {}
     }
     Variants {
-        model: Quickshell.screens
+        model: Config.desktop ? Quickshell.screens : []
         Island {}
     }
     Variants {
-        model: Quickshell.screens
+        model: Config.desktop ? Quickshell.screens : []
         InfiniteDesktop {}
     }
     Picker {}                                    // the CyberDeck chooser (cyberdeck-dmenu)
@@ -34,6 +34,13 @@ ShellRoot {
     BluetoothPanel {}
     SoundPanel {}
     Welcome {}
+    // notifications and admin passwords (also with Waybar as the bar)
+    Variants {
+        model: Quickshell.screens
+        NotifPopups {}
+    }
+    NotifCenter {}
+    PolkitDialog {}
 
     // keyboard shortcuts reach the shell through IPC, e.g.
     //   qs -c cyberdeck ipc call overview toggle      (Super+Tab)
@@ -69,6 +76,15 @@ ShellRoot {
     IpcHandler {
         target: "sound"                          // the bar's volume (cyberdeck-sound)
         function toggle(): void { Popups.soundOpen = !Popups.soundOpen; }
+    }
+    IpcHandler {
+        target: "notifications"                  // Super+N, the bar's bell (cyberdeck-notify)
+        function toggle(): void { Popups.notifOpen = !Popups.notifOpen; }
+        function open(): void { Popups.notifOpen = true; }
+        function close(): void { Popups.notifOpen = false; }
+        function dnd(): void { Notifs.setDnd(!Notifs.dnd); }
+        function clear(): void { Notifs.clearAll(); }
+        function status(): string { return Notifs.waybarStatus; }
     }
     IpcHandler {
         target: "today"

@@ -153,8 +153,10 @@
             "spacing": 8
         },
         "custom/notifications": {
-            "exec": "swaync-client -swb",
+            "exec": "cyberdeck-notify --status",
             "return-type": "json",
+            "interval": "once",
+            "signal": 8,
             "format": "{icon}",
             "format-icons": {
                 "notification": "\uf0f3",
@@ -162,7 +164,8 @@
                 "dnd-notification": "\uf1f6",
                 "dnd-none": "\uf1f6"
             },
-            "on-click": "swaync-client -t -sw",
+            "on-click": "cyberdeck-notify",
+            "on-click-right": "cyberdeck-notify --dnd",
             "escape": true
         },
         "custom/power": {

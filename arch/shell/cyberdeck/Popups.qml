@@ -13,5 +13,6 @@ Singleton {
     property bool networkOpen: false    // the network panel (the bar's network icon)
     property bool bluetoothOpen: false  // the Bluetooth panel (the bar's Bluetooth icon)
     property bool soundOpen: false      // the sound panel (the bar's volume)
+    property bool notifOpen: false      // the notification centre (Super+N, the bar's bell)
     property bool welcomeDone: true     // false while the sign-in animation plays
 }

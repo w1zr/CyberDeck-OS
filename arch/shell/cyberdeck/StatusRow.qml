@@ -79,9 +79,10 @@ Row {
     BarText {
         visible: Config.item("notifications")
         icon: true
-        text: Sys.dnd ? "󰂛" : Sys.notifications > 0 ? "󱅫" : "󰂚"
-        color: Sys.notifications > 0 ? Theme.accent : Theme.fg
-        onClicked: Sys.run("swaync-client -t -sw")
+        text: Notifs.dnd ? "󰂛" : Notifs.count > 0 ? "󱅫" : "󰂚"
+        color: Notifs.count > 0 && !Notifs.dnd ? Theme.accent : Theme.fg
+        onClicked: mouse => mouse.button === Qt.RightButton ? Notifs.setDnd(!Notifs.dnd)
+                                                            : (Popups.notifOpen = !Popups.notifOpen)
     }
     BarText {
         visible: Config.item("power")
