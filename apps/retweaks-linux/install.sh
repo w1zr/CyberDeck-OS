@@ -22,4 +22,4 @@ install -D -m 0644 "$SRC/LICENSE" "$D/usr/share/doc/retweaks/copyright"
 # QA scripts for CyberDeck testing (tests/QA checklist): small, run only by hand.
 install -d "$D/usr/share/retweaks/tests"
 install -m 0644 "$SRC"/tests/*.py "$D/usr/share/retweaks/tests/"
-python3 -m compileall -q "$D/usr/lib/retweaks" >/dev/null 2>&1 || true
+python3 -m compileall -q ${D:+-s "$D" -p /} "$D/usr/lib/retweaks" >/dev/null 2>&1 || true
