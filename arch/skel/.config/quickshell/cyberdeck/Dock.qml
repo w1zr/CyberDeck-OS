@@ -210,8 +210,8 @@ PanelWindow {
                     onClicked: dock.player.togglePlaying()
                 }
             }
-            DockButton {                         // overview of all workspaces
-                glyph: ""
+            DockButton {                         // overview of all workspaces (Super+Tab)
+                glyph: ""
                 onClicked: Popups.overviewOpen = !Popups.overviewOpen
             }
         }
