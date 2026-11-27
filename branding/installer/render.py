@@ -37,25 +37,22 @@ def bg(c):
 
 
 def mark(c, cx, cy, s):
-    """The CyberDeck mark "Signal": two nested circuit-trace C's ending in solder pads (same shape
-    as branding/logo-mark.svg). s = overall height."""
+    """The CyberDeck mark "Signal": two nested circuit-trace C's (same shape as
+    branding/logo-mark.svg). s = overall height."""
     c.save()
     c.translate(cx, cy)
     c.scale(s / 200, s / 200)
-    c.translate(-131, -128)                         # the mark's centre in its 256 box
+    c.translate(-130, -128)                         # the mark's centre in its 256 box
     c.set_source_rgb(0.431, 0.659, 1.0)             # #6ea8ff
     c.set_line_width(18)
     c.set_line_cap(cairo.LINE_CAP_ROUND)
     c.set_line_join(cairo.LINE_JOIN_ROUND)
-    for pts in (((196, 44), (92, 44), (48, 88), (48, 168), (92, 212), (196, 212)),
-                ((168, 96), (118, 96), (98, 116), (98, 140), (118, 160), (168, 160))):
+    for pts in (((204, 44), (100, 44), (56, 88), (56, 168), (100, 212), (204, 212)),
+                ((176, 96), (126, 96), (106, 116), (106, 140), (126, 160), (176, 160))):
         c.move_to(*pts[0])
         for p in pts[1:]:
             c.line_to(*p)
         c.stroke()
-    for x, y, r in ((198, 44, 16), (198, 212, 16), (170, 96, 14), (170, 160, 14)):
-        c.arc(x, y, r, 0, 2 * math.pi)
-        c.fill()
     c.restore()
 
 

@@ -1,7 +1,9 @@
-$1 ▄█▀▀▀▀▀▀▀▀▀▀▀▀▀▀$2●
-$1██
-$1██    ▄█▀▀▀▀▀▀▀$2●
-$1██    ██
-$1██    ▀█▄▄▄▄▄▄▄$2●
-$1██
-$1 ▀█▄▄▄▄▄▄▄▄▄▄▄▄▄▄$2●
+$1     .:oooooooooooooo-
+$1    /ooo/
+$1   /ooo/    .:ooooooo-
+$1   ooo:    /ooo/
+$1   ooo:    ooo:
+$1   ooo:    \ooo\
+$1   \ooo\    ':ooooooo-
+$1    \ooo\
+$1     ':oooooooooooooo-

@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- CyberDeck OS logo mark "Signal": two nested circuit-trace C's ending in solder pads. Original artwork. cyberdeck-theme recolours #6ea8ff to the theme's accent. For light surfaces. -->
+<!-- CyberDeck OS logo mark "Signal": two nested circuit-trace C's. Original artwork. cyberdeck-theme recolours #6ea8ff to the theme's accent. For light surfaces. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <path d="M196 44 H92 L48 88 V168 L92 212 H196" fill="none" stroke="#2b63c9" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="198" cy="44" r="16" fill="#2b63c9"/>
-  <circle cx="198" cy="212" r="16" fill="#2b63c9"/>
-  <path d="M168 96 H118 L98 116 V140 L118 160 H168" fill="none" stroke="#2b63c9" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="170" cy="96" r="14" fill="#2b63c9"/>
-  <circle cx="170" cy="160" r="14" fill="#2b63c9"/>
+  <path d="M204 44 H100 L56 88 V168 L100 212 H204" fill="none" stroke="#2b63c9" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M176 96 H126 L106 116 V140 L126 160 H176" fill="none" stroke="#2b63c9" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

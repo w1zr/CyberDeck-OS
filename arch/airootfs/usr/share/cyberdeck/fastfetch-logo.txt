@@ -1,13 +1,16 @@
-$1     ▄▄██████████████████████$2██▄
-$1   ▄██▀                      $2▀██▀
-$1  ██▀
-$1 ██
-$1 ██        ▄▄████████████$2██▄
-$1 ██      ▄██▀            $2▀██▀
-$1 ██      ██
-$1 ██      ▀██▄            $2▄██▄
-$1 ██        ▀▀████████████$2██▀
-$1 ██
-$1  ██▄
-$1   ▀██▄                      $2▄██▄
-$1     ▀▀██████████████████████$2██▀
+$1        .:ooooooooooooooooooooooo-
+$1       /ooooooooooooooooooooooooo-
+$1      /oooo/
+$1     /oooo/
+$1    /oooo/        .:oooooooooooo-
+$1   /oooo/        /ooooooooooooo-
+$1   oooo:        /oooo/
+$1   oooo:        oooo:
+$1   oooo:        oooo:
+$1   oooo:        \oooo\
+$1   \oooo\        \ooooooooooooo-
+$1    \oooo\        ':oooooooooooo-
+$1     \oooo\
+$1      \oooo\
+$1       \ooooooooooooooooooooooooo-
+$1        ':ooooooooooooooooooooooo-

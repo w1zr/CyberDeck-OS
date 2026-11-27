@@ -1,13 +1,16 @@
-${c1}     ▄▄██████████████████████${c2}██▄
-${c1}   ▄██▀                      ${c2}▀██▀
-${c1}  ██▀
-${c1} ██
-${c1} ██        ▄▄████████████${c2}██▄
-${c1} ██      ▄██▀            ${c2}▀██▀
-${c1} ██      ██
-${c1} ██      ▀██▄            ${c2}▄██▄
-${c1} ██        ▀▀████████████${c2}██▀
-${c1} ██
-${c1}  ██▄
-${c1}   ▀██▄                      ${c2}▄██▄
-${c1}     ▀▀██████████████████████${c2}██▀
+${c1}        .:ooooooooooooooooooooooo-
+${c1}       /ooooooooooooooooooooooooo-
+${c1}      /oooo/
+${c1}     /oooo/
+${c1}    /oooo/        .:oooooooooooo-
+${c1}   /oooo/        /ooooooooooooo-
+${c1}   oooo:        /oooo/
+${c1}   oooo:        oooo:
+${c1}   oooo:        oooo:
+${c1}   oooo:        \oooo\
+${c1}   \oooo\        \ooooooooooooo-
+${c1}    \oooo\        ':oooooooooooo-
+${c1}     \oooo\
+${c1}      \oooo\
+${c1}       \ooooooooooooooooooooooooo-
+${c1}        ':ooooooooooooooooooooooo-
