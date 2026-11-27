@@ -16,12 +16,12 @@ Rectangle {
         implicitSize: 24
         source: b.image
     }
-    Text {
+    Glyph {
         visible: b.image === ""
-        anchors.centerIn: parent
+        anchors.fill: parent
         text: b.glyph
         color: Theme.fg
-        font.family: Theme.iconFont; font.pixelSize: 15
+        size: 15
     }
     MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.clicked() }
 }

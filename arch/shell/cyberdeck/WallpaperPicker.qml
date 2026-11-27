@@ -135,16 +135,14 @@ PanelWindow {
             Rectangle {                              // shuffle
                 width: 40; height: 40; radius: Theme.r(20)
                 color: Theme.panel; border.color: Theme.line
-                Text { anchors.centerIn: parent; text: ""; color: Theme.fg
-                       font.family: Theme.iconFont; font.pixelSize: 14 }
+                Glyph { anchors.fill: parent; text: ""; color: Theme.fg; size: 14 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                             onClicked: if (wp.shown.length) wp.apply(wp.shown[Math.floor(Math.random() * wp.shown.length)]) }
             }
             Rectangle {                              // close
                 width: 40; height: 40; radius: Theme.r(20)
                 color: Theme.panel; border.color: Theme.line
-                Text { anchors.centerIn: parent; text: ""; color: Theme.fg
-                       font.family: Theme.iconFont; font.pixelSize: 14 }
+                Glyph { anchors.fill: parent; text: ""; color: Theme.fg; size: 14 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: wp.close() }
             }
         }
@@ -206,11 +204,11 @@ PanelWindow {
                         opacity: card.isCurrent ? 1 : 0.72
                         Behavior on opacity { Anim { base: 240 } }
                     }
-                    Text {                            // a video without a still
+                    Glyph {                            // a video without a still
                         visible: card.modelData.thumb === ""
-                        anchors.centerIn: parent
+                        anchors.fill: parent
                         text: ""; color: Theme.fgDim
-                        font.family: Theme.iconFont; font.pixelSize: 34
+                        size: 34
                     }
                     Rectangle {                       // "Live" badge
                         visible: card.modelData.kind === "live"
@@ -225,8 +223,7 @@ PanelWindow {
                         anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 12
                         width: 24; height: 24; radius: Theme.r(12)
                         color: Theme.accent
-                        Text { anchors.centerIn: parent; text: ""; color: Theme.accentFg
-                               font.family: Theme.iconFont; font.pixelSize: 11 }
+                        Glyph { anchors.fill: parent; text: ""; color: Theme.accentFg; size: 11 }
                     }
                 }
                 MouseArea {
@@ -282,8 +279,8 @@ PanelWindow {
                         color: col
                         border.width: dm.containsMouse ? 3 : 1
                         border.color: dm.containsMouse ? Theme.fg : Theme.line
-                        Text { visible: modelData === "theme"; anchors.centerIn: parent; text: "\uf53f"
-                               color: Theme.accentFg; font.family: Theme.iconFont; font.pixelSize: 10 }
+                        Glyph { visible: modelData === "theme"; anchors.fill: parent; text: "\uf53f"
+                                color: Theme.accentFg; size: 10 }
                         MouseArea {
                             id: dm
                             anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor

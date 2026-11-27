@@ -200,9 +200,9 @@ PanelWindow {
                 spacing: 12
                 Rectangle {
                     width: 44; height: 44; radius: Theme.r(22); color: Theme.accent; clip: true
-                    Text { anchors.centerIn: parent; visible: face.status !== Image.Ready
-                           text: (menu.fullName || Quickshell.env("USER")).charAt(0).toUpperCase()
-                           color: Theme.accentFg; font.family: Theme.font; font.pixelSize: 19; font.weight: Font.Bold }
+                    Glyph { anchors.fill: parent; visible: face.status !== Image.Ready
+                            text: (menu.fullName || Quickshell.env("USER")).charAt(0).toUpperCase()
+                            color: Theme.accentFg; family: Theme.font; size: 19; bold: true }
                     Image { id: face; anchors.fill: parent; source: "file://" + menu.home + "/.face"
                             fillMode: Image.PreserveAspectCrop; visible: status === Image.Ready }
                 }

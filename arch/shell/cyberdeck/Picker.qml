@@ -136,8 +136,7 @@ PanelWindow {
                 Rectangle {
                     width: 38; height: 38; radius: Theme.r(12)
                     color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-                    Text { anchors.centerIn: parent; text: picker.glyph; color: Theme.accent
-                           font.family: Theme.iconFont; font.pixelSize: 17 }
+                    Glyph { anchors.fill: parent; text: picker.glyph; color: Theme.accent; size: 17 }
                 }
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
