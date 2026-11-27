@@ -324,7 +324,7 @@ PanelWindow {
                 Repeater {
                     model: [
                         { g: "", tip: "Settings", cmd: ["cyberdeck-settings"] },
-                        { g: "", tip: "Files", cmd: ["thunar"] },
+                        { g: "", tip: "Files", cmd: ["cyberdeck-files"] },
                         { g: "", tip: "Terminal", cmd: ["cyberdeck-terminal"] },
                         { g: "", tip: "Wallpaper", cmd: ["cyberdeck-wallpaper", "--pick"] }
                     ]

@@ -39,7 +39,7 @@
     </property>
     <property name="plugin-11" type="string" value="launcher">
       <property name="items" type="array">
-        <value type="string" value="thunar.desktop"/>
+        <value type="string" value="cyberdeck-files.desktop"/>
       </property>
     </property>
     <property name="plugin-12" type="string" value="launcher">

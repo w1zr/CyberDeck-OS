@@ -1,0 +1,4 @@
+# "Show in folder" from Firefox and other apps (org.freedesktop.FileManager1)
+[D-BUS Service]
+Name=org.freedesktop.FileManager1
+Exec=/usr/local/bin/cyberdeck-files --service

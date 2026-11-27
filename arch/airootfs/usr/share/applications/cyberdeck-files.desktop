@@ -1,0 +1,26 @@
+[Desktop Entry]
+Type=Application
+Name=Files
+GenericName=File Manager
+Comment=Browse, copy, move and open your files and drives
+Exec=cyberdeck-files %U
+Icon=system-file-manager
+StartupWMClass=org.cyberdeck.Files
+Terminal=false
+Categories=System;Utility;Core;GTK;FileTools;FileManager;
+MimeType=inode/directory;
+Keywords=files;folders;explorer;browse;manager;thunar;nautilus;drive;usb;trash;
+StartupNotify=true
+Actions=new-window;home;trash;
+
+[Desktop Action new-window]
+Name=New window
+Exec=cyberdeck-files
+
+[Desktop Action home]
+Name=Home
+Exec=cyberdeck-files --home
+
+[Desktop Action trash]
+Name=Trash
+Exec=cyberdeck-files trash:///

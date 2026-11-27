@@ -8,6 +8,9 @@
 #   /usr/local/bin/cyberdeck-*, kitty   tools, Settings    (not cyberdeck-install: live USB only)
 #   /usr/local/lib/cyberdeck/*          helpers            (not postinstall: installer only)
 #   /usr/share/applications/cyberdeck-* menu entries       (not the installer's)
+#   /usr/share/dbus-1/services/org.cyberdeck.*  CyberDeck Files answers "show in folder" and the
+#                                       Xfce desktop's file manager calls
+#   /usr/share/xfce4/helpers/cyberdeck-files.desktop  Xfce's "preferred file manager" choice
 #   /usr/share/cyberdeck/...            themes, fastfetch art, Hyprland base config, wallpaper
 #                                       renderer, the package signing key
 #   /usr/share/polkit-1/actions/org.cyberdeck.*, /usr/share/sddm/themes/cyberdeck, /etc/pam.d/cyberdeck-lock
@@ -36,6 +39,10 @@ for f in "$A"/usr/share/applications/cyberdeck-*.desktop; do
     n=$(basename "$f"); [ "$n" = cyberdeck-install.desktop ] && continue
     put "$f" "usr/share/applications/$n" 644
 done
+for f in "$A"/usr/share/dbus-1/services/org.cyberdeck.*.service; do
+    put "$f" "usr/share/dbus-1/services/$(basename "$f")" 644
+done
+put "$A/usr/share/xfce4/helpers/cyberdeck-files.desktop" usr/share/xfce4/helpers/cyberdeck-files.desktop 644
 for f in "$A"/usr/share/cyberdeck/*; do put "$f" "usr/share/cyberdeck/$(basename "$f")" 644; done
 for f in /src/arch/themes/*.theme; do put "$f" "usr/share/cyberdeck/themes/$(basename "$f")" 644; done
 put /src/branding/wallpapers/render.py usr/share/cyberdeck/render-wallpaper.py 644

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tinted app icons for the dock (Settings > Bar > Dock icons > Tinted).
 
-    tint-icons ACCENT NAME...      e.g. tint-icons "#6ea8ff" firefox thunar foot
+    tint-icons ACCENT NAME...      e.g. tint-icons "#6ea8ff" firefox system-file-manager foot
                                    prints NAME<TAB>FILE for every tinted icon that is ready
 
 Each icon (looked up in the current icon theme) is redrawn in shades of the accent colour:
