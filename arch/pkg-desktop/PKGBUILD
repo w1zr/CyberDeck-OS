@@ -1,0 +1,20 @@
+# CyberDeck OS desktop: the bar, dock, island, lock screen (Quickshell), CyberDeck Settings, the
+# Hyprland base config, themes and tools. Built from this repository by arch/build-desktop-pkg.sh
+# (inside the ISO build), which stages the files in $CD_STAGE and sets the version in $CD_PKGVER.
+# Published in the signed [cyberdeck] repository on GitHub, so installed systems update it with
+# the rest of the system (pacman -Syu, or CyberDeck Settings > System > Updates).
+pkgname=cyberdeck-desktop
+pkgver=${CD_PKGVER:-0.3}
+pkgrel=1
+pkgdesc="CyberDeck OS desktop: bar, dock, Settings, themes and tools for Hyprland"
+arch=(any)
+url="https://github.com/w1zr/CyberDeck-OS"
+license=(GPL-3.0-only)
+depends=(hyprland quickshell python python-gobject gtk4 libadwaita pacman-contrib fakeroot libnotify)
+backup=(etc/pam.d/cyberdeck-lock)
+install=cyberdeck-desktop.install
+
+package() {
+    [ -n "${CD_STAGE:-}" ] && [ -d "$CD_STAGE" ] || { echo "CD_STAGE is not set" >&2; return 1; }
+    cp -a "$CD_STAGE/." "$pkgdir/"
+}

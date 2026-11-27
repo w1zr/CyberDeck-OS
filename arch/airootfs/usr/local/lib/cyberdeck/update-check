@@ -1,0 +1,45 @@
+#!/bin/sh
+# CyberDeck: look for updates (Arch's and CyberDeck's) and say so once when there are new ones.
+# Run by cyberdeck-update-check.timer a few minutes after you sign in and twice a day; turn it
+# off in CyberDeck Settings > System > Updates. Nothing is installed here: updating is your call
+# (Settings > System > Updates > Update now, or: sudo pacman -Syu).
+#   update-check            check, and notify when the list of updates changed
+#   update-check --list     check and print the updates (name old -> new), no notification
+set -u
+CFG=${XDG_CONFIG_HOME:-$HOME/.config}/cyberdeck/settings.json
+STATE=${XDG_CACHE_HOME:-$HOME/.cache}/cyberdeck
+mkdir -p "$STATE"
+
+[ -d /run/archiso ] && [ "${1:-}" != --list ] && exit 0          # the live USB doesn't update
+if [ "${1:-}" != --list ] && grep -Eq '"update_check"[[:space:]]*:[[:space:]]*false' "$CFG" 2>/dev/null; then
+    exit 0
+fi
+command -v checkupdates >/dev/null 2>&1 || { echo "checkupdates is missing (pacman-contrib)" >&2; exit 1; }
+
+# checkupdates syncs a private copy of the package lists: no root needed, nothing changes
+list=$(checkupdates 2>/dev/null); rc=$?
+# 0 = updates, 2 = none, anything else = couldn't check (no internet, mirror down)
+if [ $rc -ne 0 ] && [ $rc -ne 2 ]; then
+    echo "Couldn't check for updates (no internet?)" >&2
+    exit 1
+fi
+printf '%s\n' "$list" | grep . > "$STATE/updates.txt" || : > "$STATE/updates.txt"
+date +%s > "$STATE/updates-checked"
+
+if [ "${1:-}" = --list ]; then
+    cat "$STATE/updates.txt"
+    exit 0
+fi
+
+n=$(grep -c . "$STATE/updates.txt")
+[ "$n" -gt 0 ] || exit 0
+# say it once per new list
+if [ -f "$STATE/updates-notified.txt" ] && cmp -s "$STATE/updates.txt" "$STATE/updates-notified.txt"; then
+    exit 0
+fi
+cp "$STATE/updates.txt" "$STATE/updates-notified.txt"
+cd_n=$(grep -c -E '^(cyberdeck-|calamares|grub-theme-)' "$STATE/updates.txt")
+what="$n updates are ready"
+[ "$cd_n" -gt 0 ] && what="$what, including CyberDeck"
+notify-send -a "CyberDeck" -i system-software-update "Updates ready" \
+    "$what. Open CyberDeck Settings > System > Updates." 2>/dev/null || true

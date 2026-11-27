@@ -1,135 +1,218 @@
 # Installing CyberDeck OS
 
-CyberDeck OS is a free Linux system built on **Arch Linux**, with the Hyprland desktop.
-You can try it from a USB stick without changing your computer, then install it if you like it.
+CyberDeck OS is a free Linux system built on **Arch Linux** with the **Hyprland** desktop. You
+start it from a USB stick first (nothing on your computer changes), try it, and install it if
+you like it. This guide goes step by step; it takes about 30 minutes.
 
-(The older Ubuntu-based CyberDeck 0.2 is kept in git as tag `ubuntu-0.2`.)
+Contents: [What you need](#what-you-need) · [1. Download](#1-download) ·
+[2. Check the download](#2-check-the-download) · [3. Make the USB stick](#3-make-the-usb-stick) ·
+[4. Start from the USB stick](#4-start-from-the-usb-stick) · [5. Install](#5-install) ·
+[6. First start](#6-first-start) · [Dual booting with Windows](#dual-booting-with-windows) ·
+[NVIDIA graphics](#nvidia-graphics) · [Virtual machines](#in-a-virtual-machine) ·
+[Troubleshooting](#troubleshooting) · [Removing CyberDeck](#removing-cyberdeck)
 
 ## What you need
-- A 64-bit PC (Intel or AMD), 4 GB RAM or more, 20 GB free disk space.
-- A USB stick of 4 GB or more. **Everything on the stick will be erased.**
-- The files: `cyberdeck-os-<version>-x86_64.iso` and `cyberdeck-os-<version>-x86_64.iso.sha256`.
+- A 64-bit PC with an Intel or AMD processor (most PCs from the last 12 years).
+- **4 GB of RAM** or more (8 GB is smoother), and **20 GB** of free disk space (40 GB or more if
+  you'll install games).
+- A **USB stick of 4 GB or more**. Everything on it will be erased.
+- An internet connection is recommended (for the time zone, weather and optional apps), but the
+  install itself works offline.
+- **Back up anything important** before installing. The installer is careful, but disks are
+  disks.
 
-## 1. Check the download
-A damaged download won't boot. Compare its checksum with the `.sha256` file.
+## 1. Download
+On the [Releases page](https://github.com/w1zr/CyberDeck-OS/releases/latest), download both:
+- `cyberdeck-os-<version>-x86_64.iso` - the system (about 1.9 GB)
+- `cyberdeck-os-<version>-x86_64.iso.sha256` - its checksum
 
-Windows (PowerShell, in the download folder):
+(The release called "Package repository" is for updates; you never need to download it.)
 
-    Get-FileHash .\cyberdeck-os-*.iso -Algorithm SHA256
-    Get-Content .\cyberdeck-os-*.iso.sha256
+## 2. Check the download
+A damaged download won't start, or worse, half works. The checksum proves the file is exactly
+the one that was published.
 
-Linux or macOS:
+**Windows** (PowerShell: right-click the Start button > Terminal, then go to your Downloads):
 
-    sha256sum -c cyberdeck-os-*.iso.sha256
+```powershell
+cd $HOME\Downloads
+(Get-FileHash .\cyberdeck-os-*.iso -Algorithm SHA256).Hash.ToLower()
+Get-Content .\cyberdeck-os-*.iso.sha256
+```
 
-The two long numbers must match exactly.
+The long number from the first command must match the start of the second line exactly.
 
-## 2. Make a bootable USB stick
-Pick one tool:
-- **balenaEtcher** (Windows, macOS, Linux): Flash from file → choose the ISO → choose the stick → Flash.
-- **Rufus** (Windows): choose the stick and the ISO; if asked, pick **"Write in DD Image mode"**.
-- **Ventoy** (Windows, Linux): install Ventoy on the stick once, then just copy the ISO onto it.
+**Linux or macOS** (in the download folder):
 
-## 3. Start from the USB stick
-1. Turn **Secure Boot off** in the PC's firmware settings (see below).
-2. Plug in the stick and restart. Open the boot menu while it starts (often **F12**, **F11**,
-   **F10**, **Esc** or **F8**) and choose the USB stick.
-3. Choose **CyberDeck OS (x86_64, UEFI)** (or **BIOS** on older PCs).
+```sh
+sha256sum -c cyberdeck-os-*.iso.sha256      # says "OK" when it matches
+```
 
-The live desktop starts on its own and runs from the stick. Nothing is installed yet.
+If they don't match, download the ISO again.
 
-## 4. Install
-1. Click **Install** in the top bar (or open **Install CyberDeck OS** from the app launcher, Super+Space).
-2. Choose language, time zone and keyboard.
-3. Choose where to install:
-   - **Erase disk** removes everything on the chosen disk.
-   - **Install alongside** keeps Windows (or another system) and lets you pick at start-up.
-   - **Manual partitioning** is for people who know partitions.
-   Back up anything important first. Nothing on a disk changes until you press **Install**
-   on the summary page and confirm.
-4. Enter your name, login name, computer name and password.
-5. **Apps (optional):** tick anything you want installed with the system - everyday apps
+## 3. Make the USB stick
+Pick one tool. Each one erases the stick.
+
+- **Rufus** (Windows, [rufus.ie](https://rufus.ie)): Device = your stick, Boot selection =
+  *SELECT* the ISO, leave the rest, press **START**. When it asks how to write the image, pick
+  **"Write in DD Image mode"** (important: ISO mode won't start CyberDeck).
+- **balenaEtcher** (Windows, macOS, Linux, [etcher.balena.io](https://etcher.balena.io)): *Flash
+  from file* > the ISO > *Select target* > the stick > **Flash**.
+- **Ventoy** (Windows, Linux, [ventoy.net](https://www.ventoy.net)): install Ventoy on the stick
+  once, then copy the ISO onto it like a normal file. Handy if you keep several systems on one
+  stick.
+- **Linux command line**: `sudo dd if=cyberdeck-os-<version>-x86_64.iso of=/dev/sdX bs=4M
+  status=progress oflag=sync` (replace `sdX` with the stick, check with `lsblk` first: the wrong
+  letter erases the wrong disk).
+
+## 4. Start from the USB stick
+1. **Turn Secure Boot off.** CyberDeck's USB stick isn't Secure Boot signed (Arch's isn't
+   either). Restart, open the firmware setup (often **F2** or **Del** right after power on; on
+   Windows 11 you can also use Settings > System > Recovery > Advanced startup > Restart now >
+   Troubleshoot > Advanced options > UEFI Firmware Settings), find **Secure Boot** (usually under
+   *Boot* or *Security*), set it to **Disabled**, save and exit (often **F10**).
+2. **Plug in the stick and restart.** As the PC starts, press the **boot menu key** and pick the
+   USB stick (the line that says *UEFI* if there are two):
+
+   | PC brand | Boot menu key | | PC brand | Boot menu key |
+   |---|---|---|---|---|
+   | Acer | F12 | | HP | F9 (or Esc, then F9) |
+   | ASUS | F8 or Esc | | Lenovo | F12 (or the small Novo button) |
+   | Dell | F12 | | MSI | F11 |
+   | Gigabyte | F12 | | Samsung | F2 or Esc |
+   | ASRock | F11 | | Microsoft Surface | hold Volume Down while pressing Power |
+
+3. In CyberDeck's boot menu choose **CyberDeck OS (x86_64, UEFI)** (older PCs show a BIOS menu
+   with the same name).
+
+The live desktop starts on its own and runs from the stick. Nothing is installed yet: look
+around, try the apps and the Settings (Super+I). Changes you make here are lost when you
+restart.
+
+## 5. Install
+1. Click **Install** in the top bar (or find **Install CyberDeck OS** in the menu, Super+Space).
+2. **Welcome, Location, Keyboard**: choose your language, time zone (CyberDeck guesses it from
+   your network) and keyboard layout. Type in the test box to check the keyboard.
+3. **Partitions** - where CyberDeck goes:
+   - **Erase disk** - removes *everything* on the chosen disk and uses all of it. Simplest.
+   - **Install alongside** - keeps Windows (or another system) and splits the disk; drag the
+     divider to choose the sizes. See [Dual booting](#dual-booting-with-windows) first.
+   - **Replace a partition** / **Manual partitioning** - for people who know partitions. With
+     manual partitioning, UEFI PCs need an EFI system partition (FAT32, mounted at `/boot/efi`,
+     300 MB or more) and a root partition (`/`, ext4 or btrfs).
+   Pick the right disk in the drop-down at the top (check its size). Nothing on any disk changes
+   until you press **Install** on the summary page and confirm.
+4. **Users**: your name, login name, the computer's name and a password (you'll type it to sign
+   in, unlock and install software).
+5. **Apps (optional)**: tick anything you want installed with the system - everyday apps
    (office, mail, notes, passwords), chat (Discord, Telegram, Signal, Element), media and
-   creative (VLC, OBS, Kdenlive, GIMP, Krita, Blender), gaming (Steam with Proton, Prism
-   Launcher for Minecraft, Lutris/Wine, emulators), development, and security and pentesting
-   tools (Nmap, Wireshark, Metasploit, Hashcat, Ghidra and more - only for systems you own or
-   may test). All from Arch's official repositories; this needs an internet connection, and
+   creative (VLC, OBS, Kdenlive, GIMP, Krita, Blender), gaming (Steam with Proton, Prism Launcher
+   for Minecraft, Lutris/Wine, emulators), development, and security and pentesting tools (Nmap,
+   Wireshark, Metasploit, Hashcat, Ghidra and more - only use them on systems you own or have
+   written permission to test). All come from Arch's official repositories and need internet;
    anything you skip can be added later in CyberDeck Settings > Apps.
-6. **Boot menu:** pick its look - CyberDeck, MineGrub (Minecraft style) or Catppuccin. The menu
-   only shows when you dual boot (another system such as Windows is found); otherwise CyberDeck
-   starts straight away (hold Shift or Esc while starting to see it). Change it later in
-   CyberDeck Settings > System > Boot menu.
-7. When it finishes, restart and remove the USB stick.
+6. **Boot menu**: pick its look - CyberDeck, MineGrub (Minecraft style) or Catppuccin. The menu
+   only appears when you dual boot; otherwise CyberDeck starts straight away (hold **Shift** or
+   **Esc** while starting to see it). Change it later in Settings > System > Boot menu.
+7. **Summary**: read it. Press **Install** and confirm. It takes 5 to 20 minutes.
+8. When it says *All done*, restart and **remove the USB stick** when the screen goes dark.
 
-The installed system asks for your password on the CyberDeck sign-in screen. The live session's
-auto-login, the Install button and the installer itself are removed during installation.
-
-## Secure Boot
-This ISO is not Secure Boot signed (Arch's install media isn't either), so turn Secure Boot off
-in the firmware settings before starting from the stick.
-
-## In a virtual machine
-VirtualBox: enable **3D acceleration** and give the VM 4 GB RAM or more. VMware and Hyper-V guest
-tools are included too.
-
-## Already running Arch Linux?
-You don't need the ISO: `./install.sh` in this repository puts the CyberDeck desktop on your
-existing Arch system (packages from Arch's official repos, your configs backed up first,
-`./install.sh --restore` to undo). See the README.
-
-## After installing
-- **Apps** (CyberDeck Settings > Apps, Super+I): one click installs Office and PDF (LibreOffice,
-  Papers), Video and music (VLC), Photos and drawing (GIMP, Inkscape), a Code editor (Code - OSS),
-  Windows apps (Wine, so `.exe` files open with a double-click) or Gaming (Steam with Proton,
-  Lutris, Wine, GameMode, MangoHud and the right 32-bit graphics drivers). Everything comes from
-  Arch's official repositories; Gaming switches on Arch's own multilib repo.
-- **Live wallpapers** (Settings > Wallpaper): eight animated CyberDeck loops, or your own MP4/WebM
-  videos. They play behind your windows without sound and pause during full-screen apps and on
-  battery. Off by default.
-- **Software**: `sudo pacman -Syu` updates everything; `sudo pacman -S <name>` installs an app
-  from Arch's official repositories.
-- **Sign-in screen**: pick **Hyprland** (the normal desktop) or **Xfce Session** (lighter, for PCs
-  whose graphics struggle) in the bottom-left menu.
-- **Known issue, Steam:** Valve's current Steam client (build 1794536281) can quit on its first
-  start with "Steam is already running" in its log; it is an open Valve bug
-  (https://github.com/ValveSoftware/steam-for-linux/issues/13893), seen on many distributions.
-  Close every Steam process and start Steam again; on laptops with NVIDIA graphics, starting it
-  on the built-in graphics has helped others.
-- **Bar, dock and widgets** (Quickshell): the island bar in the middle (logo, music, workspace dots,
-  date, time, status, weather); other styles: Islands, Pills, Flat, Notch. Click the time for the
-  Today card. The **dock** along the bottom: pinned and open apps, icons grow under the pointer,
-  dots show open windows; click switches to an app, middle-click opens another window,
-  right-click closes it; icons Original or **Tinted** in the theme colour (Settings > Bar and dock).
-  **Desktop widgets**: a big two-tone clock, weather, usage, music, a calendar and a to-do list;
-  they step aside while windows are open (Settings > Look). Waybar is still there as the classic bar.
-- **Motion** (Settings > Motion): Smooth, Snappy, Bouncy, Calm or Off, how long animations take,
-  and what moves (windows, workspaces, menus and notifications, the shell).
-- **Terminal and shell** (Settings > Apps): Kitty (foot in virtual machines, whose graphics Kitty
-  can't use) or Alacritty; Bash, Zsh or Fish. Zsh and Fish install when picked.
-- **Lock screen** (Super+L): the date over a big clock, your picture and a greeting; type your
-  password and press Enter. **Sign-in screen**: press any key to sign in.
-- **Smooth in virtual machines**: Settings > Look > Effects is Automatic, which turns off blur and
-  shadows and shortens animations in a VM (their 3D is slow); choose Full for the glass look.
-- **Weather**: click the weather pill for a 3-day forecast (from wttr.in; turn it off in Settings > Bar).
-- **SSH server**: off by default. Turn it on with `sudo systemctl enable --now sshd`.
+## 6. First start
+- The CyberDeck **sign-in screen** shows a clock: press any key, type your password, press Enter.
+- **Super+I** opens CyberDeck Settings (Super is the Windows key). Good first stops:
+  - *Look*: theme and colours, glass, font and corner rounding.
+  - *Motion*: how things move (with a live preview).
+  - *Bar and dock*: bar style, the dynamic island, dock size and icons.
+  - *Wallpaper*: still and live wallpapers, and whether the sign-in screen uses yours.
+  - *Updates*: CyberDeck's version and updates.
+- **Super+Space** opens the CyberDeck Menu; **Super+/** lists every shortcut.
+- **Updates**: CyberDeck tells you when updates are ready; install them from Settings > Updates
+  (or run `sudo pacman -Syu`). See [UPDATING.md](UPDATING.md).
+- **Software**: Settings > Apps installs bundles with one click (office, media, gaming, security
+  tools); `sudo pacman -S <name>` installs any app from Arch's official repositories.
 
 ### Keyboard shortcuts (Super is the Windows key)
 | Keys | Does |
 |---|---|
-| Super+Space | app launcher |
-| Super+Enter | terminal (Kitty, foot or Alacritty: Settings > Apps) |
+| Super+Space | the CyberDeck Menu: apps, search, sums, Settings |
+| Super+Enter | terminal (Kitty, foot or Alacritty: Settings > Terminal) |
 | Super+E / Super+B | files / Firefox |
-| Super+Q | close window |
-| Super+F / Super+V | fullscreen / float window |
-| Super+I | **CyberDeck Settings**: Home (quick switches), Look (layout, theme, glass, widgets), Motion, Bar and dock, Wallpaper, Apps (terminal, shell, app bundles), System |
-| Super+T | colour theme (Dusk, Cyber, Ember, Forest, Mono, Ocean, Rose, Sand, Violet, From wallpaper) |
-| Super+W | wallpaper picker: arrows to browse, Enter to set (add your own in Settings > Wallpaper, or to `~/Pictures/Wallpapers`) |
-| Super+Tab | overview: every workspace and its windows; type to find a window |
-| Super+Shift+Enter | showcase layout (btop, fastfetch, matrix, cava) |
-| Super+N | dashboard: Wi-Fi and Bluetooth toggles, theme, wallpaper, screenshot, Settings, lock, power, volume, media, notifications |
-| Super+/ | list of all shortcuts |
-| Super+L | lock screen |
+| Super+Q | close the window |
+| Super+F / Super+V | fullscreen / float the window |
+| Super+I | CyberDeck Settings |
+| Super+T | colour theme |
+| Super+W | wallpaper picker (arrows to browse, Enter to set) |
+| Super+Tab | overview of every workspace; type to find a window |
+| Super+N | quick settings and notifications |
+| Super+/ | every shortcut |
+| Super+L | lock the screen |
 | Super+X | power menu |
-| Super+Shift+S / Print | screenshot of an area (to clipboard) / whole screen (to Pictures) |
+| Super+Shift+S / Print | screenshot of an area (to the clipboard) / the whole screen (to Pictures) |
 | Super+Ctrl+V | clipboard history |
-| Super+1…9 | switch workspace (Super+Shift+number moves the window) |
+| Super+1…9 | switch workspace (Super+Shift+number moves the window there) |
+| Super+Shift+Enter | the showcase layout (btop, fastfetch, matrix rain, cava) |
+
+## Dual booting with Windows
+- In Windows first: **turn off Fast Startup** (Control Panel > Power Options > *Choose what the
+  power buttons do* > *Change settings that are currently unavailable* > untick *Turn on fast
+  startup*), and if the disk is encrypted with **BitLocker**, write down your recovery key
+  (aka.ms/myrecoverykey) - changing the boot order can make Windows ask for it once.
+- Make room: Windows' *Disk Management* > right-click the Windows partition > *Shrink Volume*
+  (leave Windows at least 30 GB free), or let the installer's **Install alongside** do it.
+- After installing, the boot menu (in the style you picked) lists **CyberDeck OS** and
+  **Windows Boot Manager**; CyberDeck is the default. If Windows is missing from it, start
+  CyberDeck once and run `sudo grub-mkconfig -o /boot/grub/grub.cfg` (it finds Windows with
+  os-prober).
+- Your PC's clock may jump by some hours between the two systems; fix it in Windows with
+  (Administrator PowerShell)
+  `reg add "HKLM\System\CurrentControlSet\Control\TimeZoneInformation" /v RealTimeIsUniversal /d 1 /t REG_DWORD /f`.
+
+## NVIDIA graphics
+CyberDeck doesn't include NVIDIA's own driver yet. Intel and AMD graphics work out of the box;
+NVIDIA cards start with the basic open-source driver, which is slow and can flicker. On a
+GeForce GTX 16xx, RTX 20xx or newer, install NVIDIA's driver from Arch's repositories and
+restart:
+
+```sh
+sudo pacman -S nvidia-open nvidia-utils
+```
+
+Older NVIDIA cards and laptops with two graphics chips: see the
+[Arch Wiki NVIDIA page](https://wiki.archlinux.org/title/NVIDIA). If the desktop won't start,
+pick **Xfce Session** in the sign-in screen's session menu (bottom left), which needs no 3D.
+
+## In a virtual machine
+- **VirtualBox**: Settings > Display: Graphics Controller **VMSVGA**, Video Memory 128 MB,
+  **Enable 3D Acceleration** on; 4 GB RAM or more, 2 or more CPUs, a 30 GB disk, EFI on
+  (System > Motherboard > Enable EFI). Guest tools are included.
+- **VMware** and **Hyper-V** guest tools are included too.
+- VMs draw slowly, so CyberDeck turns off blur and shortens animations there (Settings > Look >
+  Effects: Automatic; choose Full to see everything). If VirtualBox is very slow on Windows,
+  Hyper-V or WSL is probably on, which forces VirtualBox into a slow mode.
+
+## Troubleshooting
+| Problem | Try |
+|---|---|
+| The PC starts Windows, not the stick | Use the boot menu key (table above); check Secure Boot is off; with Rufus, write in **DD Image mode** |
+| "Secure Boot violation" | Secure Boot is still on: turn it off in the firmware setup |
+| Black screen after the boot menu | Start again, press **e** on the CyberDeck line, add `nomodeset` at the end of the `linux` line, press **Ctrl+X**. On NVIDIA see [above](#nvidia-graphics) |
+| The desktop is slow or flickers | Settings > Look > Effects > **Light**; or pick **Xfce Session** at sign-in |
+| No Wi-Fi | Click the network icon in the bar (or Super+N); some Broadcom chips need `sudo pacman -S broadcom-wl` (over Ethernet or phone tethering) |
+| No sound | Click the volume in the bar (opens the sound mixer, `pavucontrol`) > *Output Devices* and pick the right one |
+| The installer doesn't see my disk | In the firmware setup set the SATA mode from **RAID/RST** to **AHCI** (Windows needs a fix first: search "switch RAID to AHCI Windows") |
+| Windows is missing from the boot menu | `sudo grub-mkconfig -o /boot/grub/grub.cfg` |
+| Forgot the password | Start the USB stick, open a terminal, `sudo mount /dev/<root-partition> /mnt && sudo arch-chroot /mnt passwd <your-login>` |
+| Updates fail with a signature error | `sudo pacman -Sy archlinux-keyring && sudo pacman -Syu` |
+
+Still stuck? Open an [issue](https://github.com/w1zr/CyberDeck-OS/issues) with your PC model,
+what you did and what you saw (a photo of the screen helps).
+
+## Removing CyberDeck
+- **CyberDeck was the only system**: install another system over it the same way.
+- **Next to Windows**: in Windows, open *Disk Management*, delete CyberDeck's partitions (the
+  ones Windows can't read, *not* the EFI partition) and extend Windows into the free space. Then
+  remove CyberDeck's boot entry: Administrator PowerShell `bcdedit /enum firmware`, find the
+  CyberDeck / GRUB entry's `{id}`, `bcdedit /delete {id}`. Your firmware's boot order may still
+  list it once; Windows starts normally either way.
+
+(The older Ubuntu-based CyberDeck 0.2 is kept in git as the tag `ubuntu-0.2`.)

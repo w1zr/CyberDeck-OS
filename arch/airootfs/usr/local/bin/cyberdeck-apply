@@ -35,6 +35,7 @@ DEFAULTS = {
     "motion_length": 1.0,         # 0.5 quick .. 2.0 slow
     "island_volume": True,        # the bar's centre grows to show the volume as it changes
     "island_music": True,         # ... and the song when the track changes
+    "update_check": True,         # look for updates after signing in and twice a day (no installing)
     "shell_font": "inter",        # inter | noto | mono (bar, dock, cards, menus)
     "shell_radius": 18,           # corner rounding of the bar, dock, cards and menus (0..30)
     "shell_outline": "subtle",    # none | subtle | accent | glow (edge of the bar, dock and cards)

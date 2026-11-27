@@ -104,6 +104,28 @@ EOF
     pacman-key --init
     pacman-key --populate archlinux
 
+    # CyberDeck's own updates: the [cyberdeck] repository on GitHub, signed with CyberDeck's key.
+    # pacman only accepts its packages when that signature checks out (SigLevel = Required).
+    key=/usr/share/cyberdeck/keys/cyberdeck-packages.asc
+    if [ -f "$key" ]; then
+        log "CyberDeck updates (signed [cyberdeck] repository)"
+        fpr=$(gpg --show-keys --with-colons "$key" 2>/dev/null | awk -F: '/^fpr/ { print $10; exit }')
+        if [ -n "$fpr" ]; then
+            pacman-key --add "$key"
+            pacman-key --lsign-key "$fpr"
+            if ! grep -q '^\[cyberdeck\]' /etc/pacman.conf; then
+                cat >> /etc/pacman.conf <<'REPOEOF'
+
+# CyberDeck OS: the desktop, Settings and tools (and the installer's packages), signed by
+# CyberDeck's key. Source and releases: https://github.com/w1zr/CyberDeck-OS
+[cyberdeck]
+SigLevel = Required DatabaseRequired
+Server = https://github.com/w1zr/CyberDeck-OS/releases/download/repo
+REPOEOF
+            fi
+        fi
+    fi
+
     log "removing the installer"
     pacman -Rns --noconfirm calamares 2>/dev/null || true
     rm -f /usr/share/applications/cyberdeck-install.desktop /etc/xdg/autostart/cyberdeck-install.desktop

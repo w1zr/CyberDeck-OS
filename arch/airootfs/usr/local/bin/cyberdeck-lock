@@ -1,6 +1,7 @@
 #!/bin/sh
 # CyberDeck screen lock (Super+L, Lock buttons, and after the idle time set in Settings).
-# The CyberDeck lock screen (Quickshell, ~/.config/quickshell/cyberdeck-lock) first. It writes
+# The CyberDeck lock screen (Quickshell: /etc/xdg/quickshell/cyberdeck-lock, or your own copy in
+# ~/.config/quickshell/cyberdeck-lock) first. It writes
 # $XDG_RUNTIME_DIR/cyberdeck-locked once the compositor confirms the lock; if that doesn't happen
 # within 4 seconds, or the lock screen stops before you unlock, another locker takes over:
 # hyprlock, or swaylock on graphics where hyprlock crashes (VMs). hyprland.lua sets
@@ -26,7 +27,8 @@ swaylock_themed() {
         --font Inter --show-failed-attempts
 }
 
-if command -v qs >/dev/null 2>&1 && [ -f "$HOME/.config/quickshell/cyberdeck-lock/shell.qml" ] \
+if command -v qs >/dev/null 2>&1 && { [ -f "$HOME/.config/quickshell/cyberdeck-lock/shell.qml" ] \
+       || [ -f /etc/xdg/quickshell/cyberdeck-lock/shell.qml ]; } \
    && [ -f /etc/pam.d/cyberdeck-lock ]; then
     rm -f "$marker"
     in_vm && export QT_QUICK_BACKEND=software

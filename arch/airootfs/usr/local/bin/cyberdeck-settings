@@ -77,7 +77,8 @@ LIVE_CSS = """
 
 # Nerd Font symbols for the rail, page titles and option rows
 GLYPH = {"home": "\uf015", "look": "\uf1fc", "motion": "\uf0e7", "windows": "\uf2d2", "bar": "\uf0c9",
-         "wallpaper": "\uf03e", "terminal": "\uf120", "apps": "\uf009", "system": "\uf2db"}
+         "wallpaper": "\uf03e", "terminal": "\uf120", "apps": "\uf009", "updates": "\uf021",
+         "system": "\uf2db"}
 # option rows: the first prefix that matches the setting's key
 ROW_GLYPHS = [
     ("animations", "\uf008"), ("motion_speed", "\uf0e4"), ("motion_bounce", "\uf1ce"),
@@ -95,7 +96,7 @@ ROW_GLYPHS = [
     ("workspace", "\uf24d"), ("dock_icons", "\uf1fc"), ("dock_tint", "\uf043"), ("dock", "\uf13d"),
     ("fetch", "\uf05a"), ("terminal", "\uf120"), ("login", "\uf2bd"), ("lock", "\uf023"),
     ("mouse", "\uf245"), ("natural", "\uf245"), ("tap", "\uf25a"), ("kb_", "\uf11c"),
-    ("cursor", "\uf245"), ("scale", "\uf108"), ("wallpaper", "\uf03e"),
+    ("cursor", "\uf245"), ("scale", "\uf108"), ("wallpaper", "\uf03e"), ("update", "\uf021"),
 ]
 
 
@@ -193,6 +194,8 @@ class Settings(Adw.ApplicationWindow):
              "Your terminal, your shell and fastfetch", self.terminal_page),
             ("apps", "Apps", "system-software-install-symbolic",
              "App bundles and security tools", self.apps_page),
+            ("updates", "Updates", "software-update-available-symbolic",
+             "Keep CyberDeck and your apps up to date", self.updates_page),
             ("system", "System", "computer-symbolic", "This computer, security and display",
              self.system_page),
         ):
@@ -337,7 +340,7 @@ class Settings(Adw.ApplicationWindow):
         while (c := self.results.get_first_child()) is not None:
             self.results.remove(c)
         titles = dict(zip(self.page_ids, ("Home", "Look", "Motion", "Windows", "Bar and dock",
-                                          "Wallpaper", "Terminal", "Apps", "System")))
+                                          "Wallpaper", "Terminal", "Apps", "Updates", "System")))
         hits = [(p, t, sub) for p, t, sub in self._index if q in t.lower() or q in sub.lower()]
         for p, t, sub in hits[:60]:
             r = Adw.ActionRow(title=t, subtitle=titles.get(p, p) + ("  \u00b7  " + sub if sub else ""),
@@ -1196,6 +1199,130 @@ class Settings(Adw.ApplicationWindow):
                 pass
             self.fill_apps()
         proc.wait_async(None, finished)
+
+    # ---------------------------------------------------------- updates
+    RELEASES = "https://github.com/w1zr/CyberDeck-OS/releases"
+    SOURCE = "https://github.com/w1zr/CyberDeck-OS"
+    UPDATE_CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.join(HOME, ".cache")), "cyberdeck")
+
+    @staticmethod
+    def pkg_version(name):
+        try:
+            out = subprocess.run(["pacman", "-Q", name], capture_output=True, text=True, timeout=5).stdout
+            return out.split()[1] if out.strip() else ""
+        except (OSError, subprocess.SubprocessError, IndexError):
+            return ""
+
+    def updates_page(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(title="This computer",
+                                 description="Updates come from Arch Linux (your apps and the system) and "
+                                             "from CyberDeck's own signed repository on GitHub")
+        ver = self.pkg_version("cyberdeck-desktop")
+        row = Adw.ActionRow(title="CyberDeck version", subtitle=ver or "Not installed from a package")
+        row.add_prefix(self.glyph("update"))
+        g.add(row)
+
+        self.upd_row = Adw.ActionRow(title="Updates", subtitle=self.last_check_text())
+        self.upd_row.add_prefix(self.glyph("update"))
+        self.upd_check_btn = Gtk.Button(label="Check now", valign=Gtk.Align.CENTER)
+        self.upd_check_btn.connect("clicked", self.check_updates)
+        self.upd_row.add_suffix(self.upd_check_btn)
+        g.add(self.upd_row)
+
+        self.upd_list = Adw.ExpanderRow(title="What will update", subtitle="Check first")
+        self.upd_list.add_prefix(self.glyph("update"))
+        self.upd_text = Gtk.Label(xalign=0, wrap=True, selectable=True, margin_top=8, margin_bottom=8,
+                                  margin_start=12, margin_end=12)
+        self.upd_text.add_css_class("monospace")
+        self.upd_list.add_row(self.upd_text)
+        g.add(self.upd_list)
+
+        now = Adw.ActionRow(title="Update now",
+                            subtitle="Opens a terminal and asks for your password; keep the computer on "
+                                     "until it says Done")
+        now.add_prefix(self.glyph("update"))
+        b = Gtk.Button(label="Update", valign=Gtk.Align.CENTER, css_classes=["suggested-action"])
+        b.connect("clicked", self.update_now)
+        now.add_suffix(b)
+        g.add(now)
+        page.add(g)
+        self.show_update_list()
+
+        g = Adw.PreferencesGroup(title="Automatic")
+        r = self.switch("Look for updates automatically",
+                        "A few minutes after you sign in and twice a day. It only tells you; "
+                        "nothing installs without you", "update_check")
+        self.rows.append(r)
+        g.add(r)
+        page.add(g)
+
+        g = Adw.PreferencesGroup(title="CyberDeck on GitHub")
+        for title, sub, url in (("What's new", "Release notes and new ISO downloads", self.RELEASES),
+                                ("Source code", "CyberDeck OS is open source (GPL-3.0)", self.SOURCE)):
+            r = Adw.ActionRow(title=title, subtitle=sub, activatable=True)
+            r.add_prefix(self.glyph("update"))
+            r.add_suffix(Gtk.Image.new_from_icon_name("adw-external-link-symbolic"))
+            r.connect("activated", lambda _r, u=url: subprocess.Popen(["xdg-open", u], start_new_session=True))
+            g.add(r)
+        page.add(g)
+        return page
+
+    def last_check_text(self):
+        try:
+            with open(os.path.join(self.UPDATE_CACHE, "updates-checked"), encoding="utf-8") as f:
+                when = int(f.read().strip())
+            with open(os.path.join(self.UPDATE_CACHE, "updates.txt"), encoding="utf-8") as f:
+                n = len([ln for ln in f if ln.strip()])
+        except (OSError, ValueError):
+            return "Not checked yet"
+        import time
+        mins = max(0, int(time.time() - when) // 60)
+        ago = "just now" if mins < 2 else f"{mins} minutes ago" if mins < 120 else f"{mins // 60} hours ago"
+        return (f"{n} update{'s' if n != 1 else ''} ready" if n else "Everything is up to date") + f" (checked {ago})"
+
+    def show_update_list(self):
+        try:
+            with open(os.path.join(self.UPDATE_CACHE, "updates.txt"), encoding="utf-8") as f:
+                lines = [ln.strip() for ln in f if ln.strip()]
+        except OSError:
+            return
+        cd = [ln for ln in lines if ln.split()[0].startswith(("cyberdeck-", "calamares", "grub-theme-"))]
+        self.upd_list.set_subtitle(f"{len(lines)} packages" + (f", {len(cd)} from CyberDeck" if cd else "")
+                                   if lines else "Nothing to update")
+        self.upd_text.set_label("\n".join(cd + [ln for ln in lines if ln not in cd]) or "Nothing to update")
+
+    def check_updates(self, _btn):
+        self.upd_check_btn.set_sensitive(False)
+        self.upd_row.set_subtitle("Checking...")
+        proc = Gio.Subprocess.new(["/usr/local/lib/cyberdeck/update-check", "--list"],
+                                  Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE)
+
+        def done(p, res):
+            self.upd_check_btn.set_sensitive(True)
+            try:
+                _ok, _out, err = p.communicate_utf8_finish(res)
+            except GLib.Error as e:
+                err = e.message
+            if p.get_successful():
+                self.upd_row.set_subtitle(self.last_check_text())
+                self.show_update_list()
+            else:
+                self.upd_row.set_subtitle((err or "").strip().splitlines()[-1] if (err or "").strip()
+                                          else "Couldn't check for updates")
+        proc.communicate_utf8_async(None, None, done)
+
+    def update_now(self, _btn):
+        if os.path.isdir("/run/archiso"):
+            self.toast("The live USB doesn't keep changes: install CyberDeck, then update")
+            return
+        script = ("echo 'Updating CyberDeck OS and your apps...'; echo; sudo pacman -Syu; rc=$?; echo; "
+                  "if [ $rc -eq 0 ]; then echo 'Done. Sign out and back in to use any CyberDeck updates.'; "
+                  "else echo 'The update did not finish (see above). Nothing was half-installed; try again later.'; fi; "
+                  "/usr/local/lib/cyberdeck/update-check --list >/dev/null 2>&1; "
+                  "echo; echo 'Press Enter to close.'; read _")
+        subprocess.Popen(["cyberdeck-terminal", "-T", "Updating CyberDeck", "sh", "-c", script],
+                         start_new_session=True)
 
     def system_page(self):
         page = Adw.PreferencesPage()

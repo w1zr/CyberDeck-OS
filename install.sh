@@ -84,6 +84,13 @@ for f in "$SKEL"/.bashrc "$SKEL"/.zshrc "$SKEL"/.config/*; do
     case "$rel" in .config/xfce4) continue ;; esac
     homefiles+=("$rel")
 done
+# an older CyberDeck put the bar and lock screen in ~/.config/quickshell; they now live in
+# /etc/xdg/quickshell (updated with CyberDeck), and a copy in your home would hide the new one,
+# so it is backed up and removed (--restore brings it back)
+retired=()
+for rel in .config/quickshell/cyberdeck .config/quickshell/cyberdeck-lock; do
+    [ -e "$HOME/$rel" ] && retired+=("$rel")
+done
 
 cat <<EOF
 
@@ -108,7 +115,7 @@ bk="$BACKUPS/$stamp"
 say "Backing up your configs to $bk"
 run mkdir -p "$bk/files"
 manifest=""
-for rel in "${homefiles[@]}"; do
+for rel in "${homefiles[@]}" "${retired[@]}"; do
     if [ -e "$HOME/$rel" ]; then
         run mkdir -p "$bk/files/$(dirname "$rel")"
         run cp -a "$HOME/$rel" "$bk/files/$rel"
@@ -125,6 +132,7 @@ for rel in "${homefiles[@]}"; do
     run mkdir -p "$(dirname "$HOME/$rel")"
     run cp -a "$SKEL/$rel" "$HOME/$rel"
 done
+for rel in "${retired[@]}"; do run rm -rf "$HOME/$rel"; done
 
 # ------------------------------------------------------------------------------ system files
 say "Installing CyberDeck tools, themes and wallpapers (sudo)"
@@ -154,6 +162,13 @@ for f in "$ROOTFS"/usr/share/polkit-1/actions/*.policy; do
     put "$f" "/usr/share/polkit-1/actions/$(basename "$f")" 644
 done
 put "$ROOTFS/etc/pam.d/cyberdeck-lock" /etc/pam.d/cyberdeck-lock 644         # lock screen password check
+# the bar, dock, island and lock screen (Quickshell), and the Hyprland base config that
+# ~/.config/hypr/hyprland.lua loads
+for d in cyberdeck cyberdeck-lock; do
+    for f in "$HERE"/arch/shell/$d/*; do put "$f" "/etc/xdg/quickshell/$d/$(basename "$f")" 644; done
+done
+put "$HERE/arch/shell/hypr/cyberdeck.lua" /usr/share/cyberdeck/hypr/cyberdeck.lua 644
+put "$HERE/branding/wallpapers/render.py" /usr/share/cyberdeck/render-wallpaper.py 644
 put "$HERE/branding/logo.svg" /usr/share/icons/hicolor/scalable/apps/cyberdeck-logo.svg 644
 put "$HERE/branding/logo-mark.svg" /usr/share/icons/hicolor/scalable/apps/cyberdeck-mark.svg 644
 put "$HERE/branding/logo-mark-dark.svg" /usr/share/icons/hicolor/scalable/apps/cyberdeck-mark-dark.svg 644

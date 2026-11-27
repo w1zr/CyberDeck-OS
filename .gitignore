@@ -7,3 +7,8 @@ out/
 # private local Claude files
 CLAUDE.local.md
 .claude/settings.local.json
+# never commit a private signing key (only arch/keys/*.asc public keys belong here)
+*secret*.asc
+*-BACKUP.asc
+*.gpg
+*.key

@@ -1,0 +1,7 @@
+[Unit]
+Description=CyberDeck: look for updates
+Documentation=file:///usr/local/lib/cyberdeck/update-check
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/cyberdeck/update-check

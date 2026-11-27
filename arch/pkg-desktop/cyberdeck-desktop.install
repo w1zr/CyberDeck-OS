@@ -1,0 +1,15 @@
+# cyberdeck-desktop: after install and updates
+post_install() {
+    # look for updates a few minutes after signing in and twice a day (every user; each can turn
+    # it off in CyberDeck Settings > System > Updates)
+    systemctl --global enable cyberdeck-update-check.timer >/dev/null 2>&1 || true
+}
+
+post_upgrade() {
+    post_install
+    echo ">>> CyberDeck was updated. Sign out and back in (or restart) to use the new version."
+}
+
+pre_remove() {
+    systemctl --global disable cyberdeck-update-check.timer >/dev/null 2>&1 || true
+}

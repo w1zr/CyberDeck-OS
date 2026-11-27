@@ -68,6 +68,11 @@ rm -rf "$P/airootfs/etc/systemd/system/multi-user.target.wants/sshd.service" \
        "$P/airootfs/etc/systemd/system/sysinit.target.wants/systemd-time-wait-sync.service"
 # (time-wait-sync holds boot until the clock is synced: 35 s measured on the installed system.)
 cp -a /src/arch/airootfs/. "$P/airootfs/"
+# files the cyberdeck-desktop package owns are installed by pacman (so updates can replace them),
+# not copied in; their permission lines go too
+while IFS= read -r rel; do rm -f "$P/airootfs/$rel"; done < /work/desktop-files.txt
+find "$P/airootfs/usr/local" "$P/airootfs/usr/share" "$P/airootfs/etc/pam.d" -type d -empty -delete 2>/dev/null || true
+grep -v -F -f <(sed 's|^|"/|; s|$|"|' /work/desktop-files.txt) /src/arch/file_permissions.txt > /work/file_permissions.txt || true
 # Services (symlinks are made here: the repo is edited on Windows, which doesn't keep symlinks).
 S="$P/airootfs/etc/systemd/system"
 mkdir -p "$S/multi-user.target.wants" "$S/bluetooth.target.wants"
@@ -110,8 +115,7 @@ done
 mkdir -p "$P/airootfs/etc/skel" "$P/airootfs/home/cyberdeck"
 cp -a /src/arch/skel/. "$P/airootfs/etc/skel/"
 cp -a /src/arch/skel/. "$P/airootfs/home/cyberdeck/"
-mkdir -p "$P/airootfs/usr/share/cyberdeck/themes"
-cp /src/arch/themes/*.theme "$P/airootfs/usr/share/cyberdeck/themes/"
+# (themes, the Hyprland base config and the wallpaper renderer are in cyberdeck-desktop)
 
 log "Artwork"
 A="$P/airootfs/usr/share"
@@ -120,8 +124,6 @@ rsvg-convert -w 2560 -h 1440 /src/branding/wallpaper.svg -o "$A/backgrounds/cybe
 # stills + seamless 24 s live loops (MP4, 1080p) of each CyberDeck wallpaper. Live wallpapers are
 # off by default; pick one in CyberDeck Settings > Wallpaper or with Super+W.
 python3 /src/branding/wallpapers/render.py "$A/backgrounds/cyberdeck" --live
-# the renderer itself: the Wallpaper picker redraws a CyberDeck wallpaper in the colour you pick
-install -Dm644 /src/branding/wallpapers/render.py "$A/cyberdeck/render-wallpaper.py"
 rsvg-convert -w 256 -h 256 /src/branding/logo.svg -o "$A/pixmaps/cyberdeck-logo.png"
 cp /src/branding/logo.svg "$A/icons/hicolor/scalable/apps/cyberdeck-logo.svg"
 cp /src/branding/logo-mark.svg "$A/icons/hicolor/scalable/apps/cyberdeck-mark.svg"
@@ -178,7 +180,7 @@ sed -i \
     -e "s|^iso_version=.*|iso_version=\"${VERSION}\"|" \
     "$P/profiledef.sh"
 # Ownership/permissions for the live user's home and CyberDeck's scripts.
-sed -i '/^file_permissions=(/r /src/arch/file_permissions.txt' "$P/profiledef.sh"
+sed -i '/^file_permissions=(/r /work/file_permissions.txt' "$P/profiledef.sh"
 
 log "Building the ISO (mkarchiso)"
 # Build into the work dir, then copy to out/ (a VM may hold the old ISO open; a failed copy
@@ -186,6 +188,9 @@ log "Building the ISO (mkarchiso)"
 rm -rf /work/iso && mkdir -p /work/iso
 mkarchiso -v -w /work/w -o /work/iso "$P"
 ISO="cyberdeck-os-${VERSION}-x86_64.iso"
+# the package repository too: arch/release.sh signs and publishes it for updates
+rm -rf /out/repo && mkdir -p /out/repo
+cp /work/repo/*.pkg.tar.zst /work/repo/cyberdeck.db.tar.gz /out/repo/
 ( cd /work/iso && sha256sum "$ISO" > "$ISO.sha256" )
 if cp -f "/work/iso/$ISO" "/work/iso/$ISO.sha256" /out/ 2>/dev/null; then
     log "Done: $(ls -lh "/out/$ISO" | awk '{print $5, $9}')"
