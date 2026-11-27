@@ -72,7 +72,9 @@ cp -a /src/arch/airootfs/. "$P/airootfs/"
 # not copied in; their permission lines go too
 while IFS= read -r rel; do rm -f "$P/airootfs/$rel"; done < /work/desktop-files.txt
 find "$P/airootfs/usr/local" "$P/airootfs/usr/share" "$P/airootfs/etc/pam.d" -type d -empty -delete 2>/dev/null || true
-grep -v -F -f <(sed 's|^|"/|; s|$|"|' /work/desktop-files.txt) /src/arch/file_permissions.txt > /work/file_permissions.txt || true
+# (the package's files and every folder above them: their permissions come from the package)
+awk '{ p = $0; print p; while (sub(/\/[^\/]*$/, "", p) && p != "") print p }' /work/desktop-files.txt | sort -u     | sed 's|^|"/|; s|$|"|' > /work/desktop-paths.txt
+grep -v -F -f /work/desktop-paths.txt /src/arch/file_permissions.txt > /work/file_permissions.txt || true
 # Services (symlinks are made here: the repo is edited on Windows, which doesn't keep symlinks).
 S="$P/airootfs/etc/systemd/system"
 mkdir -p "$S/multi-user.target.wants" "$S/bluetooth.target.wants"
@@ -190,7 +192,12 @@ mkarchiso -v -w /work/w -o /work/iso "$P"
 ISO="cyberdeck-os-${VERSION}-x86_64.iso"
 # the package repository too: arch/release.sh signs and publishes it for updates
 rm -rf /out/repo && mkdir -p /out/repo
-cp /work/repo/*.pkg.tar.zst /work/repo/cyberdeck.db.tar.gz /out/repo/
+# only the packages the package list names (the newest of each), never debug packages
+for d in $(tar -tzf /work/repo/cyberdeck.db.tar.gz | sed -n 's|/$||p'); do
+    case "$d" in *-debug-*) continue ;; esac
+    cp /work/repo/"$d"-*.pkg.tar.zst /out/repo/
+done
+cp /work/repo/cyberdeck.db.tar.gz /out/repo/
 ( cd /work/iso && sha256sum "$ISO" > "$ISO.sha256" )
 if cp -f "/work/iso/$ISO" "/work/iso/$ISO.sha256" /out/ 2>/dev/null; then
     log "Done: $(ls -lh "/out/$ISO" | awk '{print $5, $9}')"
