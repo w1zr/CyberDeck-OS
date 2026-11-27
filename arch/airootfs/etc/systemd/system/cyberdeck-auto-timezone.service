@@ -3,13 +3,15 @@ Description=CyberDeck: set the time zone from your network location
 Documentation=file:///usr/local/lib/cyberdeck/auto-timezone
 # Only while automatic time zone is on (the live system; Settings > System > Date and time)
 ConditionPathExists=/etc/cyberdeck/auto-timezone
-Wants=network-online.target
-After=network-online.target NetworkManager.service
+# Not network-online.target: that pulls in systemd-networkd-wait-online, which waits 2 minutes
+# for a network manager CyberDeck doesn't use. The script retries until the network answers.
+After=NetworkManager.service
 
 [Service]
-Type=oneshot
+# exec, not oneshot: start-up doesn't wait for the lookup
+Type=exec
 ExecStart=/usr/local/lib/cyberdeck/auto-timezone
-TimeoutStartSec=90
+TimeoutStartSec=150
 
 [Install]
 WantedBy=multi-user.target
