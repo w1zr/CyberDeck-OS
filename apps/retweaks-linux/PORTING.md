@@ -102,7 +102,7 @@ to CyberDeck OS (Ubuntu 24.04 + XFCE). The Windows version was only read, never 
 | Feature | How |
 |---|---|
 | Arch Linux | Every package action uses pacman on Arch and apt on Debian/Ubuntu. App Starter uses per-distro names checked against Arch's official repositories, adding Discord, OpenRGB and Ollama on Arch. Drivers gives ArchWiki advice: nothing is installed automatically, because a wrong GPU driver can stop the desktop from starting. |
-| Hyprland / Wayland | **Crosshair:** a gtk-layer-shell overlay. **Hotkeys (F9, F6/F8):** Hyprland bindings in a marked block of `~/.config/hypr/user.lua` that run `retweaks --crosshair` / `--clicker`. **Display:** modes read and set through `hyprctl eval`, with the same 15 s Keep/Revert. **Wallpaper:** set through cyberdeck-wallpaper. **Colour and position pickers:** `hyprctl cursorpos` + `grim`. |
+| Hyprland / Wayland | **Crosshair:** a gtk-layer-shell overlay. **Auto clicker:** uinput virtual mouse. **Render benchmark:** in its own WebKitGTK window. **Hotkeys (F9, F6/F8):** Hyprland bindings in a marked block of `~/.config/hypr/user.lua` that run `retweaks --crosshair` / `--clicker`. **Display:** modes read and set through `hyprctl eval`, with the same 15 s Keep/Revert. **Wallpaper:** set through cyberdeck-wallpaper. **Colour and position pickers:** `hyprctl cursorpos` + `grim`. |
 | AI assistant | Runs locally through Ollama on 127.0.0.1, which ReTweaks starts as the user only while it's needed. Models are downloaded on request; your questions and PC facts never leave the PC. View context, quick prompts, Retry, and AI help buttons on Health, Tweaks, Benchmark and Hardware. |
 | Look | Icon sidebar (ReTweaks' own line icons), dashboard with a live per-thread banner, ring gauges and Quick start tiles, toasts, the Graphite/Silver/Blackout themes, and the banner style setting. |
 
@@ -110,7 +110,7 @@ to CyberDeck OS (Ubuntu 24.04 + XFCE). The Windows version was only read, never 
 
 | Feature | On Hyprland/Wayland |
 |---|---|
-| Auto clicker | Clicks go through XWayland, so they reach X11 apps and games (Steam/Proton games run on XWayland), not native Wayland windows. |
+| Auto clicker | Clicks come from a kernel virtual mouse (uinput) made by the root helper, so they reach every window. Starting it asks for the password. Fixed positions need Hyprland. |
 | Stretched resolution | Not possible: Hyprland only scales evenly. Normal mode changes last until you sign out. |
 | Startup apps, Start at sign-in | Hyprland doesn't run XDG autostart entries; the page says so and points to `user.lua`. The sign-in option is hidden. |
 | Window effects and Thunar tweaks | These are xfconf settings, so they apply to the XFCE Lite session, not Hyprland. |
