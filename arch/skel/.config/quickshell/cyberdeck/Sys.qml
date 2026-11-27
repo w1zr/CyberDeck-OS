@@ -94,6 +94,14 @@ Singleton {
     }
 
     // ---------- notifications (swaync keeps them; this follows the count) ----------
+    // ---------- running from the live USB? (shows the Install button) ----------
+    property bool live: false
+    Process {
+        running: true
+        command: ["test", "-d", "/run/archiso"]
+        onExited: code => sys.live = code === 0
+    }
+
     property int notifications: 0
     property bool dnd: false
     Process {

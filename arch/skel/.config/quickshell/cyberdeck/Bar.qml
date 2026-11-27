@@ -117,6 +117,25 @@ PanelWindow {
             spacing: 14
 
             // island: logo (apps), now playing, workspaces, date + time chip, status, weather
+            Rectangle {                                     // live USB only: install CyberDeck OS
+                visible: Sys.live
+                anchors.verticalCenter: parent.verticalCenter
+                width: installText.implicitWidth + 22
+                height: Theme.barHeight - 12
+                radius: height / 2
+                color: installArea.containsMouse ? Theme.accent : "transparent"
+                border.color: Theme.accent
+                border.width: 1
+                Text {
+                    id: installText
+                    anchors.centerIn: parent
+                    text: "  Install"
+                    color: installArea.containsMouse ? Theme.accentFg : Theme.accent
+                    font.family: Theme.iconFont; font.pixelSize: Theme.fontSize; font.weight: Font.Bold
+                }
+                MouseArea { id: installArea; anchors.fill: parent; hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor; onClicked: Sys.run("cyberdeck-install") }
+            }
             Image {                                         // CyberDeck logo: app launcher
                 visible: bar.style === "island"
                 anchors.verticalCenter: parent.verticalCenter
