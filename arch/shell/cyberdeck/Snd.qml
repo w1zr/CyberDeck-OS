@@ -37,10 +37,10 @@ Singleton {
     readonly property var output: Pipewire.defaultAudioSink
     readonly property var input: Pipewire.defaultAudioSource
 
-    // volume and mute only work on nodes something tracks: the defaults always (the bar shows
-    // them), everything else while the panel is open
+    // a node's type, volume and mute are only known while something tracks it: the defaults
+    // always (the bar shows them), every node while the panel is open
     PwObjectTracker { objects: [snd.output, snd.input].filter(n => n) }
-    PwObjectTracker { objects: snd.active ? snd.outputs.concat(snd.inputs, snd.streams) : [] }
+    PwObjectTracker { objects: snd.active ? snd.nodes : [] }
 
     function label(n) {
         if (!n) return "";
