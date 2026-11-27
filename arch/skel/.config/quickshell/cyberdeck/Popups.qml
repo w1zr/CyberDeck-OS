@@ -7,4 +7,5 @@ Singleton {
     property bool todayOpen: false
     property bool overviewOpen: false
     property bool wallpapersOpen: false
+    property bool menuOpen: false
 }

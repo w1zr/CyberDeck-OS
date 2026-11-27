@@ -143,7 +143,7 @@ PanelWindow {
                 sourceSize: Qt.size(20, 20)
                 width: 20; height: 20
                 MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor
-                            onClicked: Sys.run("rofi -show drun") }
+                            onClicked: Popups.menuOpen = !Popups.menuOpen }
             }
             BarText {
                 visible: bar.style === "island" && bar.player !== null && Config.item("media")

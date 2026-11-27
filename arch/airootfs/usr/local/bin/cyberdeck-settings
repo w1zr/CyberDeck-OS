@@ -29,6 +29,7 @@ VIDEO_EXT = (".mp4", ".webm", ".mkv", ".mov", ".m4v")
 THUMBS = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.join(HOME, ".cache")),
                       "cyberdeck", "thumbs")
 BUNDLES = "/usr/local/lib/cyberdeck/install-bundle"
+START_PAGE = "home"
 LIVE_CSS = """
 .live-badge { background: alpha(black, 0.65); color: white; border-radius: 6px;
               padding: 1px 6px; margin: 6px; font-size: 9pt; font-weight: 700; }
@@ -141,7 +142,8 @@ class Settings(Adw.ApplicationWindow):
         body.append(content)
         self.toasts.set_child(body)
         self.set_content(self.toasts)
-        self.rail.select_row(self.rail.get_row_at_index(0))
+        start = START_PAGE if START_PAGE in self.page_ids else "home"
+        self.rail.select_row(self.rail.get_row_at_index(self.page_ids.index(start)))
         self.refresh()
 
     def titled(self, title, sub, page):
@@ -931,4 +933,6 @@ class App(Adw.Application):
 
 
 if __name__ == "__main__":
-    sys.exit(App().run(sys.argv))
+    # cyberdeck-settings [home|look|motion|bar|wallpaper|apps|system] opens on that page
+    START_PAGE = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else "home"
+    sys.exit(App().run(sys.argv[:1]))

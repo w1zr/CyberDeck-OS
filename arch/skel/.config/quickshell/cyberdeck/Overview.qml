@@ -67,7 +67,7 @@ PanelWindow {
         Rectangle {                                // search
             anchors.horizontalCenter: parent.horizontalCenter
             width: 420; height: 44; radius: 22
-            color: Theme.surface; border.color: Theme.line
+            color: Theme.panel; border.color: Theme.line
             Row {
                 anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 16
                 spacing: 10

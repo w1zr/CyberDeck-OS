@@ -33,25 +33,37 @@ PanelWindow {
     readonly property bool tinted: Config.dockIcons === "tinted"
     readonly property string accentHex: Theme.accent.toString().slice(1, 7).toLowerCase()
     readonly property string tintDir: Quickshell.env("HOME") + "/.cache/cyberdeck/tint/" + accentHex + "/"
-    property int tintRev: 0                  // bumps when new tinted copies are ready
+    property var tintReady: ({})            // icon name -> tinted file, as tint-icons reports
     function iconName(item) { return item.entry && item.entry.icon ? item.entry.icon : item.key; }
     function iconSource(item) {
         const n = iconName(item);
-        if (tinted && tintRev > 0)
-            return "file://" + tintDir + n.replace(/[^A-Za-z0-9._-]/g, "_") + ".png";
+        if (tinted && tintReady[n]) return "file://" + tintReady[n];
         return Quickshell.iconPath(n, "application-x-executable");
     }
+    property bool tintAgain: false          // asked while a run was going: run once more after it
     function makeTints() {
-        if (!tinted) return;
+        if (!tinted || apps.length === 0) return;
+        if (tinter.running) { tintAgain = true; return; }
+        tintAgain = false;
         tinter.command = ["/usr/local/lib/cyberdeck/tint-icons", "#" + accentHex].concat(apps.map(iconName));
         tinter.running = true;
     }
     onTintedChanged: makeTints()
-    onAccentHexChanged: { tintRev = 0; makeTints(); }
+    onAccentHexChanged: { tintReady = {}; makeTints(); }
     onAppsChanged: makeTints()
     Process {
         id: tinter
-        onExited: dock.tintRev++
+        onExited: if (dock.tintAgain) dock.makeTints()
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const r = {};
+                for (const line of text.split("\n")) {
+                    const t = line.split("\t");
+                    if (t.length === 2) r[t[0]] = t[1];
+                }
+                dock.tintReady = r;
+            }
+        }
     }
 
     // every terminal window belongs to the pinned "Terminal" (cyberdeck-terminal)
@@ -98,7 +110,7 @@ PanelWindow {
         anchors.top: dock.atTop ? parent.top : undefined
         anchors.bottomMargin: 6
         width: row.width + 24
-        height: dock.base + 22
+        height: dock.base + 20                 // fixed: hovered icons grow up past the top edge
         radius: 22
         color: Theme.surface
         border.color: Theme.line
@@ -110,15 +122,15 @@ PanelWindow {
         Row {
             id: row
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 11
+            anchors.verticalCenter: parent.verticalCenter
+            height: dock.base
             spacing: 8
 
-            DockButton {                         // all apps
+            DockButton {                         // the CyberDeck Menu
                 image: Theme.logo
-                onClicked: Sys.run("rofi -show drun")
+                onClicked: Popups.menuOpen = !Popups.menuOpen
             }
-            Rectangle { width: 1; height: dock.base - 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 7; color: Theme.line }
+            Rectangle { width: 1; height: dock.base - 14; anchors.verticalCenter: parent.verticalCenter; color: Theme.line }
 
             Repeater {
                 model: dock.apps
@@ -135,20 +147,18 @@ PanelWindow {
                     }
                     width: dock.base + dock.grow * near
                     height: dock.base
-                    anchors.bottom: parent.bottom
                     Behavior on width { Anim { base: 110 } }
 
                     IconImage {
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 2
                         implicitSize: parent.width - 4
                         source: dock.iconSource(cell.modelData)
                     }
                     Row {                         // open windows
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.top: parent.bottom
-                        anchors.topMargin: 2
+                        anchors.topMargin: 3
                         spacing: 3
                         Repeater {
                             model: Math.min(cell.wins.length, 3)
@@ -180,12 +190,11 @@ PanelWindow {
 
             Rectangle {
                 visible: media.visible
-                width: 1; height: dock.base - 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 7; color: Theme.line
+                width: 1; height: dock.base - 14; anchors.verticalCenter: parent.verticalCenter; color: Theme.line
             }
             Row {                                // now playing
                 id: media
                 visible: dock.player !== null && dock.player.trackTitle !== ""
-                anchors.bottom: parent.bottom
                 height: dock.base
                 spacing: 8
                 Column {

@@ -73,7 +73,7 @@ PanelWindow {
 
             Rectangle {
                 width: 280; height: 40; radius: 20
-                color: Theme.surface; border.color: search.activeFocus ? Theme.accent : Theme.line
+                color: Theme.panel; border.color: search.activeFocus ? Theme.accent : Theme.line
                 Row {
                     anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
                     spacing: 8
@@ -115,7 +115,7 @@ PanelWindow {
             }
             Rectangle {                              // shuffle
                 width: 40; height: 40; radius: 20
-                color: Theme.surface; border.color: Theme.line
+                color: Theme.panel; border.color: Theme.line
                 Text { anchors.centerIn: parent; text: ""; color: Theme.fg
                        font.family: Theme.iconFont; font.pixelSize: 14 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -123,7 +123,7 @@ PanelWindow {
             }
             Rectangle {                              // close
                 width: 40; height: 40; radius: 20
-                color: Theme.surface; border.color: Theme.line
+                color: Theme.panel; border.color: Theme.line
                 Text { anchors.centerIn: parent; text: ""; color: Theme.fg
                        font.family: Theme.iconFont; font.pixelSize: 14 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: wp.close() }

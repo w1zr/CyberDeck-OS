@@ -651,6 +651,9 @@ def apply(s, start=False):
     write(os.path.join(CFG, "hypr", "cyberdeck_look.lua"), hypr_look(s))
     write(os.path.join(CFG, "hypr", "hypridle.conf"), hypridle(s))
     write(os.path.join(STATE, "term_alpha"), term_alpha(s))
+    # what is really on (Light effects turn blur off in VMs): CyberDeck Shell reads this
+    write(os.path.join(STATE, "effects.json"), json.dumps(
+        {"blur": s["blur"] != "off" and not light_effects(s), "light": light_effects(s)}) + chr(10))
     write(os.path.join(STATE, "terminal"), str(s.get("terminal", "auto")) + chr(10))   # cyberdeck-terminal
     marker = os.path.join(STATE, "no-terminal-fetch")
     if s.get("terminal_fetch", True):
@@ -710,6 +713,13 @@ def main(argv):
     if argv[:1] == ["--get"] and len(argv) == 2:
         k = argv[1]
         print(s["items"].get(k[6:]) if k.startswith("items.") else s.get(k))
+        return 0
+    if argv[:1] in (["--pin"], ["--unpin"]) and len(argv) == 2:
+        pins = [p for p in s.get("pinned", []) if p != argv[1]]
+        if argv[0] == "--pin":
+            pins.append(argv[1])
+        s["pinned"] = pins
+        save(s)
         return 0
     if argv[:1] == ["--set"]:
         before = (s.get("bar_engine"), s.get("dock"), s.get("bar_position"), s.get("pinned"))

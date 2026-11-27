@@ -2,6 +2,7 @@
 """Tinted app icons for the dock (Settings > Bar > Dock icons > Tinted).
 
     tint-icons ACCENT NAME...      e.g. tint-icons "#e8b05c" firefox thunar foot
+                                   prints NAME<TAB>FILE for every tinted icon that is ready
 
 Each icon (looked up in the current icon theme) is redrawn in shades of the accent colour:
 dark parts become a deep shade, light parts a pale one, transparency is kept. Results are cached
@@ -13,6 +14,7 @@ import sys
 
 import gi
 gi.require_version("Gtk", "4.0")
+gi.require_version("Gdk", "4.0")
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk  # noqa: E402
 
@@ -43,9 +45,10 @@ def tint(src, dst, accent):
     w, h, rs, nc = pb.get_width(), pb.get_height(), pb.get_rowstride(), pb.get_n_channels()
     px = bytearray(pb.get_pixels())
     ar, ag, ab = accent
-    # dark end: the accent at 25%; light end: the accent mixed 40% toward white
-    dark = (ar * 0.25, ag * 0.25, ab * 0.25)
-    light = (ar + (255 - ar) * 0.40, ag + (255 - ag) * 0.40, ab + (255 - ab) * 0.40)
+    # shadows: the accent at 30%; mid-tones: the accent itself; highlights: 35% toward white
+    dark = (ar * 0.30, ag * 0.30, ab * 0.30)
+    mid = (ar, ag, ab)
+    light = (ar + (255 - ar) * 0.35, ag + (255 - ag) * 0.35, ab + (255 - ab) * 0.35)
     for y in range(h):
         row = y * rs
         for x in range(w):
@@ -54,9 +57,10 @@ def tint(src, dst, accent):
                 continue
             lum = (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) / 255
             t = min(1.0, max(0.0, (lum - 0.08) / 0.84))
-            px[i] = int(dark[0] + (light[0] - dark[0]) * t)
-            px[i + 1] = int(dark[1] + (light[1] - dark[1]) * t)
-            px[i + 2] = int(dark[2] + (light[2] - dark[2]) * t)
+            a, b, u = (dark, mid, t * 2) if t < 0.5 else (mid, light, (t - 0.5) * 2)
+            px[i] = int(a[0] + (b[0] - a[0]) * u)
+            px[i + 1] = int(a[1] + (b[1] - a[1]) * u)
+            px[i + 2] = int(a[2] + (b[2] - a[2]) * u)
     out = GdkPixbuf.Pixbuf.new_from_bytes(GLib.Bytes.new(bytes(px)), GdkPixbuf.Colorspace.RGB,
                                           True, 8, w, h, rs)
     os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -73,7 +77,7 @@ def main(argv):
         print("accent must be #rrggbb", file=sys.stderr)
         return 2
     rgb = hex_rgb(accent)
-    cache = os.path.join(os.path.expanduser("~/.cache/cyberdeck/tint"), accent.lstrip("#").lower())
+    cache = os.path.join(os.path.expanduser("~/.cache/cyberdeck/tint2"), accent.lstrip("#").lower())
     try:
         Gtk.init()
     except Exception:
@@ -83,15 +87,16 @@ def main(argv):
     for name in argv[1:]:
         safe = re.sub(r"[^A-Za-z0-9._-]", "_", name)
         dst = os.path.join(cache, safe + ".png")
-        if os.path.exists(dst):
-            continue
-        src = lookup(theme, name)
-        if not src:
-            continue
-        try:
-            tint(src, dst, rgb)
-        except Exception as e:          # a broken icon file must not stop the others
-            print(f"{name}: {e}", file=sys.stderr)
+        if not os.path.exists(dst):
+            src = lookup(theme, name)
+            if not src:
+                continue
+            try:
+                tint(src, dst, rgb)
+            except Exception as e:      # a broken icon file must not stop the others
+                print(f"{name}: {e}", file=sys.stderr)
+                continue
+        print(f"{name}\t{dst}", flush=True)  # the dock uses only what is listed here
     return 0
 
 

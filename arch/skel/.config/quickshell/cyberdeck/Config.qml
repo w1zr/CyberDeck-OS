@@ -24,6 +24,8 @@ Singleton {
     property string clockStyle: "split"      // split (two-tone "19 45") | stacked | classic
     property string statsStyle: "bars"       // bars | rings
     property bool animations: true
+    property bool blurOn: true               // blur really on behind the shell (effects.json)
+    property bool lightEffects: false
     property string motionPreset: "smooth"   // snappy | smooth | bouncy | calm | off
     property real motionLength: 1.0          // 0.5 (quick) .. 2 (slow)
     property bool motionShell: true          // bar, dock, popups and widgets animate
@@ -33,6 +35,20 @@ Singleton {
 
     function item(name) { return items[name] === undefined ? true : items[name]; }
     function widget(name) { return widgetsOn && (widgets[name] === undefined ? true : widgets[name]); }
+
+    FileView {                               // written by cyberdeck-apply
+        path: Quickshell.env("HOME") + "/.config/cyberdeck/effects.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const e = JSON.parse(text());
+                config.blurOn = !!e.blur;
+                config.lightEffects = !!e.light;
+            } catch (err) {}
+        }
+    }
 
     FileView {
         path: Quickshell.env("HOME") + "/.config/cyberdeck/settings.json"

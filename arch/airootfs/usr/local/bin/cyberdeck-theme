@@ -62,7 +62,10 @@ cat > "$CFG/rofi/colors.rasi" <<EOF
     fg-dim: ${FG_DIM};
     accent: ${ACCENT};
     accent-fg: ${ACCENT_FG};
+    accent-soft: ${ACCENT}38;
 }
+/* letters that match your search: bold, in the accent colour */
+element-text { highlight: bold ${ACCENT}; }
 EOF
 
 # foot terminal (new windows pick it up). See-through amount: CyberDeck Settings > Look >
@@ -86,6 +89,13 @@ bright6=$(hex "$ACCENT")
 regular7=$(hex "$FG")
 bright7=ffffff
 EOF
+
+# The CyberDeck logo in this theme's colours (bar, dock, menu): the mark's amber becomes the
+# accent and its dark ink the accent's text colour. One file per accent, so pictures refresh.
+MARK=/usr/share/icons/hicolor/scalable/apps/cyberdeck-mark.svg
+if [ -f "$MARK" ]; then
+    sed -e "s/#e8b05c/${ACCENT}/gI" -e "s/#17110a/${ACCENT_FG}/gI" "$MARK" > "$STATE/logo-$(hex "$ACCENT" | tr 'A-F' 'a-f').svg"
+fi
 
 # Kitty and Alacritty (new windows pick them up; Kitty windows also update live)
 mkdir -p "$CFG/kitty" "$CFG/alacritty"

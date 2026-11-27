@@ -5,4 +5,7 @@
     fg-dim: #8e8398;
     accent: #e8b05c;
     accent-fg: #1a1208;
+    accent-soft: #e8b05c38;
 }
+/* letters that match your search: bold, in the accent colour */
+element-text { highlight: bold #e8b05c; }

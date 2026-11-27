@@ -1,0 +1,5 @@
+#!/bin/sh
+# The CyberDeck Menu (Super+Space, or the logo in the bar and dock). Opens CyberDeck Shell's menu; if the shell
+# isn't running (the Waybar bar, or the Xfce Lite session) it opens the rofi app launcher.
+qs -c cyberdeck ipc call menu toggle >/dev/null 2>&1 && exit 0
+exec rofi -show drun

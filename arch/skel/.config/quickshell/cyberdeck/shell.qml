@@ -20,12 +20,17 @@ ShellRoot {
     TodayCard {}
     Overview {}
     WallpaperPicker {}
+    Menu {}
 
     // keyboard shortcuts reach the shell through IPC, e.g.
     //   qs -c cyberdeck ipc call overview toggle      (Super+Tab)
     IpcHandler {
         target: "overview"
         function toggle(): void { Popups.overviewOpen = !Popups.overviewOpen; }
+    }
+    IpcHandler {
+        target: "menu"                           // Super+Space (cyberdeck-menu)
+        function toggle(): void { Popups.menuOpen = !Popups.menuOpen; }
     }
     IpcHandler {
         target: "wallpapers"                     // Super+W (cyberdeck-wallpaper --pick)

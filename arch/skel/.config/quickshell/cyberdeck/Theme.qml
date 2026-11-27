@@ -19,12 +19,27 @@ Singleton {
     // 0 solid .. 100 clear glass (CyberDeck Settings > Look > Transparency)
     readonly property real glass: Math.max(0.30, 0.94 - 0.60 * Config.transparency / 100)
     readonly property color surface: Qt.rgba(bg.r, bg.g, bg.b, glass)
+    // big popups (menu, overview, pickers): nearly solid unless blur is on behind them
+    readonly property color panel: Qt.rgba(bg.r, bg.g, bg.b, Config.blurOn ? Math.max(glass, 0.82) : 0.97)
     readonly property color surfaceAlt: Qt.rgba(bgAlt.r, bgAlt.g, bgAlt.b, Math.min(1, glass + 0.1))
     readonly property color line: Qt.rgba(fg.r, fg.g, fg.b, 0.08)
     readonly property color hover: Qt.rgba(fg.r, fg.g, fg.b, 0.10)
 
     readonly property string font: "Inter"
-    readonly property string logo: "file:///usr/share/icons/hicolor/scalable/apps/cyberdeck-mark.svg"
+    // the CyberDeck logo in the theme's accent (cyberdeck-theme writes it); the stock one until then
+    readonly property string logo: logoFile.ok
+        ? "file://" + logoFile.path : "file:///usr/share/icons/hicolor/scalable/apps/cyberdeck-mark.svg"
+    FileView {
+        id: logoFile
+        property bool ok: false
+        path: Quickshell.env("HOME") + "/.config/cyberdeck/logo-" + theme.accent.toString().slice(1, 7).toLowerCase() + ".svg"
+        printErrors: false
+        watchChanges: true
+        onPathChanged: ok = false
+        onLoaded: ok = true
+        onLoadFailed: ok = false
+        onFileChanged: reload()
+    }
     readonly property string iconFont: "JetBrainsMono Nerd Font"
     readonly property int barHeight: Config.barSize === "compact" ? 30 : Config.barSize === "large" ? 42 : 36
     readonly property int fontSize: Config.barSize === "compact" ? 12 : Config.barSize === "large" ? 14 : 13
