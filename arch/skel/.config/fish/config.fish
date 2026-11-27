@@ -10,6 +10,7 @@ if status is-interactive
         alias tree 'eza --tree --icons=auto'
     end
     alias update 'sudo pacman -Syu'
+    alias cmatrix 'cmatrix -C blue'          # in the theme colour (the terminal's blue is the accent)
 
     # System info when a terminal window opens (CyberDeck Settings > Look)
     test -x /usr/local/lib/cyberdeck/terminal-hello; and /usr/local/lib/cyberdeck/terminal-hello

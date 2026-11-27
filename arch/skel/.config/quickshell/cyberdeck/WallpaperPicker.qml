@@ -264,6 +264,39 @@ PanelWindow {
                 color: Theme.fgDim
                 font.family: Theme.font; font.pixelSize: 12
             }
+            Row {                                   // CyberDeck's own wallpapers: pick the line colour
+                id: dots
+                anchors.horizontalCenter: parent.horizontalCenter
+                readonly property var cur: parent.cur
+                visible: cur !== null && cur.kind === "picture" && cur.file.indexOf("/usr/share/backgrounds/cyberdeck/") === 0
+                spacing: 8
+                Text { anchors.verticalCenter: parent.verticalCenter; text: "Colour"; color: Theme.fgDim
+                       font.family: Theme.font; font.pixelSize: 12 }
+                Repeater {
+                    model: ["#ffffff", "theme", "#6ea8ff", "#22d3ee", "#a78bfa", "#f472b6", "#f87171",
+                            "#fb923c", "#facc15", "#4ade80"]
+                    Rectangle {
+                        required property var modelData
+                        readonly property color col: modelData === "theme" ? Theme.accent : modelData
+                        width: 22; height: 22; radius: 11
+                        color: col
+                        border.width: dm.containsMouse ? 3 : 1
+                        border.color: dm.containsMouse ? Theme.fg : Theme.line
+                        Text { visible: modelData === "theme"; anchors.centerIn: parent; text: "\uf53f"
+                               color: Theme.accentFg; font.family: Theme.iconFont; font.pixelSize: 10 }
+                        MouseArea {
+                            id: dm
+                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                const hex = "#" + parent.col.toString().slice(1, 7);
+                                const name = dots.cur.file.split("/").pop().replace(/\.png$/, "");
+                                Quickshell.execDetached(["cyberdeck-wallpaper", "--recolor", name, hex]);
+                                wp.close();
+                            }
+                        }
+                    }
+                }
+            }
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: parent.cur !== null

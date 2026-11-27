@@ -41,6 +41,7 @@ nwg-look                    # GTK theme settings on Wayland
 matugen                     # color theme from your wallpaper
 gtk-layer-shell             # CyberDeck live wallpaper behind everything
 python-gobject              # CyberDeck tools
+python-cairo                # redraws CyberDeck wallpapers in the colour you pick
 gst-plugins-good            # live wallpaper video
 gst-plugin-gtk
 gst-libav

@@ -24,6 +24,7 @@ fi
 alias grep='grep --color=auto'
 alias ip='ip -color=auto'
 alias update='sudo pacman -Syu'
+alias cmatrix='cmatrix -C blue'          # in the theme colour (the terminal's blue is the accent)
 
 # grey suggestions from history (Right arrow accepts) and coloured commands
 for f in /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh          /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh; do

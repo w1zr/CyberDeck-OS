@@ -11,15 +11,20 @@ end
 -- Gaps, rounding, transparency, blur, animations, scale: CyberDeck Settings (cyberdeck-apply).
 local look = { gaps_in = 6, gaps_out = 14, rounding = 14, active_opacity = 0.96,
                inactive_opacity = 0.88, blur = true, blur_size = 8, blur_passes = 3,
-               animations = true, shadows = true, quick_motion = false, scale = 1 }
+               animations = true, shadows = true, quick_motion = false, scale = 1,
+               layout = "dwindle", split_width_multiplier = 1.5, master_orientation = "left",
+               master_mfact = 0.55, border_size = 2, border_style = "gradient", dim_inactive = false,
+               dim_strength = 0.15, follow_mouse = 1, kb_layout = "us", sensitivity = 0,
+               natural_scroll = false, touchpad_natural_scroll = true, tap_to_click = true,
+               cursor_size = 24 }
 local ok2, l = pcall(dofile, home .. "/.config/hypr/cyberdeck_look.lua")
 if ok2 and type(l) == "table" then for k, v in pairs(l) do look[k] = v end end
 
 -- Scale 1 by default ("auto" picked 2x in VirtualBox). Change it in CyberDeck Settings > System.
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = look.scale })
 
-hl.env("XCURSOR_SIZE", "24")
-hl.env("HYPRCURSOR_SIZE", "24")
+hl.env("XCURSOR_SIZE", tostring(look.cursor_size))       -- Settings > System > Cursor size
+hl.env("HYPRCURSOR_SIZE", tostring(look.cursor_size))
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 hl.env("GDK_BACKEND", "wayland,x11")
 -- Virtual machines: GTK 4's GPU renderer can lose its connection on their emulated 3D, so GTK
@@ -46,13 +51,15 @@ hl.config({
     general = {
         gaps_in = look.gaps_in,
         gaps_out = look.gaps_out,
-        border_size = 2,
+        border_size = look.border_size,
         col = {
-            active_border = { colors = { c.accent, c.accent2 }, angle = 45 },
+            -- Settings > Windows > Border: gradient, accent, subtle (barely there) or off
+            active_border = (look.border_style == "gradient") and { colors = { c.accent, c.accent2 }, angle = 45 }
+                            or (look.border_style == "subtle") and c.border or c.accent,
             inactive_border = c.border,
         },
         resize_on_border = true,
-        layout = "dwindle",
+        layout = look.layout,
     },
     decoration = {
         rounding = look.rounding,
@@ -60,6 +67,8 @@ hl.config({
         active_opacity = look.active_opacity,
         inactive_opacity = look.inactive_opacity,
         fullscreen_opacity = 1.0,
+        dim_inactive = look.dim_inactive,
+        dim_strength = look.dim_strength,
         shadow = { enabled = look.shadows, range = 18, render_power = 3, color = 0x66000000 },
         blur = {
             enabled = look.blur,
@@ -73,7 +82,8 @@ hl.config({
         },
     },
     animations = { enabled = look.animations },
-    dwindle = { preserve_split = true },
+    dwindle = { preserve_split = true, split_width_multiplier = look.split_width_multiplier },
+    master = { orientation = look.master_orientation, mfact = look.master_mfact, new_status = "slave" },
     misc = {
         force_default_wallpaper = 0,
         disable_hyprland_logo = true,
@@ -83,9 +93,11 @@ hl.config({
     },
     cursor = { no_hardware_cursors = true },   -- needed in virtual machines; harmless on real GPUs
     input = {
-        kb_layout = "us",
-        follow_mouse = 1,
-        touchpad = { natural_scroll = true, tap_to_click = true },
+        kb_layout = look.kb_layout,
+        follow_mouse = look.follow_mouse,
+        sensitivity = look.sensitivity,
+        natural_scroll = look.natural_scroll,
+        touchpad = { natural_scroll = look.touchpad_natural_scroll, tap_to_click = look.tap_to_click },
     },
 })
 

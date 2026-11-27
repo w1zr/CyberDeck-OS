@@ -58,6 +58,22 @@ set_wall() {
 }
 
 case "${1:-}" in
+    --recolor)
+        # --recolor NAME #rrggbb : redraw a CyberDeck wallpaper with that accent colour and use it
+        # (cached in ~/.local/share/cyberdeck/wallpapers; the stock picture is untouched)
+        name=${2:-}; col=$(echo "${3:-}" | tr 'A-F' 'a-f')
+        case "$col" in \#[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]) ;; *) echo "colour must be #rrggbb" >&2; exit 2 ;; esac
+        [ -f "$SYS/$name.png" ] || { echo "no CyberDeck wallpaper '$name'" >&2; exit 2; }
+        out="${XDG_DATA_HOME:-$HOME/.local/share}/cyberdeck/wallpapers"
+        file="$out/$name-${col#\#}.png"
+        if [ ! -f "$file" ]; then
+            tmp=$(mktemp -d)
+            python3 /usr/share/cyberdeck/render-wallpaper.py "$tmp" --only "$name" --accent "$col" >/dev/null &&
+                mkdir -p "$out" && mv "$tmp/$name.png" "$file"
+            rm -rf "$tmp"
+        fi
+        [ -f "$file" ] && set_wall "$file"
+        exit 0 ;;
     --login-only)
         # (used by cyberdeck-theme) refresh the sign-in screen's picture and colour
         f=$(cat "$SAVED" 2>/dev/null || true)

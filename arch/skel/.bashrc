@@ -14,7 +14,8 @@ else
 fi
 alias grep='grep --color=auto'
 alias ip='ip -color=auto'
-alias update='sudo pacman -Syu'          # update everything
+alias update='sudo pacman -Syu'
+alias cmatrix='cmatrix -C blue'          # in the theme colour (the terminal's blue is the accent)          # update everything
 
 HISTSIZE=10000
 HISTFILESIZE=20000

@@ -115,6 +115,8 @@ rsvg-convert -w 2560 -h 1440 /src/branding/wallpaper.svg -o "$A/backgrounds/cybe
 # stills + seamless 24 s live loops (MP4, 1080p) of each CyberDeck wallpaper. Live wallpapers are
 # off by default; pick one in CyberDeck Settings > Wallpaper or with Super+W.
 python3 /src/branding/wallpapers/render.py "$A/backgrounds/cyberdeck" --live
+# the renderer itself: the Wallpaper picker redraws a CyberDeck wallpaper in the colour you pick
+install -Dm644 /src/branding/wallpapers/render.py "$A/cyberdeck/render-wallpaper.py"
 rsvg-convert -w 256 -h 256 /src/branding/logo.svg -o "$A/pixmaps/cyberdeck-logo.png"
 cp /src/branding/logo.svg "$A/icons/hicolor/scalable/apps/cyberdeck-logo.svg"
 cp /src/branding/logo-mark.svg "$A/icons/hicolor/scalable/apps/cyberdeck-mark.svg"

@@ -154,6 +154,23 @@ yellow = "${ACCENT}"
 white = "#ffffff"
 EOF
 
+# Terminal apps in the theme's colours: cmatrix and btop use the terminal palette (whose blue is the
+# accent, see above); cava gets the accent directly.
+mkdir -p "$CFG/btop" "$CFG/cava"
+if [ -f "$CFG/btop/btop.conf" ]; then
+    sed -i 's/^color_theme = .*/color_theme = "TTY"/' "$CFG/btop/btop.conf"
+else
+    printf '%s\n' '# CyberDeck: btop uses the terminal colours (they follow the theme)' 'color_theme = "TTY"' \
+        'theme_background = False' > "$CFG/btop/btop.conf"
+fi
+cat > "$CFG/cava/config" <<EOF
+# Written by cyberdeck-theme: the bars in the theme's colours.
+[color]
+gradient = 1
+gradient_color_1 = '$(echo "$FG_DIM")'
+gradient_color_2 = '$(echo "$ACCENT")'
+EOF
+
 # Apply live if the desktop is running
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
     hyprctl reload >/dev/null 2>&1 || true

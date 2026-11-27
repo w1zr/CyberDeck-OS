@@ -73,7 +73,8 @@ COAL = hexc('#16171a')     # raised background
 STONE = hexc('#26282d')    # shapes
 ASH = hexc('#5b5f68')      # quiet detail
 SNOW = hexc('#f5f5f5')     # highlights
-CYAN = hexc('#22d3ee')     # the one accent
+CYAN = hexc('#22d3ee')     # the one accent (render.py --accent changes it)
+LINE = SNOW                # Glass Waves' bright top edge (--accent changes it too)
 
 
 # ---------------------------------------------------------------- scenes
@@ -118,7 +119,7 @@ class GlassWaves:
             ctx.move_to(*pts[0])
             for p in pts[1:]:
                 ctx.line_to(*p)
-            edge = CYAN if i == 0 else SNOW
+            edge = LINE if i == 0 else SNOW      # the top wave's edge: white unless recoloured
             ctx.set_source_rgba(edge[0], edge[1], edge[2], 0.55 if i == 0 else 0.18)
             ctx.set_line_width(max(1.0, h / 640))
             ctx.stroke()
@@ -706,7 +707,11 @@ def main():
     ap.add_argument('--only')
     ap.add_argument('--still-size', default='2560x1440')
     ap.add_argument('--live-size', default='1920x1080')
+    ap.add_argument('--accent', help='#rrggbb: the accent colour (CyberDeck Wallpaper picker)')
     a = ap.parse_args()
+    if a.accent:
+        global CYAN, LINE
+        CYAN = LINE = hexc(a.accent)
     sw, sh = map(int, a.still_size.split('x'))
     lw, lh = map(int, a.live_size.split('x'))
     os.makedirs(a.outdir, exist_ok=True)

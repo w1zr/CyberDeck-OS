@@ -79,7 +79,25 @@ DEFAULTS = {
     "clock_24h": False,
     "clock_seconds": False,
     "clock_date": False,
-    "lock_minutes": 10,           # 0 = never lock by itself
+    "lock_minutes": 10,
+    # windows (Settings > Windows)
+    "window_layout": "dwindle",   # dwindle (side by side and stacked) | master (one big + a stack)
+    "window_split": "balanced",   # balanced | stacked (more below each other) | side (more side by side)
+    "master_side": "left",        # master layout: where the big window goes: left | right | top | center
+    "master_size": 55,            # master layout: the big window's share, percent
+    "border_size": 2,
+    "border_style": "gradient",   # gradient | accent | subtle | off
+    "dim_inactive": False,        # windows you're not using get a little darker
+    "dim_strength": 15,           # percent
+    "gaps_inner": -1,             # space between windows; -1 = half of the outer gap
+    "focus_follows_mouse": True,
+    # keyboard and mouse (Settings > System)
+    "kb_layout": "us",
+    "mouse_speed": 0,             # -100 .. 100
+    "natural_scroll_mouse": False,
+    "natural_scroll_touchpad": True,
+    "tap_to_click": True,
+    "cursor_size": 24,           # 0 = never lock by itself
 }
 
 # Layout presets only change these keys; everything else stays as the user set it.
@@ -618,10 +636,17 @@ def hypr_look(s):
     if light:
         blur = (False, 4, 1)
     gaps = clamp(int(s["gaps"]), 0, 40)
+    gin = int(s.get("gaps_inner", -1))
+    gin = max(0, gaps // 2 - 1) if gin < 0 else clamp(gin, 0, 40)
+    # dwindle splits along a window's longer side; on wide screens every split went side by side.
+    # A larger split_width_multiplier makes it stack windows below each other sooner (tested).
+    split_mul = {"balanced": 1.5, "stacked": 2.5, "side": 0.8}.get(s.get("window_split"), 1.5)
+    border = {"gradient": "gradient", "accent": "accent", "subtle": "subtle", "off": "off"}.get(
+        s.get("border_style"), "gradient")
     return f"""-- Written by cyberdeck-apply from ~/.config/cyberdeck/settings.json (CyberDeck Settings).
 -- Edits here are replaced; put your own changes in user.lua.
 return {{
-    gaps_in = {max(0, gaps // 2 - 1)},
+    gaps_in = {gin},
     gaps_out = {gaps},
     rounding = {clamp(int(s["rounding"]), 0, 30)},
     active_opacity = {active},
@@ -634,6 +659,21 @@ return {{
     quick_motion = {str(light).lower()},     -- shorter, simpler animations
     motion = {motion_lua(s)},
     scale = {float(s["scale"])},
+    layout = "{s.get("window_layout", "dwindle") if s.get("window_layout") in ("dwindle", "master") else "dwindle"}",
+    split_width_multiplier = {split_mul},
+    master_orientation = "{s.get("master_side", "left") if s.get("master_side") in ("left", "right", "top", "center") else "left"}",
+    master_mfact = {clamp(int(s.get("master_size", 55)), 30, 80) / 100},
+    border_size = {0 if border == "off" else clamp(int(s.get("border_size", 2)), 0, 8)},
+    border_style = "{border}",
+    dim_inactive = {str(bool(s.get("dim_inactive"))).lower()},
+    dim_strength = {clamp(int(s.get("dim_strength", 15)), 0, 60) / 100},
+    follow_mouse = {1 if s.get("focus_follows_mouse", True) else 0},
+    kb_layout = "{"".join(ch for ch in str(s.get("kb_layout", "us")) if ch.isalnum() or ch in ",_-") or "us"}",
+    sensitivity = {clamp(int(s.get("mouse_speed", 0)), -100, 100) / 100},
+    natural_scroll = {str(bool(s.get("natural_scroll_mouse"))).lower()},
+    touchpad_natural_scroll = {str(bool(s.get("natural_scroll_touchpad", True))).lower()},
+    tap_to_click = {str(bool(s.get("tap_to_click", True))).lower()},
+    cursor_size = {clamp(int(s.get("cursor_size", 24)), 16, 64)},
 }}
 """
 
@@ -722,6 +762,7 @@ def apply(s, start=False):
         write(marker, "set by CyberDeck Settings > Look > System info in new terminals\n")
     if not os.path.exists(SETTINGS):
         save(s)
+    sh("hyprctl", "setcursor", "Adwaita", str(clamp(int(s.get("cursor_size", 24)), 16, 64)))
     # colors + terminal alpha (no reload of its own while starting up)
     env = dict(os.environ)
     env.pop("HYPRLAND_INSTANCE_SIGNATURE", None)    # this script does the reloading

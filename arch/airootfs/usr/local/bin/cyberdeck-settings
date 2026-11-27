@@ -108,6 +108,8 @@ class Settings(Adw.ApplicationWindow):
              "Layout, theme, glass, windows and desktop widgets", self.look_page),
             ("motion", "Motion", "media-playback-start-symbolic",
              "How windows, workspaces, menus and the shell move", self.motion_page),
+            ("windows", "Windows", "focus-windows-symbolic",
+             "How windows are arranged, their borders, gaps and focus", self.windows_page),
             ("bar", "Bar and dock", "view-app-grid-symbolic",
              "The island bar, its items, the clock and the dock", self.bar_page),
             ("wallpaper", "Wallpaper", "preferences-desktop-wallpaper-symbolic",
@@ -202,8 +204,8 @@ class Settings(Adw.ApplicationWindow):
             self._index = self.index_rows()
         while (c := self.results.get_first_child()) is not None:
             self.results.remove(c)
-        titles = dict(zip(self.page_ids, ("Home", "Look", "Motion", "Bar and dock", "Wallpaper",
-                                          "Terminal", "Apps", "System")))
+        titles = dict(zip(self.page_ids, ("Home", "Look", "Motion", "Windows", "Bar and dock",
+                                          "Wallpaper", "Terminal", "Apps", "System")))
         hits = [(p, t, sub) for p, t, sub in self._index if q in t.lower() or q in sub.lower()]
         for p, t, sub in hits[:60]:
             r = Adw.ActionRow(title=t, subtitle=titles.get(p, p) + ("  \u00b7  " + sub if sub else ""),
@@ -505,15 +507,6 @@ class Settings(Adw.ApplicationWindow):
             g.add(wr)
         page.add(g)
 
-        g = Adw.PreferencesGroup(title="Windows")
-        for r in (self.slider("Corner rounding", None, "rounding", 0, 30),
-                  self.slider("Gaps", "Space around windows", "gaps", 0, 40),
-                  self.switch("System info in new terminals",
-                              "Shows the CyberDeck logo and system details when a terminal opens",
-                              "terminal_fetch")):
-            self.rows.append(r)
-            g.add(r)
-        page.add(g)
         return page
 
     def motion_page(self):
@@ -550,6 +543,45 @@ class Settings(Adw.ApplicationWindow):
         g = Adw.PreferencesGroup(
             description="In virtual machines, Look > Effects > Automatic keeps motion short so it "
                         "stays smooth; choose Full there for every animation.")
+        page.add(g)
+        return page
+
+    def windows_page(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(title="Layout", description="How new windows are placed")
+        for r in (
+            self.combo("Layout", "Super+J switches the split direction of a window",
+                       [("dwindle", "Tiles - side by side and below each other"),
+                        ("master", "Main window - one big window and a stack")], "window_layout"),
+            self.combo("New windows (Tiles)", None,
+                       [("balanced", "Balanced"), ("stacked", "More below each other"),
+                        ("side", "More side by side")], "window_split"),
+            self.combo("Main window goes (Main window)", None,
+                       [("left", "Left"), ("right", "Right"), ("top", "Top"), ("center", "Centre")],
+                       "master_side"),
+            self.slider("Main window size (Main window)", "Percent of the screen", "master_size", 30, 80, 5),
+        ):
+            self.rows.append(r)
+            g.add(r)
+        page.add(g)
+        g = Adw.PreferencesGroup(title="Look")
+        for r in (
+            self.slider("Corner rounding", None, "rounding", 0, 30),
+            self.slider("Outer gaps", "Space around the edge of the screen", "gaps", 0, 40),
+            self.slider("Gaps between windows", "-1 = half the outer gap", "gaps_inner", -1, 40),
+            self.combo("Border", None, [("gradient", "Gradient"), ("accent", "Theme colour"),
+                                        ("subtle", "Subtle"), ("off", "No border")], "border_style"),
+            self.slider("Border width", None, "border_size", 0, 8),
+            self.switch("Dim windows you're not using", None, "dim_inactive"),
+            self.slider("How much to dim", "Percent", "dim_strength", 0, 60, 5),
+        ):
+            self.rows.append(r)
+            g.add(r)
+        page.add(g)
+        g = Adw.PreferencesGroup(title="Focus")
+        r = self.switch("Focus follows the mouse", "Off: click a window to use it", "focus_follows_mouse")
+        self.rows.append(r)
+        g.add(r)
         page.add(g)
         return page
 
@@ -855,6 +887,22 @@ class Settings(Adw.ApplicationWindow):
         g.add(lock)
         page.add(g)
 
+        g = Adw.PreferencesGroup(title="Keyboard and mouse")
+        kb = Adw.EntryRow(title="Keyboard layout (e.g. us, gb, de, fr, us,ru)", show_apply_button=True)
+        kb.connect("apply", lambda r: self.queue("kb_layout", r.get_text().strip() or "us"))
+        kb.set_text(str(self.s.get("kb_layout", "us")))
+        g.add(kb)
+        for r in (
+            self.slider("Mouse speed", "0 = normal", "mouse_speed", -100, 100, 10),
+            self.switch("Natural scrolling (mouse)", "Content moves with your fingers", "natural_scroll_mouse"),
+            self.switch("Natural scrolling (touchpad)", None, "natural_scroll_touchpad"),
+            self.switch("Tap to click", "Touchpads", "tap_to_click"),
+            self.combo("Cursor size", None, [(24, "Normal"), (32, "Large"), (48, "Larger"), (64, "Largest")],
+                       "cursor_size"),
+        ):
+            self.rows.append(r)
+            g.add(r)
+        page.add(g)
         g = Adw.PreferencesGroup(title="Display")
         r = self.combo("Scale", "Bigger text and controls on high-resolution screens",
                        [(1.0, "100%"), (1.25, "125%"), (1.5, "150%"), (2.0, "200%")], "scale")
