@@ -55,7 +55,15 @@ TITLE[terminal-alacritty]="Alacritty"; MAIN[terminal-alacritty]=alacritty
 DESC[terminal-alacritty]="The Alacritty terminal"
 PKGS[terminal-alacritty]="alacritty"
 
+TITLE[nvidia]="NVIDIA graphics driver"; MAIN[nvidia]=nvidia-utils
+DESC[nvidia]="NVIDIA's own driver for your NVIDIA card (GTX 16xx / RTX 20xx or newer): faster, smoother graphics and games. Restart afterwards"
+PKGS[nvidia]="nvidia-open nvidia-utils"
+
 ORDER="office media graphics code windows gaming sec-network sec-web sec-reverse sec-defense"
+# the NVIDIA bundle only appears on PCs with an NVIDIA card its driver supports
+if [ "$(/usr/local/lib/cyberdeck/nvidia-driver --check 2>/dev/null)" = supported ]; then
+    ORDER="nvidia $ORDER"
+fi
 
 installed() { pacman -Q "$1" >/dev/null 2>&1; }
 

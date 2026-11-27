@@ -29,6 +29,15 @@ hl.monitor({ output = "", mode = "preferred", position = "auto", scale = look.sc
 hl.env("XCURSOR_SIZE", tostring(look.cursor_size))       -- Settings > System > Cursor size
 hl.env("HYPRCURSOR_SIZE", tostring(look.cursor_size))
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
+-- NVIDIA's own driver (installed when the PC has a supported NVIDIA card): what Hyprland needs
+local nv = io.open("/sys/module/nvidia_drm", "r")
+if nv then
+    nv:close()
+    hl.env("LIBVA_DRIVER_NAME", "nvidia")
+    hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
+    hl.env("NVD_BACKEND", "direct")
+    hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
+end
 hl.env("GDK_BACKEND", "wayland,x11")
 -- Virtual machines: GTK 4's GPU renderer can lose its connection on their emulated 3D, so GTK
 -- apps draw on the CPU there (real hardware keeps the GPU renderer).

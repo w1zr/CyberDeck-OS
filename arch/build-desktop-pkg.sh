@@ -36,6 +36,9 @@ for f in "$A"/usr/share/applications/cyberdeck-*.desktop; do
     n=$(basename "$f"); [ "$n" = cyberdeck-install.desktop ] && continue
     put "$f" "usr/share/applications/$n" 644
 done
+for f in "$A"/usr/local/share/applications/*.desktop; do         # e.g. Steam's, via its wrapper
+    put "$f" "usr/local/share/applications/$(basename "$f")" 644
+done
 for f in "$A"/usr/share/cyberdeck/*; do put "$f" "usr/share/cyberdeck/$(basename "$f")" 644; done
 for f in /src/arch/themes/*.theme; do put "$f" "usr/share/cyberdeck/themes/$(basename "$f")" 644; done
 put /src/branding/wallpapers/render.py usr/share/cyberdeck/render-wallpaper.py 644

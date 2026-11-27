@@ -22,8 +22,9 @@ Secure Boot must be off.
   package repository (Settings > Updates).
 
 ## Known issues
-- NVIDIA graphics: NVIDIA's driver isn't included; see the install guide's NVIDIA section.
-- Steam can quit on its first start (Valve bug
-  [steam-for-linux#13893](https://github.com/ValveSoftware/steam-for-linux/issues/13893)); start
-  it again.
-- In virtual machines blur is off and animations are short by default (VM graphics are slow).
+- NVIDIA cards older than the GTX 16xx use the open-source driver (NVIDIA's driver dropped
+  them). Newer NVIDIA cards get NVIDIA's driver while installing (with internet) or from
+  Settings > Apps.
+- Steam can quit on its very first start (Valve bug
+  [steam-for-linux#13893](https://github.com/ValveSoftware/steam-for-linux/issues/13893));
+  CyberDeck starts it again by itself.

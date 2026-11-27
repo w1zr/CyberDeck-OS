@@ -168,26 +168,24 @@ restart.
   `reg add "HKLM\System\CurrentControlSet\Control\TimeZoneInformation" /v RealTimeIsUniversal /d 1 /t REG_DWORD /f`.
 
 ## NVIDIA graphics
-CyberDeck doesn't include NVIDIA's own driver yet. Intel and AMD graphics work out of the box;
-NVIDIA cards start with the basic open-source driver, which is slow and can flicker. On a
-GeForce GTX 16xx, RTX 20xx or newer, install NVIDIA's driver from Arch's repositories and
-restart:
-
-```sh
-sudo pacman -S nvidia-open nvidia-utils
-```
-
-Older NVIDIA cards and laptops with two graphics chips: see the
-[Arch Wiki NVIDIA page](https://wiki.archlinux.org/title/NVIDIA). If the desktop won't start,
-pick **Xfce Session** in the sign-in screen's session menu (bottom left), which needs no 3D.
+Intel and AMD graphics work out of the box. For NVIDIA:
+- **GeForce GTX 16xx, RTX 20xx or newer**: the installer notices your card and installs
+  NVIDIA's own driver from Arch's repositories (it needs internet while installing; it's too big
+  to fit on the USB stick). Missed it, or installed offline? CyberDeck Settings > Apps shows an
+  **NVIDIA graphics driver** button on PCs with such a card; restart afterwards.
+- **Older NVIDIA cards** (GTX 10xx and before): NVIDIA's current driver doesn't support them, so
+  CyberDeck keeps the open-source driver (nouveau). It works, but games are slow; see the
+  [Arch Wiki NVIDIA page](https://wiki.archlinux.org/title/NVIDIA) for the legacy options.
+- The **live USB** always uses the open-source driver. If its desktop won't start on your NVIDIA
+  PC, pick **Xfce Session** in the sign-in screen's session menu (bottom left), which needs no 3D.
 
 ## In a virtual machine
 - **VirtualBox**: Settings > Display: Graphics Controller **VMSVGA**, Video Memory 128 MB,
   **Enable 3D Acceleration** on; 4 GB RAM or more, 2 or more CPUs, a 30 GB disk, EFI on
   (System > Motherboard > Enable EFI). Guest tools are included.
 - **VMware** and **Hyper-V** guest tools are included too.
-- VMs draw slowly, so CyberDeck turns off blur and shortens animations there (Settings > Look >
-  Effects: Automatic; choose Full to see everything). If VirtualBox is very slow on Windows,
+- VMs draw slowly, so CyberDeck uses a lighter blur and no shadows there (Settings > Look >
+  Effects: Automatic; choose Full for everything, or Light if it still stutters). If VirtualBox is very slow on Windows,
   Hyper-V or WSL is probably on, which forces VirtualBox into a slow mode.
 
 ## Troubleshooting
