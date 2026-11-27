@@ -302,6 +302,69 @@ def pkg_upgrade():
         check(["apt-get", "-y", "upgrade"], "Updates installed.", timeout=7200)
 
 
+
+# ---------------------------------------------------------------- virtual mouse for the auto clicker
+# Wayland compositors don't accept simulated input from apps, so on Wayland the auto clicker clicks through a
+# kernel virtual mouse (uinput). This process creates the device, then clicks ONLY when ReTweaks writes a line
+# to stdin ("c" = click, "d" = double click) and removes the device when stdin closes (ReTweaks stops, quits or
+# crashes). It can't move the pointer, type, or do anything else.
+BUTTONS = {"left": 0x110, "right": 0x111, "middle": 0x112}
+
+
+def uinput_click(button):
+    import fcntl
+    import struct
+    import time
+    if button not in BUTTONS:
+        fail("Unknown mouse button.")
+    btn = BUTTONS[button]
+    try:
+        fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
+    except OSError as e:
+        fail(f"Can't open /dev/uinput ({e.strerror}). The uinput kernel module is needed.")
+    UI_SET_EVBIT, UI_SET_KEYBIT, UI_SET_RELBIT = 0x40045564, 0x40045565, 0x40045566
+    UI_DEV_SETUP, UI_DEV_CREATE, UI_DEV_DESTROY = 0x405C5503, 0x5501, 0x5502
+    EV_SYN, EV_KEY, EV_REL = 0, 1, 2
+    fcntl.ioctl(fd, UI_SET_EVBIT, EV_KEY)
+    fcntl.ioctl(fd, UI_SET_EVBIT, EV_REL)       # REL_X/REL_Y make libinput treat it as a mouse
+    for code in BUTTONS.values():
+        fcntl.ioctl(fd, UI_SET_KEYBIT, code)
+    fcntl.ioctl(fd, UI_SET_RELBIT, 0)
+    fcntl.ioctl(fd, UI_SET_RELBIT, 1)
+    setup = struct.pack("HHHH80sI", 0x06, 0x1234, 0x5678, 1, b"ReTweaks auto clicker", 0)
+    fcntl.ioctl(fd, UI_DEV_SETUP, setup)
+    fcntl.ioctl(fd, UI_DEV_CREATE)
+
+    def ev(t, c, v):
+        os.write(fd, struct.pack("llHHi", 0, 0, t, c, v))
+
+    def click():
+        ev(EV_KEY, btn, 1)
+        ev(EV_SYN, 0, 0)
+        ev(EV_KEY, btn, 0)
+        ev(EV_SYN, 0, 0)
+    time.sleep(0.4)                              # let the compositor pick up the new device
+    print("ready", flush=True)
+    n = 0
+    try:
+        for line in sys.stdin:
+            cmd = line.strip()
+            if cmd == "c":
+                click()
+            elif cmd == "d":
+                click()
+                time.sleep(0.03)
+                click()
+            elif cmd == "q":
+                break
+            else:
+                continue
+            n += 1
+    finally:
+        fcntl.ioctl(fd, UI_DEV_DESTROY)
+        os.close(fd)
+    out(f"{n} click command(s).")
+
 # ---------------------------------------------------------------- process priority
 def renice(pid, nice):
     if not re.fullmatch(r"\d{1,7}", pid) or not re.fullmatch(r"-?\d{1,2}", nice):
@@ -367,6 +430,8 @@ def main(argv):
         check(["ubuntu-drivers", "install"], "Recommended drivers installed. Restart to use them.", timeout=7200)
     elif a == "renice" and len(args) == 2:
         renice(*args)
+    elif a == "uinput-click" and len(args) == 1:
+        uinput_click(args[0])
     else:
         fail(f"Unknown action: {a}")
 

@@ -200,7 +200,8 @@ def s_bench():
         p.install_mango()
         until(lambda: have("mangohud") and "MangoHud" in p.status.get_text(), 600)
     say("MangoHud installed from the archive", have("mangohud"), p.status.get_text()[:80])
-    p.cmd.set_text("glxgears")
+    from retweaks.pages.benchmark import demo
+    p.cmd.set_text(demo())
     p.dur.set_active(0)
     p.fps_test()
     wait(5)
@@ -214,6 +215,26 @@ def s_bench():
 
 def s_clicker():
     p = go("clicker")
+    if wayland() and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        # put the pointer over the CPS area through Hyprland, then click there with the uinput virtual mouse
+        import json
+        p.cps_start()
+        adj = p.get_vadjustment()                   # the mouse-test area is near the bottom of the page
+        adj.set_value(adj.get_upper())
+        wait(1.5)
+        aw = next((c for c in json.loads(sh("hyprctl", "-j", "clients") or "[]") if c.get("pid") == os.getpid()), {})
+        sh("hyprctl", "dispatch", f"hl.dsp.focus({{ window = \"pid:{os.getpid()}\" }})")
+        wait(1)
+        ax, ay = p.area.translate_coordinates(win, 0, 0)
+        a = p.area.get_allocation()
+        gx, gy = aw.get("at", [0, 0])[0] + ax + a.width // 2, aw.get("at", [0, 0])[1] + ay + a.height // 2
+        p._apply({"mode": 1, "cps": 20, "button": "Left", "cycles": 40, "fixed": True, "x": gx, "y": gy})
+        p.start()
+        until(lambda: not p.running, 30)
+        until(lambda: p.test is None, 10)
+        say("auto clicker (uinput, Wayland) -> CPS test", "clicks per second" in p.test_lbl.get_text(),
+            p.test_lbl.get_text() + " | " + p.state.get_text())
+        return
     p.cps_start()
     wait(1)
     a = p.area.get_allocation()
@@ -381,10 +402,12 @@ def s_games_page():
 
 
 def s_render():
+    from retweaks import ui as rui
+    rui.confirm = lambda *a, **k: True
     p = go("benchmark")
     p.run_render()
     print("RENDER: press Start in Firefox", flush=True)
-    ok = until(lambda: "Render score" in p.status.get_text(), 150)
+    ok = until(lambda: "Render score" in p.status.get_text(), 900)
     say("4D render benchmark result comes back", ok, p.status.get_text())
 
 

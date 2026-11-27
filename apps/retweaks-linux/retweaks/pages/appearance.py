@@ -35,9 +35,12 @@ def cyberdeck():
 def current_wallpaper():
     if cyberdeck():
         try:
-            return (Path.home() / ".config" / "cyberdeck" / "wallpaper").read_text().strip() or None
+            saved = (Path.home() / ".config" / "cyberdeck" / "wallpaper").read_text().strip()
         except OSError:
-            return None
+            saved = ""
+        # nothing chosen yet: cyberdeck-wallpaper shows its default picture
+        default = "/usr/share/backgrounds/cyberdeck/still-lake.png"
+        return saved or (default if os.path.exists(default) else None)
     props = backdrop_props()
     if not props:
         return None

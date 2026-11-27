@@ -9,7 +9,9 @@
    "glmark2-x11",
    "ubuntu-drivers-common",
    "tesseract-ocr",
-   "tesseract-ocr-eng"
+   "tesseract-ocr-eng",
+   "gir1.2-webkit2-4.1",
+   "vulkan-tools"
   ],
   "arch": [
    "mangohud",
@@ -18,7 +20,9 @@
    "tesseract",
    "tesseract-data-eng",
    "ollama",
-   "pacman-contrib"
+   "pacman-contrib",
+   "webkit2gtk-4.1",
+   "vulkan-tools"
   ]
  },
  "apps": [

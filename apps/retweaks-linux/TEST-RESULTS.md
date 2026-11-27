@@ -28,12 +28,30 @@ packages from Arch's repositories and upgraded nothing already installed.
 | OCR | Tesseract installed from Arch's repository by ReTweaks; read "CyberDeck 2026" back |
 | Local AI | Ollama installed from Arch's repository and started as the user (0.40.18); qwen2.5:0.5b downloaded; asked "how much RAM does my PC have", answered "7.7 GB of RAM" from the PC facts; context snapshot with 17 facts |
 
-**Not verified on Arch:**
-- **File Transfers:** litterbox.catbox.moe answers HTTP 412 to every upload, including a plain `curl` of a text file from the host. The service is refusing uploads; the Windows app is affected the same way.
-- **Auto clicker and MangoHud FPS test:** these need an X11 client. During the run the session's XWayland server exited, and new X11 clients now hang. That needs a Hyprland restart; I didn't restart the shared session.
-- **DNS change and wallpaper:** not run, so the other sessions testing in the shared VM (a network panel and a Files app) weren't disturbed. Both passed on Ubuntu; the wallpaper path on Hyprland uses cyberdeck-wallpaper.
-- **Render benchmark:** needs Firefox's first-run terms, which are the owner's to accept.
+### Follow-up fixes, tested in a separate VM (2026-11-27)
+
+The shared VM froze in its graphics driver, so the follow-up tests ran in "CyberDeck OS ReTweaks Test" (CyberDeck OS
+0.3 live ISO, 4 CPU, 6 GB, VMSVGA with 3D on).
+
+| Area | Result |
+|---|---|
+| Every page | All pages open with no errors |
+| Backend | 43/45 at first. The wallpaper failure was fixed (it now treats CyberDeck's default picture as the current wallpaper) and the wallpaper check passed on rerun. The other failure is File Transfers, below. Passed: DNS to 8.8.8.8 and back to automatic through NetworkManager, DNS speed and ping tests, App Starter install/remove, all tweaks with undo |
+| Auto clicker on Wayland | Clicks come from a uinput virtual mouse made by the root helper. It fed the CPS test at 13.0 CPS. A plain Wayland window received the clicks, and Hyprland lists the device as a pointer |
+| Render benchmark | Runs in ReTweaks' own window with WebKitGTK (installed on request from Arch's repository); score 2,452 came back. WebKit's DMA-BUF renderer is turned off on virtual GPUs and NVIDIA, where it breaks the Wayland connection |
+| GUI steps | 20/21 on the first run; the clicker (a test-positioning bug, fixed) passed on rerun |
+
+**Not verified on Arch, and why:**
+- **File Transfers:** from this network, litterbox.catbox.moe returns a 403/412 block page, and other file hosts fail
+  the TLS handshake (`SEC_E_INVALID_TOKEN`). A week earlier the same upload worked. Something on this network is
+  filtering file-sharing sites. The app now explains this when it happens.
+- **MangoHud FPS test:** MangoHud 0.8.4 skips the VM's virtual GPU ("vmwgfx is unsupported") and never starts its
+  log, for OpenGL and for Vulkan (`vkcube`). With OpenGL on Wayland it also crashes in its EGL hook. The same FPS test
+  passed with MangoHud 0.6.9 on Ubuntu. It needs a real GPU to verify.
 - **Game Mode / CPU governor, sensors and GPU load:** the VM has none of these.
+- **CyberDeck OS 0.3 itself:** Hyprland never accepts connections on its XWayland socket, so X11 apps can't start.
+  Reported to the CyberDeck session. ReTweaks doesn't need XWayland on Hyprland: hotkeys are Hyprland bindings, and
+  the clicker uses uinput.
 
 ## Ubuntu 24.04 + XFCE (ReTweaks 1.0), 2026-11-18
 

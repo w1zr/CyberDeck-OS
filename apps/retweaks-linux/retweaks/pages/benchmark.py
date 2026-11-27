@@ -10,6 +10,56 @@ from .ai import help_button
 from ..core import bench, renderbench
 from ..util import have, log_activity, root
 
+DEMOS = ("glxgears", "vkcube")
+
+
+def demo():
+    """A small 3D program for trying the overlay. Wayland: vkcube (Vulkan, native Wayland; most Proton games use
+    Vulkan too); X11: glxgears."""
+    from ..core import distro
+    if distro.session() == "wayland" and have("vkcube"):
+        return "vkcube --wsi wayland"
+    return "glxgears"
+
+
+def webkit():
+    """WebKit2 (WebKitGTK 4.1 for GTK 3) when installed, else None."""
+    try:
+        import gi
+        gi.require_version("WebKit2", "4.1")
+        from gi.repository import WebKit2
+        return WebKit2
+    except (ValueError, ImportError):
+        return None
+
+
+class BenchWindow(Gtk.Window):
+    """Runs the WebGL benchmark page (served on 127.0.0.1 by renderbench.Session) and presses its Start button."""
+
+    def __init__(self, parent, url):
+        super().__init__(title="ReTweaks render benchmark")
+        # WebKitGTK's DMA-BUF renderer breaks the Wayland connection on virtual GPUs and with NVIDIA's driver
+        # ("Error 22 dispatching to Wayland display"); WebKit's own switch turns it off there.
+        from ..core import system
+        drivers = {g.get("driver") for g in system.gpus()}
+        if drivers & {"vmwgfx", "virtio-pci", "virtio_gpu", "vboxvideo", "qxl", "bochs-drm", "nvidia"}:
+            os.environ["WEBKIT_DISABLE_DMABUF_RENDERER"] = "1"
+        W = webkit()
+        self.set_transient_for(parent)
+        self.set_default_size(1320, 860)
+        st = W.Settings()
+        st.set_enable_webgl(True)
+        st.set_hardware_acceleration_policy(W.HardwareAccelerationPolicy.ALWAYS)
+        self.view = W.WebView.new_with_settings(st)
+        self.view.connect("load-changed", self._loaded)
+        self.add(self.view)
+        self.view.load_uri(url)
+
+    def _loaded(self, view, event):
+        if event == webkit().LoadEvent.FINISHED:
+            GLib.timeout_add(800, lambda: (view.run_javascript(
+                "document.getElementById('start').click()", None, None, None), False)[1])
+
 
 class Benchmark(ui.Page):
     title = "Benchmark and FPS"
@@ -23,9 +73,13 @@ class Benchmark(ui.Page):
         self.cpu_btn = ui.button("Run CPU benchmark", self.run_cpu, "rt-primary")
         c.add(ui.hbox(self.cpu_btn, help_button(self, "My games have low or stuttering FPS. Based on my PC, what "
                                                       "should I check or change first?")))
-        r = self.card("4D render benchmark", "WebGL at 1280x720 in Firefox: 2 s warm-up and 20 s measured. "
-                                             "Score = average FPS x 100. The result comes back here.")
-        r.add(ui.button("Start render benchmark", self.run_render))
+        r = self.card("4D render benchmark", "WebGL at 1280x720 in ReTweaks' own window (WebKitGTK): 2 s warm-up "
+                                             "and 20 s measured. Score = average FPS x 100.")
+        self.engine_lbl = ui.label("", "rt-muted")
+        r.add(ui.hbox(ui.button("Start render benchmark", self.run_render, "rt-primary"),
+                      ui.button("Open in Firefox instead", lambda: self.run_render(firefox=True))))
+        r.add(self.engine_lbl)
+        self._engine_state()
         h = self.card("History")
         self.hist = ui.label("", "rt-sub", selectable=True)
         h.add(self.hist)
@@ -51,11 +105,11 @@ class Benchmark(ui.Page):
         self.size = ui.spin(12, 48, 24)
         m.add(ui.hbox(ui.label("Position", "rt-sub", wrap=False), self.pos, ui.label("Text size", "rt-sub", wrap=False),
                       self.size, ui.button("Save overlay settings", self.save_conf),
-                      ui.button("Try it (glxgears)", self.try_overlay)))
+                      ui.button(f"Try it ({demo()})", self.try_overlay)))
 
         t = self.card("FPS test", "Runs a program under MangoHud, logs every frame for the chosen time and "
                                   "reports average, 1 % low and 0.1 % low FPS.")
-        self.cmd = ui.entry("glxgears", "Program to test, e.g. glxgears or a game command", 40)
+        self.cmd = ui.entry(demo(), "Program to test, e.g. a game command", 40)
         self.dur = ui.combo(["10", "30", "60", "120", "300"], 1)
         t.add(ui.hbox(self.cmd, ui.label("seconds", "rt-sub", wrap=False), self.dur,
                       ui.button("Start FPS test", self.fps_test, "rt-primary")))
@@ -85,16 +139,43 @@ class Benchmark(ui.Page):
         ui.bg(bench.cpu_benchmark, done)
 
     # ---- WebGL
-    def run_render(self):
+    def _engine_state(self):
+        if webkit() is None:
+            self.engine_lbl.set_text("The built-in browser engine (WebKitGTK) isn't installed: Start installs it once "
+                                     "from your distribution (about 140 MB), or use Firefox.")
+        else:
+            self.engine_lbl.set_text("")
+
+    def run_render(self, firefox=False):
         def cb(kind, data):
             GLib.idle_add(lambda: (self._render_done(kind, data), False)[1])
+        if not firefox and webkit() is None:
+            from ..core import distro
+            pk = ["webkit2gtk-4.1"] if distro.family() == "arch" else ["gir1.2-webkit2-4.1"]
+            if not ui.confirm(self.app, "Install WebKitGTK?", "The benchmark runs in ReTweaks' own window with "
+                              f"WebKitGTK ({pk[0]}, about 140 MB, from your distribution). Install it now?", "Install"):
+                return
+            self.run_root(root, "pkg-install", *pk, busy="Installing WebKitGTK...",
+                          then=lambda ok, m: (self._engine_state(), self.run_render() if ok and webkit() else None))
+            return
         self.session = renderbench.Session(cb)
-        ok, msg = ui.launch(["firefox", "--new-window", self.session.url])
-        self.say("Firefox opened: press Start there and keep the window in front." if ok else msg, ok)
+        if firefox:
+            ok, msg = ui.launch(["firefox", "--new-window", self.session.url])
+            self.say("Firefox opened: press Start there and keep the window in front." if ok else msg, ok)
+            return
+        self.bench_win = BenchWindow(self.app, self.session.url)
+        self.bench_win.show_all()
+        self.say("Benchmark running in its own window (22 s)...")
 
     def _render_done(self, kind, data):
         if kind == "benchmark":
             data.update(kind="Render", when=time.strftime("%Y-%m-%d %H:%M"))
+            if getattr(self, "bench_win", None) is not None:
+                # WebKit reports a masked GPU name ("Apple GPU") for privacy; use the one ReTweaks reads itself
+                from ..core import system
+                g = system.gpus()
+                if g:
+                    data["renderer"] = g[0]["renderer"] or g[0]["name"]
             bench.add_history(data)
             log_activity(f"Render benchmark: {data['score']}")
             self.say(f"Render score {data['score']:,} ({data['fps']:.1f} FPS, 1 % low {data['low_fps']:.1f}) on "
@@ -102,6 +183,10 @@ class Benchmark(ui.Page):
             self._history()
         else:
             self.say("The render benchmark didn't send a result (closed or timed out).", False)
+        w = getattr(self, "bench_win", None)
+        if w is not None:
+            GLib.timeout_add(2500, lambda: (w.destroy(), False)[1])
+            self.bench_win = None
 
     def _history(self):
         lines = []
@@ -119,7 +204,7 @@ class Benchmark(ui.Page):
         self.install_btn.set_visible(not ok)
 
     def install_mango(self):
-        self.run_root(root, "pkg-install", "mangohud", "mesa-utils", busy="Installing MangoHud...",
+        self.run_root(root, "pkg-install", "mangohud", "mesa-utils", "vulkan-tools", busy="Installing MangoHud...",
                       then=lambda ok, m: self._mango_state())
 
     def save_conf(self):
@@ -129,12 +214,12 @@ class Benchmark(ui.Page):
         self.say(f"Saved {p}. Right Shift+F12 hides/shows the overlay in a game.")
 
     def try_overlay(self):
-        if not have("mangohud") or not have("glxgears"):
+        if not have("mangohud") or not have(demo().split()[0]):
             self.say("Install MangoHud first.", False)
             return
         self.save_conf()
-        ok, msg = ui.launch(["mangohud", "glxgears"])
-        self.say("glxgears started with the overlay; close its window when done." if ok else msg, ok)
+        ok, msg = ui.launch(["mangohud", *shlex.split(demo())])
+        self.say(f"{demo()} started with the overlay; close its window when done." if ok else msg, ok)
 
     def fps_test(self):
         if not have("mangohud"):
@@ -165,14 +250,15 @@ class Benchmark(ui.Page):
             end = time.time() + secs + 4
             while time.time() < end and proc.poll() is None:
                 time.sleep(0.5)
-            if argv[0] == "glxgears" and proc.poll() is None:
+            if argv[0] in DEMOS and proc.poll() is None:      # demos run forever; games are left alone
                 proc.terminate()
             for _ in range(10):
                 f = bench.latest_log(start)
                 if f:
                     return bench.parse_log(f)
                 time.sleep(0.5)
-            raise ValueError("MangoHud didn't write a log. Is the program using OpenGL or Vulkan?")
+            raise ValueError("MangoHud didn't record any frames. The program must use Vulkan or OpenGL, and "
+                             "MangoHud must support your GPU driver (it skips virtual GPUs such as VMware/VirtualBox's).")
 
         def done(r):
             if isinstance(r, tuple):

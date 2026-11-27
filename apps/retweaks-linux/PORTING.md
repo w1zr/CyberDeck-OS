@@ -11,7 +11,7 @@ to CyberDeck OS (Ubuntu 24.04 + XFCE). The Windows version was only read, never 
   packages from `data/apps.json`. It never runs a shell.
 - **Settings:** `~/.config/retweaks/config.json`. Tweak originals: `tweak_backups.json`. Logs:
   `~/.local/share/retweaks/activity.log`.
-- **Built into the image by:** `build/chroot-setup.sh` → `apps/retweaks-linux/install.sh`.
+- **In CyberDeck OS:** built as the optional `retweaks` package by `arch/build-retweaks-pkg.sh`; on the Ubuntu image (`ubuntu-0.2`) by `build/chroot-setup.sh`.
 - **Copied unchanged or lightly adapted from RETWEAKS:** `core/crosshair.py`, `funtools.py`, `sensorlog.py`,
   `file_transfers.py`, `renderbench.py/.html`, `nettest.py` (ping via iputils), `game_presets.py` (Linux and Proton
   paths), the 11-game advice tables (`games_data.py`), theme colors, theme and crosshair share codes
