@@ -38,7 +38,7 @@ check)
     echo "ISO         : $(ls "$OUT"/cyberdeck-os-"$VERSION"-x86_64.iso 2>/dev/null || echo none)"
     gh release view repo -R "$GH_REPO" >/dev/null 2>&1 && echo "repo release: exists" || echo "repo release: not yet"
     ;;
-repo)
+sign|repo)
     shopt -s nullglob
     pkgs=("$OUT"/repo/*.pkg.tar.zst)
     [ ${#pkgs[@]} -gt 0 ] || die "no packages in $OUT/repo (build first)"
@@ -48,6 +48,7 @@ repo)
     # pacman downloads "cyberdeck.db" (+ .sig); GitHub releases can't hold symlinks, so a copy
     cp -f "$OUT/repo/cyberdeck.db.tar.gz" "$OUT/repo/cyberdeck.db"
     sign "$OUT/repo/cyberdeck.db"
+    if [ "$1" = sign ]; then echo "Signed (not published): $OUT/repo"; exit 0; fi
     files=("${pkgs[@]}" "${pkgs[@]/%/.sig}" "$OUT/repo/cyberdeck.db" "$OUT/repo/cyberdeck.db.sig")
     if ! gh release view repo -R "$GH_REPO" >/dev/null 2>&1; then
         gh release create repo -R "$GH_REPO" --latest=false --title "Package repository (updates)" \
@@ -74,5 +75,5 @@ iso)
     echo "Published $tag"
     ;;
 *)
-    sed -n '2,16p' "$0"; exit 2 ;;
+    sed -n '2,17p' "$0"; exit 2 ;;
 esac
