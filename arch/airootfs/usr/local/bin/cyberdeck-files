@@ -51,6 +51,14 @@ ATTRS = ",".join([
     "trash::orig-path", "trash::deletion-date",
 ])
 ZOOMS = [48, 64, 96, 128, 160]
+ARCHIVE_CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.join(HOME, ".cache")),
+                             "cyberdeck", "files", "archives")
+ARCHIVE_SUFFIXES = (".zip", ".tar", ".tar.gz", ".tgz", ".tar.xz", ".txz", ".tar.zst", ".tzst", ".tar.bz2",
+                    ".tbz2", ".tbz", ".tar.lz4", ".tar.lzma", ".7z", ".rar", ".cpio", ".jar")
+# Compress...: what bsdtar can write (it picks the format from the name's ending)
+PACK_FORMATS = [(".zip", "Zip (opens everywhere)"), (".tar.gz", "tar.gz"), (".tar.xz", "tar.xz (smaller, slower)"),
+                (".tar.zst", "tar.zst (fast and small)"), (".7z", "7z")]
+ARCHIVE_ROOTS = {}          # unpacked folder (path) -> the archive (Gio.File) it came from
 ARCHIVES = ("application/zip", "application/x-tar", "application/x-compressed-tar", "application/gzip",
             "application/x-bzip-compressed-tar", "application/x-xz-compressed-tar", "application/x-7z-compressed",
             "application/vnd.rar", "application/x-rar", "application/x-zstd-compressed-tar", "application/zstd",
@@ -68,7 +76,7 @@ G = {"home": "", "desktop": "", "documents": "", "downloads": "",
      "folder": "", "eject": "", "back": "", "forward": "", "up": "",
      "grid": "", "list": "", "menu": "", "search": "", "close": "",
      "network": "", "public": "", "templates": "", "projects": "",
-     "link": "", "lock": "", "warn": "", "empty": ""}
+     "archive": "", "link": "", "lock": "", "warn": "", "empty": ""}
 
 CSS = """
 /* CyberDeck Files: dark, cut corners, mono labels, the theme accent */
@@ -211,12 +219,12 @@ class Motion:
         return int(base * cls.length) if cls.on else 0
 
 
-_num = re.compile(r"(\d+)")
+_num = re.compile(r"([0-9]+)")
 
 
 def natural_key(s):
     """'file2' before 'file10', case-insensitive."""
-    return tuple(int(t) if t.isdigit() else t for t in _num.split(s.casefold()))
+    return tuple(int(t) if n % 2 else t for n, t in enumerate(_num.split(s.casefold())))
 
 
 class Rev:
@@ -296,9 +304,40 @@ def is_inside(child, parent):
     return child.equal(parent) or child.has_prefix(parent)
 
 
+def is_archive_name(name):
+    low = (name or "").lower()
+    return low.endswith(ARCHIVE_SUFFIXES)
+
+
+def is_archive(item):
+    return not item.is_dir and (item.ctype in ARCHIVES or is_archive_name(item.name))
+
+
+def archive_of(g):
+    """(unpacked root path, archive Gio.File) when g is inside an archive being browsed."""
+    p = g.get_path() if g is not None else None
+    if not p or not p.startswith(ARCHIVE_CACHE):
+        return None
+    for root, arc in ARCHIVE_ROOTS.items():
+        if p == root or p.startswith(root + "/"):
+            return root, arc
+    return None
+
+
+def archive_stem(name):
+    low = name.lower()
+    for suf in sorted(ARCHIVE_SUFFIXES, key=len, reverse=True):
+        if low.endswith(suf) and len(name) > len(suf):
+            return name[:-len(suf)]
+    return name.rsplit(".", 1)[0] if "." in name[1:] else name
+
+
 def location_label(g):
     if is_trash(g):
         return "Trash"
+    inside = archive_of(g)
+    if inside is not None and g.get_path() == inside[0]:
+        return inside[1].get_basename()
     p = g.get_path()
     if p:
         if p in SPECIAL:
@@ -312,6 +351,9 @@ def location_label(g):
 def location_glyph(g):
     if is_trash(g):
         return G["trash"]
+    inside = archive_of(g)
+    if inside is not None and g.get_path() == inside[0]:
+        return G["archive"]
     p = g.get_path()
     if p in SPECIAL:
         return SPECIAL[p][1]
@@ -553,7 +595,7 @@ class Job:
     The window shows its progress; questions (a name that is taken, files that can't go to the
     trash) are asked in the window while the worker waits."""
 
-    VERBS = {"copy": "Copying", "move": "Moving", "link": "Linking", "trash": "Moving to the trash",
+    VERBS = {"extract": "Unpacking", "compress": "Compressing", "copy": "Copying", "move": "Moving", "link": "Linking", "trash": "Moving to the trash",
              "delete": "Deleting", "restore": "Restoring", "empty": "Emptying the trash"}
 
     def __init__(self, win, kind, sources, dest=None):
@@ -573,6 +615,7 @@ class Job:
         self.started = time.monotonic()
         self.last_tick = 0.0
         self.created = []         # what this job made (for selecting it afterwards)
+        self.skipped = 0          # names you chose to skip (a move then keeps its source)
 
     def start(self):
         threading.Thread(target=self.run, daemon=True).start()
@@ -602,6 +645,10 @@ class Job:
             return f"{self.VERBS[self.kind]} {what} to {location_label(self.dest)}"
         if self.kind == "empty":
             return self.VERBS["empty"]
+        if self.kind == "compress":
+            return f"Compressing {what} into “{self.target.get_basename()}”"
+        if self.kind == "extract" and getattr(self, "mode", "") == "browse":
+            return f"Opening {what}"
         return f"{self.VERBS[self.kind]} {what}"
 
     # -- questions, asked in the window
@@ -631,6 +678,7 @@ class Job:
             if every:
                 self.policy = choice
         if choice == "skip":
+            self.skipped += 1
             return None, False
         if choice == "keep":
             return unique_child(dst.get_parent(), dst.get_basename()), False
@@ -667,6 +715,9 @@ class Job:
                     raise
                 dinfo = dst.query_info("standard::type", Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, None)
                 if dinfo.get_file_type() != Gio.FileType.DIRECTORY:   # replacing a file with a folder
+                    if not overwrite:
+                        raise GLib.Error.new_literal(Gio.io_error_quark(), "A file with this name is in the way.",
+                                                     Gio.IOErrorEnum.EXISTS)
                     self.delete_tree(dst)
                     dst.make_directory(self.cancel)
             self.done += 4096
@@ -785,11 +836,12 @@ class Job:
                 dst, over = self.resolve(src, dst)
                 if dst is None:
                     continue
-            before = len(self.errors)
+            before, skipped = len(self.errors), self.skipped
             try:
                 self.copy_tree(src, dst, over)
                 self.created.append(dst)
-                if move and len(self.errors) == before and not self.cancel.is_cancelled():
+                if move and len(self.errors) == before and self.skipped == skipped \
+                        and not self.cancel.is_cancelled():
                     self.delete_tree(src)
             except GLib.Error as e:
                 if io_error(e, Gio.IOErrorEnum.CANCELLED):
@@ -798,14 +850,113 @@ class Job:
             self.count += 1
             self.tick()
 
+    # -- archives, with libarchive's bsdtar (part of every Arch system: pacman needs it)
+    def run_bsdtar(self, args, cwd=None):
+        """Run bsdtar -v, counting the entries it reports for the progress bar."""
+        proc = subprocess.Popen(["bsdtar"] + args, cwd=cwd, stdin=subprocess.DEVNULL,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, errors="replace")
+        self.proc = proc
+        tail = []
+        for line in proc.stderr:
+            if self.cancel.is_cancelled():
+                proc.kill()
+                break
+            line = line.rstrip("\n")
+            if line[:2] in ("x ", "a "):
+                self.count += 1
+                self.current = line[2:]
+                self.tick()
+            else:
+                tail = (tail + [line])[-6:]
+        proc.wait()
+        if self.cancel.is_cancelled():
+            raise GLib.Error.new_literal(Gio.io_error_quark(), "Cancelled", Gio.IOErrorEnum.CANCELLED)
+        if proc.returncode != 0:
+            text = "\n".join(t.replace("bsdtar: ", "") for t in tail if t.strip()) or "bsdtar failed"
+            if "assphrase" in text:
+                text = "This archive is locked with a password, which CyberDeck Files can't open yet."
+            raise GLib.Error.new_literal(Gio.io_error_quark(), text, Gio.IOErrorEnum.FAILED)
+
+    def do_extract(self):
+        """sources[0]: the archive; dest: the folder to put it in. mode "browse" unpacks into the
+        cache to look inside. One thing at the top stays as it is; several go in a new folder."""
+        arc = self.sources[0]
+        path = arc.get_path()
+        name = arc.get_basename()
+        self.current = name
+        listing = subprocess.run(["bsdtar", "-tf", path], capture_output=True, text=True, errors="replace")
+        if listing.returncode != 0:
+            msg = listing.stderr.strip().replace("bsdtar: ", "") or "Not an archive CyberDeck Files can read."
+            if "assphrase" in msg:
+                msg = "This archive is locked with a password, which CyberDeck Files can't open yet."
+            raise GLib.Error.new_literal(Gio.io_error_quark(), msg, Gio.IOErrorEnum.FAILED)
+        self.sources = [arc] * max(1, sum(1 for ln in listing.stdout.splitlines() if ln.strip()))
+        self.tick(True)
+        folder = self.dest.get_path()
+        os.makedirs(folder, exist_ok=True)
+        tmp = tempfile.mkdtemp(prefix=".cd-unpacking-", dir=folder)
+        try:
+            self.run_bsdtar(["-xvf", path, "--no-same-owner", "-C", tmp])
+            if getattr(self, "mode", "") == "browse":
+                final = os.path.join(folder, os.path.basename(getattr(self, "cache_name", name)))
+                if os.path.exists(final):
+                    shutil.rmtree(final, ignore_errors=True)
+                os.rename(tmp, final)
+                self.created.append(Gio.File.new_for_path(final))
+                return
+            top = os.listdir(tmp)
+            if len(top) == 1:
+                src = os.path.join(tmp, top[0])
+                target = unique_child(self.dest, top[0]) if os.path.lexists(os.path.join(folder, top[0])) \
+                    else self.dest.get_child(top[0])
+                os.rename(src, target.get_path())
+                os.rmdir(tmp)
+            else:
+                target = unique_child(self.dest, archive_stem(name)) \
+                    if os.path.lexists(os.path.join(folder, archive_stem(name))) \
+                    else self.dest.get_child(archive_stem(name))
+                os.rename(tmp, target.get_path())
+            self.created.append(target)
+        finally:
+            if os.path.isdir(tmp):
+                shutil.rmtree(tmp, ignore_errors=True)
+
+    def do_compress(self):
+        """sources: files in one folder; target: the archive to write (its ending sets the kind)."""
+        target = self.target
+        parent = self.sources[0].get_parent().get_path()
+        total = 0
+        for src in self.sources:
+            p = src.get_path()
+            total += 1
+            if os.path.isdir(p) and not os.path.islink(p):
+                for _root, dirs, files in os.walk(p):
+                    total += len(dirs) + len(files)
+        names = [src.get_basename() for src in self.sources]
+        self.sources = self.sources[:1] * total
+        self.tick(True)
+        suffix = next((suf for suf, _l in PACK_FORMATS if target.get_basename().lower().endswith(suf)), ".zip")
+        fd, tmp = tempfile.mkstemp(prefix=".cd-packing-", suffix=suffix, dir=target.get_parent().get_path())
+        os.close(fd)
+        try:
+            self.run_bsdtar(["-a", "-cvf", tmp, "--"] + names, cwd=parent)
+            final = target if not target.query_exists(None) else unique_child(target.get_parent(), target.get_basename())
+            os.rename(tmp, final.get_path())
+            self.created.append(final)
+        finally:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
+
     def do_link(self):
         for src in self.sources:
             if self.cancel.is_cancelled():
                 return
-            dst, _over = self.resolve(src, self.dest.get_child(src.get_basename()))
+            dst, over = self.resolve(src, self.dest.get_child(src.get_basename()))
             if dst is None:
                 continue
             try:
+                if over:
+                    self.delete_tree(dst)
                 dst.make_symbolic_link(src.get_path() or src.get_uri(), self.cancel)
                 self.created.append(dst)
             except GLib.Error as e:
@@ -990,6 +1141,8 @@ class Pane(Gtk.Box):
         head.append(self.sub)
         head.append(rule)
         self.append(head)
+        self.banner = Adw.Banner(button_label="Extract here", action_name="win.archive-extract")
+        self.append(self.banner)
 
         # the grid
         gf = Gtk.SignalListItemFactory()
@@ -1081,6 +1234,11 @@ class Pane(Gtk.Box):
         GLib.timeout_add(250, self.show_spinner, self.gen)
         self.title.set_label(location_label(self.location))
         self.title_glyph.set_label(location_glyph(self.location))
+        inside = archive_of(self.location)
+        if inside is not None:
+            self.banner.set_title(f"A look inside “{inside[1].get_basename()}”. Changes here don't "
+                                  "go back into the archive.")
+        self.banner.set_revealed(inside is not None)
         self.free.set_visible(False)
         self.location.enumerate_children_async(ATTRS, Gio.FileQueryInfoFlags.NONE, GLib.PRIORITY_DEFAULT,
                                                self.cancel, self.enum_ready, self.gen)
@@ -1286,6 +1444,11 @@ class Pane(Gtk.Box):
         if gen != self.gen:
             return
         E = Gio.FileMonitorEvent
+        if f is not None and f.equal(self.location):
+            if event in (E.DELETED, E.MOVED_OUT, E.UNMOUNTED):      # the folder itself went away
+                parent = self.location.get_parent()
+                GLib.idle_add(lambda: (self.go(parent or Gio.File.new_for_path(HOME)), False)[1])
+            return
         name = f.get_basename() if f else None
         if event in (E.CREATED, E.MOVED_IN, E.CHANGES_DONE_HINT, E.ATTRIBUTE_CHANGED, E.CHANGED):
             if event in (E.CREATED, E.MOVED_IN) or name in self.by_name:
@@ -1518,6 +1681,7 @@ class Pane(Gtk.Box):
         drag = Gtk.DragSource(actions=Gdk.DragAction.COPY | Gdk.DragAction.MOVE)
         drag.connect("prepare", self.drag_prepare, w)
         drag.connect("drag-begin", self.drag_begin, w)
+        drag.connect("drag-end", lambda *_: self.win.app.drag_over())
         w.add_controller(drag)
         self.add_drop_target(w, w)
 
@@ -1677,9 +1841,11 @@ class Sidebar(Gtk.Box):
         scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True, child=self.list)
         self.append(scroll)
         self.monitor = Gio.VolumeMonitor.get()
+        self.handlers = []
+        win.connect("destroy", lambda *_: self.stop())
         for sig in ("mount-added", "mount-removed", "mount-changed", "volume-added", "volume-removed",
                     "volume-changed"):
-            self.monitor.connect(sig, lambda *_: self.schedule())
+            self.handlers.append(self.monitor.connect(sig, lambda *_: self.schedule()))
         self.bm_monitor = None
         try:
             self.bm_monitor = Gio.File.new_for_path(BOOKMARKS).monitor_file(Gio.FileMonitorFlags.NONE, None)
@@ -1689,7 +1855,19 @@ class Sidebar(Gtk.Box):
         self.pending = 0
         self.build()
 
+    def stop(self):
+        for h in self.handlers:
+            self.monitor.disconnect(h)
+        self.handlers = []
+        if self.bm_monitor is not None:
+            self.bm_monitor.cancel()
+        if self.pending:
+            GLib.source_remove(self.pending)
+            self.pending = 0
+
     def schedule(self):
+        if not self.handlers:
+            return
         if not self.pending:
             self.pending = GLib.timeout_add(150, self.build)
 
@@ -1876,6 +2054,8 @@ class Window(Adw.ApplicationWindow):
         self.jobs = []
         self.menu_row = None
         self.menu_pane = None
+        self.closed = False
+        self.connect("destroy", lambda *_: setattr(self, "closed", True))
         self.status_id = 0
 
         self.toasts = Adw.ToastOverlay()
@@ -1996,12 +2176,18 @@ class Window(Adw.ApplicationWindow):
             child = nxt
         chain = []
         g = location
+        inside = archive_of(location)
         while g is not None:
             chain.append(g)
+            if inside is not None and g.get_path() == inside[0]:
+                chain.append(inside[1].get_parent())          # the head: the archive's folder
+                break
             g = g.get_parent()
         chain.reverse()
         scheme = location.get_uri_scheme()
-        if is_trash(location):
+        if inside is not None:
+            head = "cyberdeck://archive"
+        elif is_trash(location):
             head = "cyberdeck://trash"
         elif scheme == "file":
             head = "cyberdeck://files"
@@ -2010,6 +2196,8 @@ class Window(Adw.ApplicationWindow):
         for n, g in enumerate(chain):
             if n == 0:
                 text = head
+            elif inside is not None and g.get_path() == inside[0]:
+                text = "/" + inside[1].get_basename()
             else:
                 text = "/" + (g.get_basename() or "")
             b = Gtk.Button(label=text)
@@ -2099,8 +2287,10 @@ class Window(Adw.ApplicationWindow):
         add("properties", lambda *_: self.properties(self.pane.selected() or None))
         add("folder-properties", lambda *_: self.properties(None))
         add("terminal", lambda *_: self.terminal())
-        add("extract", lambda *_: self.archive("--extract-here"))
-        add("compress", lambda *_: self.archive("--add"))
+        add("extract", lambda *_: self.extract_here())
+        add("extract-to", lambda *_: self.extract_to())
+        add("compress", lambda *_: self.compress())
+        add("archive-extract", lambda *_: self.extract_browsed())
         add("terminal-item", lambda *_: self.terminal(item=True))
         add("bookmark", lambda *_: self.bookmark(self.pane.location))
         add("bookmark-item", lambda *_: [self.bookmark(i.where()) for i in self.pane.selected() if i.is_dir])
@@ -2201,6 +2391,9 @@ class Window(Adw.ApplicationWindow):
         pane = page.get_child()
         if pane.cancel is not None:
             pane.cancel.cancel()
+        if pane.monitor is not None:
+            pane.monitor.cancel()
+            pane.monitor = None
         view.close_page_finish(page, True)
         if view.get_n_pages() == 0:
             self.close()
@@ -2273,6 +2466,11 @@ class Window(Adw.ApplicationWindow):
 
     def nav_up(self):
         p = self.pane
+        inside = archive_of(p.location)
+        if inside is not None and p.location.get_path() == inside[0]:
+            arc = inside[1]
+            p.go(arc.get_parent(), select=[arc.get_basename()])
+            return
         parent = p.location.get_parent()
         if parent is not None:
             came = p.location.get_basename()
@@ -2478,10 +2676,12 @@ class Window(Adw.ApplicationWindow):
                 s.append("Move to trash", "win.trash")
                 s.append("Delete permanently…", "win.delete")
                 m.append_section(None, s)
-                if shutil.which("file-roller") and items[0].path:
+                if all(i.path for i in items):
                     s = Gio.Menu()
-                    if all(i.ctype in ARCHIVES for i in items):
+                    if all(is_archive(i) for i in items):
                         s.append("Extract here", "win.extract")
+                        if len(items) == 1:
+                            s.append("Extract to…", "win.extract-to")
                     s.append("Compress…", "win.compress")
                     m.append_section(None, s)
                 if len(items) == 1 and items[0].is_dir:
@@ -2533,6 +2733,10 @@ class Window(Adw.ApplicationWindow):
     def open_items(self, items):
         if not items:
             return
+        archives = [i for i in items if is_archive(i) and i.path]
+        if len(archives) == 1 and len(items) == 1:
+            self.browse_archive(archives[0].file)
+            return
         dirs = [i for i in items if i.is_dir]
         files = [i.file for i in items if not i.is_dir]
         if len(dirs) == 1 and not files:
@@ -2581,18 +2785,95 @@ class Window(Adw.ApplicationWindow):
             ct = "application/octet-stream"
         OpenWith(self, gfile, ct).present(self)
 
-    def archive(self, how):
-        """Extract here / Compress with File Roller (it shows its own progress and questions)."""
-        paths = [i.path for i in self.pane.selected() if i.path]
-        if not paths:
+    # ---------------------------------------------------------------- archives
+    def unpack(self, archive, dest, mode=""):
+        job = Job(self, "extract", [archive], dest)
+        job.mode = mode
+        job.archive = archive
+        if mode == "browse":
+            try:
+                mtime = archive.query_info("time::modified", Gio.FileQueryInfoFlags.NONE, None).get_attribute_uint64(
+                    "time::modified")
+            except GLib.Error:
+                mtime = 0
+            job.cache_name = hashlib.md5(f"{archive.get_uri()}:{mtime}".encode()).hexdigest()
+            done = os.path.join(ARCHIVE_CACHE, job.cache_name)
+            if os.path.isdir(done):                       # unpacked before and unchanged since
+                ARCHIVE_ROOTS[done] = archive
+                self.pane.go(Gio.File.new_for_path(done))
+                return
+        self.start_job(job)
+
+    def browse_archive(self, archive):
+        self.unpack(archive, Gio.File.new_for_path(ARCHIVE_CACHE), "browse")
+
+    def extract_here(self):
+        for i in self.pane.selected():
+            if is_archive(i):
+                self.unpack(i.file, self.pane.location)
+
+    def extract_browsed(self):
+        inside = archive_of(self.pane.location)
+        if inside is not None:
+            arc = inside[1]
+            self.unpack(arc, arc.get_parent())
+            self.toast(f"Unpacking into {location_label(arc.get_parent())}", timeout=2)
+
+    def extract_to(self):
+        sel = [i for i in self.pane.selected() if is_archive(i)]
+        if not sel:
             return
-        cmd = ["file-roller", how] + paths
-        if how == "--add":
-            cmd = ["file-roller", "--add", "--default-dir=" + (self.pane.location.get_path() or HOME)] + paths
-        try:
-            subprocess.Popen(cmd, cwd=self.pane.location.get_path() or HOME, start_new_session=True)
-        except OSError as e:
-            self.toast(f"Couldn't start File Roller: {e.strerror}")
+        dlg = Gtk.FileDialog(title="Extract to", initial_folder=self.pane.location)
+
+        def chosen(d, res):
+            try:
+                folder = d.select_folder_finish(res)
+            except GLib.Error:
+                return
+            if folder is not None:
+                self.unpack(sel[0].file, folder)
+        dlg.select_folder(self, None, chosen)
+
+    def compress(self):
+        items = [i for i in self.pane.selected() if i.path]
+        loc = self.pane.location
+        if not items or archive_of(loc) is not None or is_trash(loc):
+            return
+        if len(items) == 1:
+            base = items[0].name if items[0].is_dir else archive_stem(items[0].name) if is_archive(items[0]) \
+                else (items[0].name.rsplit(".", 1)[0] if "." in items[0].name[1:] else items[0].name)
+        else:
+            base = location_label(loc) if loc.get_path() not in ("/", HOME) else "Archive"
+        dlg = Adw.AlertDialog(heading="Compress", body=f"{len(items)} item{'s' if len(items) != 1 else ''} "
+                              "into one archive in this folder")
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        entry = Gtk.Entry(text=base, activates_default=True)
+        entry.add_css_class("cd-path-entry")
+        kinds = Gtk.DropDown.new_from_strings([label for _s, label in PACK_FORMATS])
+        box.append(entry)
+        box.append(kinds)
+        dlg.set_extra_child(box)
+        dlg.add_response("cancel", "Cancel")
+        dlg.add_response("ok", "Compress")
+        dlg.set_response_appearance("ok", Adw.ResponseAppearance.SUGGESTED)
+        dlg.set_default_response("ok")
+        dlg.set_close_response("cancel")
+        entry.connect("changed", lambda e: dlg.set_response_enabled(
+            "ok", bool(e.get_text().strip()) and "/" not in e.get_text()))
+
+        def resp(_d, r):
+            if r != "ok":
+                return
+            suffix = PACK_FORMATS[kinds.get_selected()][0]
+            name = entry.get_text().strip()
+            if not name.lower().endswith(suffix):
+                name += suffix
+            job = Job(self, "compress", [i.file for i in items], loc)
+            job.target = loc.get_child(name)
+            self.start_job(job)
+        dlg.connect("response", resp)
+        dlg.present(self)
+        GLib.timeout_add(80, lambda: (entry.grab_focus(), entry.select_region(0, -1), False)[2])
 
     def terminal(self, item=False):
         loc = self.pane.location
@@ -2714,15 +2995,17 @@ class Window(Adw.ApplicationWindow):
             return Gdk.DragAction.COPY
         if state & Gdk.ModifierType.SHIFT_MASK:
             return Gdk.DragAction.MOVE
-        src = self.app.dragging[0] if self.app.dragging else None
-        if src is not None and self.same_drive(src, folder):
-            return Gdk.DragAction.MOVE
         drop = target.get_current_drop()
         if drop is not None and drop.get_drag() is None:      # from another app: copy
             return Gdk.DragAction.COPY
+        src = self.app.dragging[0] if self.app.dragging else None
+        if src is not None and self.same_drive(src, folder):
+            return Gdk.DragAction.MOVE
         return Gdk.DragAction.COPY if src is None or not self.same_drive(src, folder) else Gdk.DragAction.MOVE
 
     def same_drive(self, a, b):
+        if a.get_path() is None or b.get_path() is None:     # network, phones: never ask them mid-drag
+            return False
         key = (a.get_uri(), b.get_uri())
         if key not in self.app.drive_cache:
             fa = self.fs_id(a)
@@ -2745,13 +3028,12 @@ class Window(Adw.ApplicationWindow):
             self.run_job("trash", files)
             return True
         action = self.drop_action(target, folder)
-        self.app.dragging = []
-        self.app.drive_cache = {}
+        self.app.drag_over()
         drop = target.get_current_drop()
         if drop is not None and not (drop.get_actions() & action):
             action = Gdk.DragAction.COPY
-        files = [f for f in files if not (f.get_parent() is not None and f.get_parent().equal(folder)
-                                          and action == Gdk.DragAction.MOVE)]
+        files = [f for f in files if not is_inside(folder, f) and
+                 not (f.get_parent() is not None and f.get_parent().equal(folder) and action == Gdk.DragAction.MOVE)]
         if not files:
             return False
         self.run_job("move" if action == Gdk.DragAction.MOVE else "copy", files, folder)
@@ -2944,9 +3226,11 @@ class Window(Adw.ApplicationWindow):
                     if is_inside(pane.location, root):
                         pane.go(Gio.File.new_for_path(HOME))
 
+        ejecting = mount.can_eject()
+
         def done(m, res, _d=None):
             try:
-                if m.can_eject():
+                if ejecting:
                     m.eject_with_operation_finish(res)
                 else:
                     m.unmount_with_operation_finish(res)
@@ -2954,7 +3238,7 @@ class Window(Adw.ApplicationWindow):
             except GLib.Error as e:
                 if not io_error(e, Gio.IOErrorEnum.FAILED_HANDLED):
                     self.toast(f"Couldn't eject {name}: {e.message}")
-        if mount.can_eject():
+        if ejecting:
             mount.eject_with_operation(Gio.MountUnmountFlags.NONE, op, None, done, None)
         else:
             mount.unmount_with_operation(Gio.MountUnmountFlags.NONE, op, None, done, None)
@@ -3053,10 +3337,16 @@ class Window(Adw.ApplicationWindow):
             box["all"] = bool(check and check.get_active())
             ev.set()
         dlg.connect("response", resp)
+        job.dialog = dlg
+        dlg.connect("closed", lambda *_: setattr(job, "dialog", None))
         dlg.present(self)
         return False
 
     def job_finished(self, job):
+        if getattr(job, "dialog", None) is not None:
+            job.dialog.force_close()
+        if self.closed:
+            return False
         row = job.ui[0]
         if job in self.jobs:
             self.jobs.remove(job)
@@ -3068,6 +3358,7 @@ class Window(Adw.ApplicationWindow):
             names = "\n".join(f"• {n}: {m}" if n else f"• {m}" for n, m in job.errors[:8])
             more = f"\n… and {len(job.errors) - 8} more" if len(job.errors) > 8 else ""
             dlg = Adw.AlertDialog(heading="Some items couldn't be " + {
+                "extract": "unpacked", "compress": "compressed",
                 "copy": "copied", "move": "moved", "link": "linked", "trash": "moved to the trash",
                 "delete": "deleted",
                 "restore": "restored", "empty": "deleted"}[job.kind], body=names + more)
@@ -3087,15 +3378,21 @@ class Window(Adw.ApplicationWindow):
             self.toast(f"Restored {n} item{'s' if n != 1 else ''}", timeout=2)
         elif job.kind == "empty":
             self.toast("The trash is empty", timeout=2)
-        if job.kind in ("copy", "move", "link", "restore") and job.created:
+        if job.kind == "extract" and getattr(job, "mode", "") == "browse" and not job.errors and not cancelled:
+            for g in job.created:
+                ARCHIVE_ROOTS[g.get_path()] = job.archive
+                self.pane.go(g)
+        elif job.kind in ("copy", "move", "link", "restore", "extract", "compress") and job.created:
             for pane in self.panes():
                 names = {g.get_basename() for g in job.created
                          if g.get_parent() is not None and g.get_parent().equal(pane.location)}
                 if names:
                     pane.select_names(names)
-        if getattr(job, "clear_clipboard", False) and not cancelled:
+        if getattr(job, "clear_clipboard", False) and not cancelled and not job.errors:
             self.app.cut_uris = set()
-            self.get_clipboard().set_content(None)
+            cb = self.get_clipboard()
+            if cb.is_local():
+                cb.set_content(None)
             self.refresh_cut()
         return False
 
@@ -3430,8 +3727,12 @@ class App(Adw.Application):
         a.connect("activate", lambda *_: Window(self).present())
         self.add_action(a)
         a = Gio.SimpleAction.new("quit", None)
-        a.connect("activate", lambda *_: self.quit())
+        a.connect("activate", lambda *_: [w.close() for w in list(self.get_windows())])
         self.add_action(a)
+
+    def drag_over(self):
+        self.dragging = []
+        self.drive_cache = {}
 
     def do_startup(self):
         Adw.Application.do_startup(self)
@@ -3445,6 +3746,7 @@ class App(Adw.Application):
                                                   Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         self.load_theme_colors()
         Motion.load()
+        threading.Thread(target=self.clean_archive_cache, daemon=True).start()
         try:   # follow theme and Motion changes while open
             self.colors_monitor = Gio.File.new_for_path(os.path.join(STATE, "colors.css")).monitor_file(
                 Gio.FileMonitorFlags.NONE, None)
@@ -3473,6 +3775,17 @@ class App(Adw.Application):
             self.quiet_start = True
             self.hold()
             GLib.timeout_add_seconds(15, lambda: (self.release(), False)[1])
+
+    @staticmethod
+    def clean_archive_cache():
+        """Archives you looked inside are unpacked in ~/.cache; keep them for a day."""
+        try:
+            for name in os.listdir(ARCHIVE_CACHE):
+                p = os.path.join(ARCHIVE_CACHE, name)
+                if time.time() - os.path.getmtime(p) > 86400 or name.startswith(".cd-unpacking-"):
+                    shutil.rmtree(p, ignore_errors=True)
+        except OSError:
+            pass
 
     def own_fm1(self):
         """org.freedesktop.FileManager1: apps ask the file manager to show a file or a folder."""
@@ -3689,7 +4002,12 @@ class App(Adw.Application):
                 t = Gio.FileType.UNKNOWN
             (dirs if t in (Gio.FileType.DIRECTORY, Gio.FileType.MOUNTABLE, Gio.FileType.UNKNOWN) or
              f.get_uri_scheme() not in ("file",) else others).append(f)
-        if dirs and not others:
+        arcs = [f for f in others if is_archive_name(f.get_basename()) and f.get_path()]
+        if arcs and len(others) == 1 and not dirs:
+            win = Window(self, [arcs[0].get_parent()], select={arcs[0].get_basename()})
+            win.present()
+            win.browse_archive(arcs[0])
+        elif dirs and not others:
             Window(self, dirs).present()
         else:
             self.open_locations(dirs + others, as_folders=False)

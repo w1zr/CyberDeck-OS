@@ -11,9 +11,9 @@ arch=(any)
 url="https://github.com/w1zr/CyberDeck-OS"
 license=(GPL-3.0-only)
 depends=(hyprland quickshell python python-gobject gtk4 libadwaita pacman-contrib fakeroot libnotify
-         gvfs)                        # CyberDeck Files: the trash, drives and USB sticks
-optdepends=('ffmpeg: CyberDeck Files video thumbnails'
-            'file-roller: CyberDeck Files "Extract here" and "Compress"')
+         gvfs                         # CyberDeck Files: the trash, drives and USB sticks
+         libarchive)                  # CyberDeck Files: archives (bsdtar)
+optdepends=('ffmpeg: CyberDeck Files video thumbnails')
 backup=(etc/pam.d/cyberdeck-lock)
 install=cyberdeck-desktop.install
 

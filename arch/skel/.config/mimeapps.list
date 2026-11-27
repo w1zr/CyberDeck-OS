@@ -1,5 +1,25 @@
 [Default Applications]
 inode/directory=cyberdeck-files.desktop
+application/zip=cyberdeck-files.desktop
+application/x-tar=cyberdeck-files.desktop
+application/x-compressed-tar=cyberdeck-files.desktop
+application/x-bzip-compressed-tar=cyberdeck-files.desktop
+application/x-xz-compressed-tar=cyberdeck-files.desktop
+application/x-zstd-compressed-tar=cyberdeck-files.desktop
+application/x-7z-compressed=cyberdeck-files.desktop
+application/vnd.rar=cyberdeck-files.desktop
+application/x-rar=cyberdeck-files.desktop
+application/x-cpio=cyberdeck-files.desktop
 
 [Added Associations]
 inode/directory=cyberdeck-files.desktop;
+application/zip=cyberdeck-files.desktop;
+application/x-tar=cyberdeck-files.desktop;
+application/x-compressed-tar=cyberdeck-files.desktop;
+application/x-bzip-compressed-tar=cyberdeck-files.desktop;
+application/x-xz-compressed-tar=cyberdeck-files.desktop;
+application/x-zstd-compressed-tar=cyberdeck-files.desktop;
+application/x-7z-compressed=cyberdeck-files.desktop;
+application/vnd.rar=cyberdeck-files.desktop;
+application/x-rar=cyberdeck-files.desktop;
+application/x-cpio=cyberdeck-files.desktop;
