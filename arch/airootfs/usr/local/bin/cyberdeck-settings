@@ -83,7 +83,7 @@ GLYPH = {"home": "\uf015", "look": "\uf1fc", "motion": "\uf0e7", "windows": "\uf
 ROW_GLYPHS = [
     ("animations", "\uf008"), ("motion_speed", "\uf0e4"), ("motion_bounce", "\uf1ce"),
     ("motion_curve", "\uf201"), ("motion_length", "\uf017"), ("motion_windows", "\uf2d0"),
-    ("motion_workspaces", "\uf07e"), ("window_wobble", "\uf1ce"), ("wobble", "\uf1ce"), ("motion", "\uf0e7"), ("theme", "\uf1fc"), ("effects", "\uf0d0"),
+    ("motion_workspaces", "\uf07e"), ("window_wobble", "\uf1ce"), ("infinite_desktop", "\uf0b2"), ("wobble", "\uf1ce"), ("motion", "\uf0e7"), ("theme", "\uf1fc"), ("effects", "\uf0d0"),
     ("transparency", "\uf042"), ("blur", "\uf043"), ("shell_font", "\uf031"), ("shell_radius", "\uf096"),
     ("shell_outline", "\uf0c8"), ("layout", "\uf247"), ("desktop_widgets", "\uf009"),
     ("widgets", "\uf009"), ("clock", "\uf017"), ("stats", "\uf080"), ("window_", "\uf2d0"),
@@ -903,6 +903,18 @@ class Settings(Adw.ApplicationWindow):
             self.rows.append(r)
             g.add(r)
         page.add(g)
+        g = Adw.PreferencesGroup(title="Infinite desktop",
+                                 description="An endless desktop where windows float and you move the view "
+                                             "around them")
+        for r in (
+            self.switch("Infinite desktop", "Super+C opens it (Super+Shift+C sends a window there). Drag or "
+                        "scroll an empty spot, or Super+Ctrl+arrows, to move around; Super+Ctrl+Home goes back "
+                        "to the start", "infinite_desktop"),
+        ):
+            self.rows.append(r)
+            g.add(r)
+        page.add(g)
+
         g = Adw.PreferencesGroup(title="Look")
         for r in (
             self.slider("Corner rounding", None, "rounding", 0, 30),

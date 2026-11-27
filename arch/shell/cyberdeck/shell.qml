@@ -21,6 +21,10 @@ ShellRoot {
         model: Quickshell.screens
         Island {}
     }
+    Variants {
+        model: Quickshell.screens
+        InfiniteDesktop {}
+    }
     TodayCard {}
     Overview {}
     WallpaperPicker {}

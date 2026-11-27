@@ -19,7 +19,7 @@ local look = { gaps_in = 6, gaps_out = 14, rounding = 14, active_opacity = 0.96,
                dim_strength = 0.15, follow_mouse = 1, kb_layout = "us", sensitivity = 0,
                natural_scroll = false, touchpad_natural_scroll = true, tap_to_click = true,
                cursor_size = 24, wobble = false, wobble_intensity = 0.3, wobble_stiffness = 200,
-               wobble_damping = 12 }
+               wobble_damping = 12, infinite_desktop = false }
 local ok2, l = pcall(dofile, home .. "/.config/hypr/cyberdeck_look.lua")
 if ok2 and type(l) == "table" then for k, v in pairs(l) do look[k] = v end end
 
@@ -211,6 +211,37 @@ hl.bind("XF86MonBrightnessDown", run("brightnessctl -e4 -n2 set 5%-"), media)
 hl.bind("XF86AudioPlay", run("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioNext", run("playerctl next"), { locked = true })
 hl.bind("XF86AudioPrev", run("playerctl previous"), { locked = true })
+
+---------------- infinite desktop (Settings > Windows > Infinite desktop) ----------------
+-- The "canvas" workspace (Super+C) is an endless desktop: its windows float, and the view
+-- pans over them. Super+Ctrl+arrows pan, Super+Ctrl+Home goes back to the start; dragging or
+-- scrolling an empty spot pans too, and a minimap shows where everything is (the CyberDeck
+-- desktop's InfiniteDesktop.qml calls cd_pan). Panning moves every window on the canvas by the same amount.
+cd_canvas = cd_canvas or { x = 0, y = 0 }
+function cd_pan(dx, dy)
+    dx, dy = math.floor(dx + 0.5), math.floor(dy + 0.5)
+    if dx == 0 and dy == 0 then return end
+    for _, w in ipairs(hl.get_windows()) do
+        if w.workspace and w.workspace.name == "canvas" then
+            hl.dispatch(hl.dsp.window.move({ x = dx, y = dy, relative = true, window = "address:" .. w.address }))
+        end
+    end
+    cd_canvas.x = cd_canvas.x + dx
+    cd_canvas.y = cd_canvas.y + dy
+end
+function cd_pan_home() cd_pan(-cd_canvas.x, -cd_canvas.y) end
+if look.infinite_desktop then
+    -- windows open floating, centred, at a comfortable size (move them anywhere afterwards)
+    hl.window_rule({ name = "canvas-float", match = { workspace = "name:canvas" }, float = true,
+                     size = "1100 700", center = true })
+    hl.bind(mod .. " + C", hl.dsp.focus({ workspace = "name:canvas" }))
+    hl.bind(mod .. " + SHIFT + C", hl.dsp.window.move({ workspace = "name:canvas" }))
+    hl.bind(mod .. " + CTRL + left", function() cd_pan(400, 0) end)
+    hl.bind(mod .. " + CTRL + right", function() cd_pan(-400, 0) end)
+    hl.bind(mod .. " + CTRL + up", function() cd_pan(0, 300) end)
+    hl.bind(mod .. " + CTRL + down", function() cd_pan(0, -300) end)
+    hl.bind(mod .. " + CTRL + Home", cd_pan_home)
+end
 
 ---------------- your own settings ----------------
 pcall(dofile, home .. "/.config/hypr/user.lua")

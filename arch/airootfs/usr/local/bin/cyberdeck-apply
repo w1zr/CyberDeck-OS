@@ -39,6 +39,7 @@ DEFAULTS = {
     "shell_font": "inter",        # inter | noto | mono (bar, dock, cards, menus)
     "shell_radius": 18,           # corner rounding of the bar, dock, cards and menus (0..30)
     "shell_outline": "subtle",    # none | subtle | accent | glow (edge of the bar, dock and cards)
+    "infinite_desktop": False,    # an endless desktop on the "canvas" workspace (Super+C)
     "window_wobble": False,       # windows wobble like jelly while you move them (Settings > Motion)
     "wobble_style": "normal",     # subtle | normal | jelly
     "motion_bounce": "style",     # style | none | little | springy | very (overshoot as things arrive)
@@ -703,6 +704,7 @@ return {{
     quick_motion = {str(light).lower()},     -- shorter, simpler animations
     motion = {motion_lua(s)},
     wobble = {str(bool(s.get("window_wobble"))).lower()},
+    infinite_desktop = {str(bool(s.get("infinite_desktop"))).lower()},
     wobble_intensity = {WOBBLE.get(s.get("wobble_style"), WOBBLE["normal"])[0]},
     wobble_stiffness = {WOBBLE.get(s.get("wobble_style"), WOBBLE["normal"])[1]},
     wobble_damping = {WOBBLE.get(s.get("wobble_style"), WOBBLE["normal"])[2]},
