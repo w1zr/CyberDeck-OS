@@ -8,6 +8,7 @@
 #   /usr/local/bin/cyberdeck-*, kitty   tools, Settings    (not cyberdeck-install: live USB only)
 #   /usr/local/lib/cyberdeck/*          helpers, cdstyle.py (the apps' shared look; not postinstall)
 #   /usr/share/applications/cyberdeck-* menu entries       (not the installer's)
+#   /usr/local/share/applications/*     overrides: hide apps CyberDeck's panels and apps replace, Steam's
 #   /usr/share/cyberdeck/...            themes, fastfetch art, Hyprland base config, wallpaper
 #                                       renderer, the package signing key
 #   /usr/share/polkit-1/actions/org.cyberdeck.*, /usr/share/sddm/themes/cyberdeck, /etc/pam.d/cyberdeck-lock
@@ -36,10 +37,15 @@ for f in "$A"/usr/share/applications/cyberdeck-*.desktop; do
     n=$(basename "$f"); [ "$n" = cyberdeck-install.desktop ] && continue
     put "$f" "usr/share/applications/$n" 644
 done
-for f in "$A"/usr/local/share/applications/*.desktop; do   # Steam via its wrapper; hidden mpv, btop
+for f in "$A"/usr/local/share/applications/*.desktop; do   # Steam's; hides pavucontrol, blueman, nm-connection-editor, mpv, btop
     put "$f" "usr/local/share/applications/$(basename "$f")" 644
 done
-for f in "$A"/usr/share/cyberdeck/*; do put "$f" "usr/share/cyberdeck/$(basename "$f")" 644; done
+for f in "$A"/usr/share/cyberdeck/*; do
+    [ -f "$f" ] && put "$f" "usr/share/cyberdeck/$(basename "$f")" 644
+done
+# Firefox: CyberDeck's start page and dark look, through Firefox's own policy file
+put "$A/usr/share/cyberdeck/firefox/policies.json" etc/firefox/policies/policies.json 644
+for f in "$A"/usr/share/cyberdeck/start/*; do put "$f" "usr/share/cyberdeck/start/$(basename "$f")" 644; done
 for f in /src/arch/themes/*.theme; do put "$f" "usr/share/cyberdeck/themes/$(basename "$f")" 644; done
 put /src/branding/wallpapers/render.py usr/share/cyberdeck/render-wallpaper.py 644
 put /src/arch/shell/hypr/cyberdeck.lua usr/share/cyberdeck/hypr/cyberdeck.lua 644

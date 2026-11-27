@@ -9,7 +9,6 @@ hyprlock
 hypridle
 swaylock
 swaybg
-polkit-gnome
 qt5-wayland
 qt6-wayland
 
@@ -17,7 +16,6 @@ qt6-wayland
 quickshell
 waybar
 rofi
-swaync
 foot
 kitty
 fastfetch
@@ -25,6 +23,7 @@ cava
 btop
 playerctl
 brightnessctl
+hyprsunset
 grim
 slurp
 hyprshot

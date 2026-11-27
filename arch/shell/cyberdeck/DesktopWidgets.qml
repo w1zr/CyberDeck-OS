@@ -232,8 +232,8 @@ Scope {
                                 color: task.modelData.done ? Theme.accent : "transparent"
                                 border.color: task.modelData.done ? Theme.accent : Theme.fgDim
                                 border.width: 1.5
-                                Text { anchors.centerIn: parent; visible: task.modelData.done; text: ""
-                                       color: Theme.accentFg; font.family: Theme.iconFont; font.pixelSize: 10 }
+                                Glyph { visible: task.modelData.done; anchors.fill: parent; text: ""
+                                        color: Theme.accentFg; size: 10 }
                                 MouseArea {
                                     anchors.fill: parent; anchors.margins: -4
                                     cursorShape: Qt.PointingHandCursor

@@ -110,15 +110,15 @@ TWEAKS = [
     dict(id="journal_vacuum", name="Trim the system log now", cat="Maintenance", risk="Safe", kind="oneshot",
          action=["journal-vacuum"], desc="Deletes old journal files down to 100 MB."),
     dict(id="apt_clean", name="Clean the package cache", cat="Maintenance", risk="Safe", kind="oneshot",
-         action=["apt-clean"], desc="Deletes downloaded .deb files in /var/cache/apt/archives."),
+         action=["pkg-clean"], desc="Deletes cached package downloads (apt: all; pacman: versions no longer installed)."),
     dict(id="autoremove", name="Remove unused packages", cat="Maintenance", risk="Medium", kind="oneshot",
-         action=["apt-autoremove"], desc="apt autoremove --purge: old kernels and libraries nothing needs."),
+         action=["pkg-autoremove"], desc="Removes packages nothing needs any more (apt autoremove / pacman orphans)."),
     dict(id="thumbnails", name="Clear thumbnail cache", cat="Maintenance", risk="Safe", kind="oneshot",
          user_action="thumbnails", desc="Deletes ~/.cache/thumbnails (rebuilt when needed)."),
     dict(id="fstrim", name="TRIM SSDs now", cat="Maintenance", risk="Safe", kind="oneshot", action=["fstrim"],
          desc="Tells SSDs which blocks are free (fstrim -av). Does nothing on hard drives."),
     dict(id="pkg_repair", name="Repair packages", cat="Maintenance", risk="Safe", kind="oneshot",
-         action=["pkg-repair"], desc="Finishes interrupted installs (dpkg --configure -a, apt -f install)."),
+         action=["pkg-repair"], desc="Checks the package database and finishes interrupted installs (dpkg/apt; pacman -Dk on Arch)."),
 ]
 BY_ID = {t["id"]: t for t in TWEAKS}
 

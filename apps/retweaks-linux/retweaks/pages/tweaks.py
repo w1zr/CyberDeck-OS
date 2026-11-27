@@ -1,6 +1,7 @@
 from gi.repository import Gtk
 
 from .. import ui
+from .ai import help_button
 from ..core import tweaks as T
 
 
@@ -25,7 +26,9 @@ class Tweaks(ui.Page):
         self.body.pack_start(ui.hbox(ui.button("Apply selected", self.apply_selected, "rt-primary"),
                                      ui.button("Undo selected", self.undo_selected),
                                      ui.button("Undo everything", self.undo_all, "rt-danger"),
-                                     ui.button("Refresh state", self.refresh), self.search), False, False, 0)
+                                     ui.button("Refresh state", self.refresh), self.search,
+                                     help_button(self, "Which ReTweaks tweaks and preset make sense for my PC, and "
+                                                       "which should I avoid?")), False, False, 0)
         self.rows = {}
         for cat in T.CATEGORIES:
             c = self.card(cat)

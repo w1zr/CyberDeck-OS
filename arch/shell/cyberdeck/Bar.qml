@@ -20,7 +20,8 @@ PanelWindow {
     readonly property bool flat: style === "flat"
     readonly property bool bottom: Config.barPosition === "bottom"
     readonly property int edge: flat || style === "notch" ? 0 : Theme.gap
-    readonly property bool shown: !Config.autoHide || hover.containsMouse || Popups.todayOpen
+    readonly property bool shown: !Config.autoHide || hover.containsMouse || Popups.todayOpen || Popups.networkOpen
+                                 || Popups.bluetoothOpen || Popups.soundOpen
     readonly property var player: Mpris.players.values.length > 0 ? Mpris.players.values[0] : null
 
     WlrLayershell.namespace: "cyberdeck-shell"
@@ -77,7 +78,8 @@ PanelWindow {
                 BarText {
                     icon: true; accent: true
                     text: "⬢"
-                    onClicked: mouse => Sys.run(mouse.button === Qt.RightButton ? "cyberdeck-settings" : "rofi -show drun")
+                    onClicked: mouse => mouse.button === Qt.RightButton ? Sys.run("cyberdeck-settings")
+                                                                        : (Popups.menuOpen = !Popups.menuOpen)
                 }
             }
             Pill {

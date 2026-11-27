@@ -1,0 +1,15 @@
+#!/bin/sh
+# CyberDeck notifications (the desktop shell is the notification server).
+#   cyberdeck-notify            open / close the notification centre and quick settings (Super+N)
+#   cyberdeck-notify --dnd      Do not disturb on / off
+#   cyberdeck-notify --clear    clear every notification
+#   cyberdeck-notify --status   Waybar's bell: {"text", "alt", "tooltip", "class"} as JSON
+case "${1:-}" in
+    --dnd) exec qs -c cyberdeck ipc call notifications dnd ;;
+    --clear) exec qs -c cyberdeck ipc call notifications clear ;;
+    --status)
+        f="${XDG_RUNTIME_DIR:-/tmp}/cyberdeck-notify.json"
+        if [ -s "$f" ]; then cat "$f"
+        else echo '{"text": "0", "alt": "none", "tooltip": "No notifications", "class": "none"}'; fi ;;
+    *) exec qs -c cyberdeck ipc call notifications toggle ;;
+esac

@@ -143,7 +143,7 @@ restart.
 | Super+T | colour theme |
 | Super+W | wallpaper picker (arrows to browse, Enter to set) |
 | Super+Tab | overview of every workspace; type to find a window |
-| Super+N | quick settings and notifications |
+| Super+N | notifications and quick settings (Wi-Fi, Bluetooth, Do not disturb, Night light, volume) |
 | Super+/ | every shortcut |
 | Super+L | lock the screen |
 | Super+X | power menu |
@@ -195,8 +195,8 @@ Intel and AMD graphics work out of the box. For NVIDIA:
 | "Secure Boot violation" | Secure Boot is still on: turn it off in the firmware setup |
 | Black screen after the boot menu | Start again, press **e** on the CyberDeck line, add `nomodeset` at the end of the `linux` line, press **Ctrl+X**. On NVIDIA see [above](#nvidia-graphics) |
 | The desktop is slow or flickers | Settings > Look > Effects > **Light**; or pick **Xfce Session** at sign-in |
-| No Wi-Fi | Click the network icon in the bar (or Super+N); some Broadcom chips need `sudo pacman -S broadcom-wl` (over Ethernet or phone tethering) |
-| No sound | Click the volume in the bar (opens the sound mixer, `pavucontrol`) > *Output Devices* and pick the right one |
+| No Wi-Fi | Click the network icon in the bar, pick your network and type its password; some Broadcom chips need `sudo pacman -S broadcom-wl` (over Ethernet or phone tethering) |
+| No sound | Click the volume in the bar, then the output's name, and pick the right device (Advanced… there opens `pavucontrol` for sound-card profiles such as HDMI) |
 | The installer doesn't see my disk | In the firmware setup set the SATA mode from **RAID/RST** to **AHCI** (Windows needs a fix first: search "switch RAID to AHCI Windows") |
 | Windows is missing from the boot menu | `sudo grub-mkconfig -o /boot/grub/grub.cfg` |
 | Forgot the password | Start the USB stick, open a terminal, `sudo mount /dev/<root-partition> /mnt && sudo arch-chroot /mnt passwd <your-login>` |

@@ -23,14 +23,13 @@ grub-theme-catppuccin
 swaylock                    # backup lock screen for graphics where hyprlock crashes (VMs)
 hypridle                    # lock / screen off when idle
 swaybg                      # wallpapers (shared-memory; hyprpaper failed on VM graphics)
-polkit-gnome                # password prompts for admin actions
+polkit-gnome                # password prompts in the Lite (Xfce) session; Hyprland uses CyberDeck's own
 qt5-wayland                 # Qt apps on Wayland
 qt6-wayland
 
 # --- Shell pieces (the "rice") ---
 waybar                      # floating pill bar
 rofi                        # app launcher, wallpaper and power menus
-swaync                      # notifications and quick-settings center
 quickshell                  # CyberDeck OS desktop: bar, Today card, desktop widgets
 foot                        # light see-through terminal; used in virtual machines (kitty needs real 3D)
 kitty                       # the default terminal on real hardware (GPU, images, ligatures)
@@ -39,7 +38,8 @@ cava                        # audio visualizer
 btop                        # terminal system monitor (the Super+Shift+Enter showcase; CyberDeck Monitor is the app)
 cmatrix                     # matrix rain
 playerctl                   # media controls for the bar
-brightnessctl               # brightness keys
+brightnessctl               # brightness keys and the quick-settings slider
+hyprsunset                  # Night light (quick settings)
 grim                        # screenshots
 slurp                       # pick a screen area
 hyprshot                    # screenshot tool

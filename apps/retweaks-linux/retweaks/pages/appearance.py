@@ -1,5 +1,6 @@
 import os
 import re
+import shutil
 from pathlib import Path
 
 from gi.repository import GdkPixbuf, Gtk
@@ -24,7 +25,22 @@ def monitors_props():
     return sorted(mons)
 
 
+def cyberdeck():
+    """CyberDeck OS on Hyprland: wallpapers are set with cyberdeck-wallpaper (saved and shown at sign-in)."""
+    import shutil
+    from ..core import distro
+    return distro.session() == "wayland" and shutil.which("cyberdeck-wallpaper") is not None
+
+
 def current_wallpaper():
+    if cyberdeck():
+        try:
+            saved = (Path.home() / ".config" / "cyberdeck" / "wallpaper").read_text().strip()
+        except OSError:
+            saved = ""
+        # nothing chosen yet: cyberdeck-wallpaper shows its default picture
+        default = "/usr/share/backgrounds/cyberdeck/still-lake.png"
+        return saved or (default if os.path.exists(default) else None)
     props = backdrop_props()
     if not props:
         return None
@@ -33,7 +49,12 @@ def current_wallpaper():
 
 
 def set_wallpaper(path, style):
-    """Sets the picture on every monitor and workspace xfdesktop knows (and workspace0 of each monitor)."""
+    """Sets the picture on every monitor and workspace xfdesktop knows (and workspace0 of each monitor).
+    On CyberDeck's Hyprland desktop it uses cyberdeck-wallpaper (fills the screen; also used at sign-in)."""
+    if cyberdeck():
+        rc, _, err = run(["cyberdeck-wallpaper", path], timeout=60)
+        log_activity(f"Wallpaper set: {path}", rc == 0)
+        return rc == 0, "Wallpaper set." if rc == 0 else (err.strip() or "cyberdeck-wallpaper failed.")
     props = set(backdrop_props())
     for m in monitors_props():
         props.add(f"{m}/workspace0/last-image")
@@ -112,6 +133,19 @@ class Appearance(ui.Page):
         self.favs = ui.combo([])
         f.add(ui.hbox(self.favs, ui.button("Use", self.use_fav), ui.button("Add current", self.add_fav),
                       ui.button("Remove", self.del_fav)))
+        from ..core import distro
+        if distro.session() == "wayland":
+            self.fit.set_sensitive(not cyberdeck())
+            if not cyberdeck() and distro.compositor() != "xfce":
+                self.say("This Wayland desktop sets its wallpaper itself; ReTweaks can set it on XFCE and on "
+                         "CyberDeck OS.", False)
+            note = self.card("Desktop themes")
+            note.add(ui.label("On Hyprland the look (colours, GTK and icon themes) comes from the desktop: on CyberDeck "
+                              "OS use CyberDeck Settings > Appearance.", "rt-sub"))
+            if shutil.which("cyberdeck-settings"):
+                note.add(ui.button("Open CyberDeck Settings", lambda: ui.launch(["cyberdeck-settings"])))
+            self.refresh()
+            return
         t = self.card("Desktop themes")
         self.gtk = ui.combo(themes("gtk"))
         self.wm = ui.combo(themes("xfwm"))

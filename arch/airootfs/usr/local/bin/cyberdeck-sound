@@ -1,0 +1,5 @@
+#!/bin/sh
+# The sound panel: opens the CyberDeck desktop's own panel; if the shell isn't running (the
+# Waybar bar, or the Xfce Lite session) it opens pavucontrol.
+qs -c cyberdeck ipc call sound toggle >/dev/null 2>&1 && exit 0
+exec pavucontrol

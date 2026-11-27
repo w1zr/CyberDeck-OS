@@ -5,6 +5,7 @@ import json
 from gi.repository import Gtk
 
 from .. import ui
+from .ai import help_button
 from ..core import system
 from ..util import human_bytes, log_activity
 
@@ -16,7 +17,8 @@ class Hardware(ui.Page):
 
     def build(self):
         bar = ui.hbox(ui.button("Rescan", self.scan), ui.button("Export report", self.export),
-                      ui.button("Copy to clipboard", self.copy))
+                      ui.button("Copy to clipboard", self.copy),
+                      help_button(self, "Explain my PC's hardware in plain words and what to upgrade first."))
         self.filter = ui.entry(placeholder="Filter...", width=24)
         self.filter.connect("changed", lambda *_: self.render())
         bar.pack_end(self.filter, False, False, 0)
