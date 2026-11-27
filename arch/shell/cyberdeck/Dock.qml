@@ -61,7 +61,9 @@ PanelWindow {
         item: edgeStrip
         Region { item: dock.hideT < 0.99 ? outZone : edgeStrip }
     }
-    Item { id: edgeStrip; anchors.left: parent.left; anchors.right: parent.right; height: 10
+    // 26 px tall: the dock comes up as soon as the pointer nears the bottom, no need to hit the
+    // very edge (only this band, around the dock, catches the pointer while it's hidden)
+    Item { id: edgeStrip; anchors.left: parent.left; anchors.right: parent.right; height: 26
            anchors.bottom: dock.atTop ? undefined : parent.bottom; anchors.top: dock.atTop ? parent.top : undefined }
     Item { id: outZone; anchors.horizontalCenter: parent.horizontalCenter; width: box.width + 16
            anchors.bottom: dock.atTop ? undefined : parent.bottom; anchors.top: dock.atTop ? parent.top : undefined
