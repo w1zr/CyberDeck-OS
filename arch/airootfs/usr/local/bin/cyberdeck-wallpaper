@@ -43,7 +43,8 @@ login_look() {
     pic="$1"
     if is_video "$pic"; then pic="${pic%.*}.png"; [ -f "$pic" ] || return 0; fi
     accent=$(sed -n 's/.*"accent": *"\(#[0-9a-fA-F]\{6\}\)".*/\1/p' "$HOME/.config/cyberdeck/colors.json" 2>/dev/null)
-    (pkexec /usr/local/lib/cyberdeck/login-look "$pic" "${accent:-#6ea8ff}" >/dev/null 2>&1 &)
+    # in the foreground: polkit checks pkexec's parent, which must still be this (active) session
+    pkexec /usr/local/lib/cyberdeck/login-look "$pic" "${accent:-#6ea8ff}" >/dev/null 2>&1 || true
 }
 
 set_wall() {
