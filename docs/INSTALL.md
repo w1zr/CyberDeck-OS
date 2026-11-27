@@ -197,7 +197,7 @@ pick **Xfce Session** in the sign-in screen's session menu (bottom left), which 
 | "Secure Boot violation" | Secure Boot is still on: turn it off in the firmware setup |
 | Black screen after the boot menu | Start again, press **e** on the CyberDeck line, add `nomodeset` at the end of the `linux` line, press **Ctrl+X**. On NVIDIA see [above](#nvidia-graphics) |
 | The desktop is slow or flickers | Settings > Look > Effects > **Light**; or pick **Xfce Session** at sign-in |
-| No Wi-Fi | Click the network icon in the bar (or Super+N); some Broadcom chips need `sudo pacman -S broadcom-wl` (over Ethernet or phone tethering) |
+| No Wi-Fi | Click the network icon in the bar, pick your network and type its password; some Broadcom chips need `sudo pacman -S broadcom-wl` (over Ethernet or phone tethering) |
 | No sound | Click the volume in the bar (opens the sound mixer, `pavucontrol`) > *Output Devices* and pick the right one |
 | The installer doesn't see my disk | In the firmware setup set the SATA mode from **RAID/RST** to **AHCI** (Windows needs a fix first: search "switch RAID to AHCI Windows") |
 | Windows is missing from the boot menu | `sudo grub-mkconfig -o /boot/grub/grub.cfg` |
