@@ -291,7 +291,7 @@ def bar_config(s):
         "custom/logo": {
             "format": I["logo"],
             "tooltip-format": "Apps (Super+Space) - right-click: CyberDeck Settings",
-            "on-click": "rofi -show drun",
+            "on-click": "cyberdeck-menu",
             "on-click-right": "cyberdeck-settings",
         },
         "custom/install": {

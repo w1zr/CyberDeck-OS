@@ -1,6 +1,6 @@
 #!/bin/sh
 # Super+/ : the CyberDeck keyboard shortcuts (Super is the Windows key).
-rofi -dmenu -i -markup-rows -no-custom -p "Keys" -mesg "CyberDeck keyboard shortcuts" <<'EOF' >/dev/null
+cyberdeck-dmenu -markup-rows -p "Keys" -mesg "CyberDeck keyboard shortcuts" <<'EOF' >/dev/null
 <b>Super+Space</b>   <span alpha="65%">CyberDeck Menu: apps, search, sums, power</span>
 <b>Super+Enter</b>   <span alpha="65%">Terminal</span>
 <b>Super+E</b>   <span alpha="65%">Files</span>

@@ -39,7 +39,12 @@ done
 for f in "$A"/usr/local/share/applications/*.desktop; do         # e.g. Steam's, via its wrapper
     put "$f" "usr/local/share/applications/$(basename "$f")" 644
 done
-for f in "$A"/usr/share/cyberdeck/*; do put "$f" "usr/share/cyberdeck/$(basename "$f")" 644; done
+for f in "$A"/usr/share/cyberdeck/*; do
+    [ -f "$f" ] && put "$f" "usr/share/cyberdeck/$(basename "$f")" 644
+done
+# Firefox: CyberDeck's start page and dark look, through Firefox's own policy file
+put "$A/usr/share/cyberdeck/firefox/policies.json" etc/firefox/policies/policies.json 644
+for f in "$A"/usr/share/cyberdeck/start/*; do put "$f" "usr/share/cyberdeck/start/$(basename "$f")" 644; done
 for f in /src/arch/themes/*.theme; do put "$f" "usr/share/cyberdeck/themes/$(basename "$f")" 644; done
 put /src/branding/wallpapers/render.py usr/share/cyberdeck/render-wallpaper.py 644
 put /src/arch/shell/hypr/cyberdeck.lua usr/share/cyberdeck/hypr/cyberdeck.lua 644

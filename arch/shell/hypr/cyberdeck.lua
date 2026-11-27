@@ -177,7 +177,7 @@ local function run(cmd) return hl.dsp.exec_cmd(cmd) end
 
 hl.bind(mod .. " + Return", run("cyberdeck-terminal"))     -- Kitty, foot or Alacritty (Settings > Apps)
 hl.bind(mod .. " + Space", run("cyberdeck-menu"))           -- the CyberDeck Menu
-hl.bind(mod .. " + D", run("rofi -show drun"))
+hl.bind(mod .. " + D", run("cyberdeck-menu"))               -- the CyberDeck Menu too
 hl.bind(mod .. " + E", run("thunar"))
 hl.bind(mod .. " + B", run("firefox"))
 hl.bind(mod .. " + Q", hl.dsp.window.close())
@@ -196,7 +196,7 @@ hl.bind(mod .. " + X", run("cyberdeck-power-menu"))
 hl.bind(mod .. " + SHIFT + Return", run("cyberdeck-showcase"))
 hl.bind(mod .. " + SHIFT + S", run("hyprshot -m region --clipboard-only"))
 hl.bind("Print", run("hyprshot -m output -o " .. home .. "/Pictures"))
-hl.bind(mod .. " + CTRL + V", run("cliphist list | rofi -dmenu | cliphist decode | wl-copy"))
+hl.bind(mod .. " + CTRL + V", run("cyberdeck-clipboard"))  -- clipboard history (CyberDeck chooser)
 
 for _, d in ipairs({ "left", "right", "up", "down" }) do
     hl.bind(mod .. " + " .. d, hl.dsp.focus({ direction = d }))

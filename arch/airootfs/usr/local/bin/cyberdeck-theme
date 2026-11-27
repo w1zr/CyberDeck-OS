@@ -16,7 +16,7 @@ case "${1:-}" in
     --list) for t in "$THEMES"/*.theme "$MINE"/*.theme; do [ -f "$t" ] && basename "$t" .theme; done; exit 0 ;;
     --pick)
         choice=$(for t in "$THEMES"/*.theme "$MINE"/*.theme; do [ -f "$t" ] || continue; n=$(basename "$t" .theme); . "$t"; echo "$NAME ($n)"; done \
-                 | rofi -dmenu -i -p "Theme") || exit 0
+                 | cyberdeck-dmenu -p "Theme") || exit 0
         set -- "$(echo "$choice" | sed 's/.*(\(.*\))/\1/')" ;;
 esac
 name="${1:-$(cat "$STATE/theme" 2>/dev/null || echo midnight)}"

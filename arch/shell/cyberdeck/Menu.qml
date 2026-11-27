@@ -46,7 +46,7 @@ PanelWindow {
                                    "xfce4-about", "xfce4-web-browser", "thunar-bulk-rename", "thunar-settings",
                                    "xfce4-settings-manager", "nwg-look", "rofi", "rofi-theme-selector", "calamares",
                                    "stoken-gui", "stoken-gui-small", "xgps", "xgpsspeed", "avahi-discover",
-                                   "bssh", "bvnc", "qv4l2", "qvidcap", "cmake-gui", "lstopo"]
+                                   "bssh", "bvnc", "qv4l2", "qvidcap", "cmake-gui", "lstopo", "vim"]
     function shown(e) {
         if (e.noDisplay || hidden.includes(e.id)) return false;
         const c = e.categories || [];

@@ -77,7 +77,8 @@ PanelWindow {
                 BarText {
                     icon: true; accent: true
                     text: "⬢"
-                    onClicked: mouse => Sys.run(mouse.button === Qt.RightButton ? "cyberdeck-settings" : "rofi -show drun")
+                    onClicked: mouse => mouse.button === Qt.RightButton ? Sys.run("cyberdeck-settings")
+                                                                        : (Popups.menuOpen = !Popups.menuOpen)
                 }
             }
             Pill {
