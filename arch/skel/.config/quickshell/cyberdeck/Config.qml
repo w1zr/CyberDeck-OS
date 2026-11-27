@@ -31,6 +31,14 @@ Singleton {
     property bool motionShell: true          // bar, dock, popups and widgets animate
     property bool dock: false
     property string dockIcons: "original"    // original | tinted
+    property string dockTint: "accent"        // accent | #rrggbb
+    property string dockSize: "normal"        // small | normal | large
+    property string dockMagnify: "normal"     // off | subtle | normal | big
+    property bool dockAutoHide: false
+    property bool dockMedia: true
+    property bool barMenuButton: true
+    property bool barDate: true
+    property int workspaceCount: 0            // 0 = 1-4 plus any in use
     property var pinned: []
 
     function item(name) { return items[name] === undefined ? true : items[name]; }
@@ -78,6 +86,14 @@ Singleton {
                 config.motionLength = Math.max(0.5, Math.min(2, Number(s.motion_length) || 1));
                 config.motionShell = s.motion_shell === undefined ? true : !!s.motion_shell;
                 config.dockIcons = s.dock_icons === "tinted" ? "tinted" : "original";
+                config.dockTint = s.dock_tint || "accent";
+                config.dockSize = ["small", "normal", "large"].includes(s.dock_size) ? s.dock_size : "normal";
+                config.dockMagnify = ["off", "subtle", "normal", "big"].includes(s.dock_magnify) ? s.dock_magnify : "normal";
+                config.dockAutoHide = !!s.dock_autohide;
+                config.dockMedia = s.dock_media === undefined ? true : !!s.dock_media;
+                config.barMenuButton = s.bar_menu_button === undefined ? true : !!s.bar_menu_button;
+                config.barDate = s.bar_date === undefined ? true : !!s.bar_date;
+                config.workspaceCount = Number(s.workspace_count) || 0;
                 config.dock = !!s.dock && (s.bar_engine || "cyberdeck") === "cyberdeck";
                 config.pinned = s.pinned || [];
             } catch (e) { console.warn("settings.json:", e); }

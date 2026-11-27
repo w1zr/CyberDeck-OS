@@ -37,9 +37,19 @@ show() {
     fi
 }
 
+# the sign-in screen gets the same picture (Settings > Wallpaper > Use on the sign-in screen)
+login_look() {
+    grep -q '"wallpaper_login": false' "$HOME/.config/cyberdeck/settings.json" 2>/dev/null && return 0
+    pic="$1"
+    if is_video "$pic"; then pic="${pic%.*}.png"; [ -f "$pic" ] || return 0; fi
+    accent=$(sed -n 's/.*"accent": *"\(#[0-9a-fA-F]\{6\}\)".*/\1/p' "$HOME/.config/cyberdeck/colors.json" 2>/dev/null)
+    (pkexec /usr/local/lib/cyberdeck/login-look "$pic" "${accent:-#6ea8ff}" >/dev/null 2>&1 &)
+}
+
 set_wall() {
     echo "$1" > "$SAVED"
     show "$1"
+    login_look "$1"
     # the "From wallpaper" theme follows the new picture
     if [ "$(cat "$HOME/.config/cyberdeck/theme" 2>/dev/null)" = wallpaper ]; then
         (cyberdeck-theme wallpaper >/dev/null 2>&1 &)
@@ -47,6 +57,11 @@ set_wall() {
 }
 
 case "${1:-}" in
+    --login-only)
+        # (used by cyberdeck-theme) refresh the sign-in screen's picture and colour
+        f=$(cat "$SAVED" 2>/dev/null || true)
+        [ -f "$f" ] && login_look "$f"
+        exit 0 ;;
     --restore)
         f=$(cat "$SAVED" 2>/dev/null || true)
         [ -f "$f" ] || f="$DEFAULT"

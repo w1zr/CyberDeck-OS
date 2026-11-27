@@ -1,24 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- CyberDeck OS default wallpaper: minimal black and white. Original artwork for this project. -->
+<!-- CyberDeck OS logo wallpaper: the Signal mark on Midnight's near-black with a faint dot grid.
+     Original artwork for this project. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="3840" height="2160" viewBox="0 0 3840 2160">
   <defs>
-    <radialGradient id="bg" cx="0.5" cy="0.42" r="0.8">
-      <stop offset="0" stop-color="#17181b"/>
-      <stop offset="1" stop-color="#08080a"/>
+    <radialGradient id="bg" cx="0.5" cy="0.45" r="0.8">
+      <stop offset="0" stop-color="#151922"/>
+      <stop offset="1" stop-color="#090b0f"/>
     </radialGradient>
     <pattern id="dots" width="96" height="96" patternUnits="userSpaceOnUse">
-      <circle cx="48" cy="48" r="2.4" fill="#ffffff" fill-opacity="0.07"/>
+      <circle cx="48" cy="48" r="2.4" fill="#ffffff" fill-opacity="0.06"/>
     </pattern>
     <radialGradient id="fade" cx="0.5" cy="0.45" r="0.6">
       <stop offset="0" stop-color="#ffffff" stop-opacity="1"/>
       <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
     </radialGradient>
     <mask id="m"><rect width="3840" height="2160" fill="url(#fade)"/></mask>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#6ea8ff" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#6ea8ff" stop-opacity="0"/>
+    </radialGradient>
   </defs>
   <rect width="3840" height="2160" fill="url(#bg)"/>
   <rect width="3840" height="2160" fill="url(#dots)" mask="url(#m)"/>
-  <g transform="translate(1920 960) scale(1.15)" opacity="0.92">
-    <path d="M 50 -78 L -36 -78 L -79 0 L -36 78 L 50 78" fill="none" stroke="#f5f5f5" stroke-width="34" stroke-linejoin="miter"/>
-    <rect x="52" y="-18" width="36" height="36" rx="7" fill="#22d3ee"/>
+  <circle cx="1920" cy="1000" r="620" fill="url(#glow)"/>
+  <g transform="translate(1920 1000) scale(1.9) translate(-130 -128)" fill="none" stroke="#6ea8ff"
+     stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M204 44 H100 L56 88 V168 L100 212 H204"/>
+    <path d="M176 96 H126 L106 116 V140 L126 160 H176"/>
   </g>
 </svg>

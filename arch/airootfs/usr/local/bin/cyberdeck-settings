@@ -112,8 +112,10 @@ class Settings(Adw.ApplicationWindow):
              "The island bar, its items, the clock and the dock", self.bar_page),
             ("wallpaper", "Wallpaper", "preferences-desktop-wallpaper-symbolic",
              "Pictures and moving wallpapers", self.wall_page),
+            ("terminal", "Terminal", "utilities-terminal-symbolic",
+             "Your terminal, your shell and fastfetch", self.terminal_page),
             ("apps", "Apps", "system-software-install-symbolic",
-             "Terminal, shell and app bundles", self.apps_page),
+             "App bundles and security tools", self.apps_page),
             ("system", "System", "computer-symbolic", "This computer, security and display",
              self.system_page),
         ):
@@ -134,7 +136,18 @@ class Settings(Adw.ApplicationWindow):
         rail_view.set_content(rail_box)
 
         content = Adw.ToolbarView()
-        content.add_top_bar(Adw.HeaderBar(show_title=False))
+        head = Adw.HeaderBar()
+        self.search = Gtk.SearchEntry(placeholder_text="Search settings", width_request=320)
+        self.search.connect("search-changed", self.search_changed)
+        head.set_title_widget(self.search)
+        content.add_top_bar(head)
+        self.results = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        self.results.connect("row-activated", self.result_chosen)
+        rbox = Gtk.ScrolledWindow(vexpand=True)
+        clamp = Adw.Clamp(maximum_size=600, margin_top=18, margin_bottom=18)
+        clamp.set_child(self.results)
+        rbox.set_child(clamp)
+        self.stack.add_named(rbox, "search")
         content.set_content(self.stack)
         body = Gtk.Box()
         body.append(rail_view)
@@ -163,6 +176,49 @@ class Settings(Adw.ApplicationWindow):
         page.set_vexpand(True)
         box.append(page)
         return box
+
+    def index_rows(self):
+        """Every option row on every page, for the search: (page, title, subtitle)."""
+        out = []
+
+        def walk(w, page):
+            while w is not None:
+                if isinstance(w, Adw.PreferencesRow) and w.get_title():
+                    sub = w.get_subtitle() if hasattr(w, "get_subtitle") else ""
+                    out.append((page, w.get_title(), sub or ""))
+                walk(w.get_first_child(), page)
+                w = w.get_next_sibling()
+        for name in self.page_ids:
+            walk(self.stack.get_child_by_name(name).get_first_child(), name)
+        return out
+
+    def search_changed(self, entry):
+        q = entry.get_text().strip().lower()
+        if not q:
+            row = self.rail.get_selected_row()
+            self.page_chosen(None, row)
+            return
+        if not hasattr(self, "_index"):
+            self._index = self.index_rows()
+        while (c := self.results.get_first_child()) is not None:
+            self.results.remove(c)
+        titles = dict(zip(self.page_ids, ("Home", "Look", "Motion", "Bar and dock", "Wallpaper",
+                                          "Terminal", "Apps", "System")))
+        hits = [(p, t, sub) for p, t, sub in self._index if q in t.lower() or q in sub.lower()]
+        for p, t, sub in hits[:60]:
+            r = Adw.ActionRow(title=t, subtitle=titles.get(p, p) + ("  \u00b7  " + sub if sub else ""),
+                              activatable=True)
+            r._page = p
+            r.add_suffix(Gtk.Image.new_from_icon_name("go-next-symbolic"))
+            self.results.append(r)
+        if not hits:
+            self.results.append(Adw.ActionRow(title="Nothing matches", subtitle="Try another word"))
+        self.stack.set_visible_child_name("search")
+
+    def result_chosen(self, _box, row):
+        if getattr(row, "_page", None):
+            self.search.set_text("")
+            self.go(row._page)
 
     def page_chosen(self, _box, row):
         if row is not None:
@@ -310,8 +366,8 @@ class Settings(Adw.ApplicationWindow):
                 ("Bar and dock", "Style, items, icons", "view-app-grid-symbolic", "bar"),
                 ("Wallpaper", "Pictures and live", "preferences-desktop-wallpaper-symbolic",
                  "wallpaper"),
-                ("Terminal and shell", "Kitty, Bash, Fish...", "utilities-terminal-symbolic",
-                 "apps"),
+                ("Terminal", "Kitty, Bash, fastfetch", "utilities-terminal-symbolic",
+                 "terminal"),
                 ("System", "Name, lock, scale", "computer-symbolic", "system")):
             b = Gtk.Button()
             b.add_css_class("cd-tile")
@@ -364,6 +420,23 @@ class Settings(Adw.ApplicationWindow):
             chip.add_css_class("cd-chip")
             self.chips.append(chip)
         return True
+
+    def login_look_changed(self, row, _p):
+        if self.loading:
+            return
+        if row.get_active():
+            subprocess.Popen(["cyberdeck-wallpaper", "--login-only"], start_new_session=True)
+        else:
+            subprocess.Popen(["pkexec", "/usr/local/lib/cyberdeck/login-look", "--default"],
+                             start_new_session=True)
+
+    def tint_picked(self, button, _p):
+        if self.loading:
+            return
+        c = button.get_rgba()
+        value = "#%02x%02x%02x" % (round(c.red * 255), round(c.green * 255), round(c.blue * 255))
+        self.queue("dock_tint", value)
+        self.queue("dock_icons", "tinted")
 
     def light_changed(self, row, _p):
         if self.loading:
@@ -504,13 +577,39 @@ class Settings(Adw.ApplicationWindow):
                                       ("large", "Large")], "bar_size"),
             self.switch("Open apps in the bar", "Like a Windows taskbar", "taskbar"),
             self.switch("Dock", "Pinned and open apps; icons grow under the pointer", "dock"),
-            self.combo("Dock icons", "Tinted recolours every app icon in the theme's accent",
+            self.combo("Dock size", None, [("small", "Small"), ("normal", "Normal"), ("large", "Large")],
+                       "dock_size"),
+            self.combo("Icons grow under the pointer", None,
+                       [("off", "Off"), ("subtle", "A little"), ("normal", "Normal"), ("big", "A lot")],
+                       "dock_magnify"),
+            self.switch("Hide the dock", "It comes back when the pointer touches the bottom edge",
+                        "dock_autohide"),
+            self.switch("Now playing in the dock", None, "dock_media"),
+            self.switch("Menu button in the bar", "The CyberDeck Menu also opens with Super+Space",
+                        "bar_menu_button"),
+            self.switch("Date in the bar", None, "bar_date"),
+            self.combo("Workspaces in the bar", None,
+                       [(0, "1-4, more when used"), (5, "Always 5"), (10, "Always 10")], "workspace_count"),
+            self.combo("Dock icons", "Tinted recolours every app icon in one colour",
                        [("original", "Original colours"), ("tinted", "Tinted")], "dock_icons"),
+            self.combo("Tint colour", "Any colour, whatever your theme or wallpaper",
+                       [("accent", "Theme colour"), ("#6ea8ff", "Blue"), ("#22d3ee", "Cyan"),
+                        ("#2dd4bf", "Teal"), ("#4ade80", "Green"), ("#facc15", "Yellow"),
+                        ("#fb923c", "Orange"), ("#f87171", "Red"), ("#f472b6", "Pink"),
+                        ("#a78bfa", "Purple"), ("#e5e7eb", "White")], "dock_tint"),
         ):
             self.rows.append(r)
             g.add(r)
         page.add(g)
 
+        # any other tint colour: a colour picker
+        tint = Adw.ActionRow(title="Custom tint colour", subtitle="Pick exactly the colour you want")
+        self.tint_button = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog(with_alpha=False),
+                                                 valign=Gtk.Align.CENTER)
+        self.tint_button.connect("notify::rgba", self.tint_picked)
+        tint.add_suffix(self.tint_button)
+        g.add(tint)
+        page.add(g)
         g = Adw.PreferencesGroup(title="Show in the bar")
         for key, title, sub in (
             ("workspaces", "Workspaces", None), ("media", "Now playing", "Music and video controls"),
@@ -555,6 +654,13 @@ class Settings(Adw.ApplicationWindow):
         g.add(self.live_flow)
         page.add(g)
         self.fill_walls()
+        g = Adw.PreferencesGroup(title="Sign-in screen")
+        r = self.switch("Use on the sign-in screen",
+                        "Your wallpaper and theme colour also show when you sign in", "wallpaper_login")
+        r.connect("notify::active", self.login_look_changed)
+        self.rows.append(r)
+        g.add(r)
+        page.add(g)
         return page
 
     @staticmethod
@@ -563,7 +669,7 @@ class Settings(Adw.ApplicationWindow):
                            min_children_per_line=2, row_spacing=12, column_spacing=12,
                            homogeneous=True)
 
-    def apps_page(self):
+    def terminal_page(self):
         page = Adw.PreferencesPage()
         g = Adw.PreferencesGroup(title="Terminal and shell")
         r = self.combo("Terminal", "Super+Enter opens it. Automatic: Kitty, or foot in virtual machines",
@@ -579,6 +685,50 @@ class Settings(Adw.ApplicationWindow):
         self.shell_row.connect("notify::selected", self.shell_changed)
         g.add(self.shell_row)
         page.add(g)
+        g = Adw.PreferencesGroup(title="Fastfetch",
+                                 description="System info beside the CyberDeck logo in your terminal")
+        for r in (self.switch("Show it when a terminal opens", "Off: new terminals start empty",
+                              "terminal_fetch"),
+                  self.combo("Logo", None, [("big", "Big"), ("small", "Small"), ("none", "No logo")],
+                             "fetch_logo")):
+            self.rows.append(r)
+            g.add(r)
+        self.title_row = Adw.EntryRow(title="Title line (empty: you@computer)", show_apply_button=True)
+        self.title_row.connect("apply", lambda r: self.queue("fetch_title", r.get_text().strip()))
+        g.add(self.title_row)
+        prev = Adw.ActionRow(title="Try it", subtitle="Opens a terminal showing fastfetch")
+        b = Gtk.Button(label="Preview", valign=Gtk.Align.CENTER)
+        b.connect("clicked", lambda _b: (self.flush(), subprocess.Popen(
+            ["cyberdeck-terminal", "sh", "-c", "fastfetch --config ~/.config/fastfetch/terminal.jsonc; exec \"${SHELL:-bash}\""],
+            start_new_session=True)))
+        prev.add_suffix(b)
+        g.add(prev)
+        page.add(g)
+        g = Adw.PreferencesGroup(title="Details to show")
+        self.fetch_rows = []
+        for key, title in (("os", "System"), ("kernel", "Kernel"), ("uptime", "Uptime"),
+                           ("packages", "Packages"), ("shell", "Shell"), ("wm", "Window manager"),
+                           ("terminal", "Terminal"), ("cpu", "Processor"), ("gpu", "Graphics"),
+                           ("memory", "Memory"), ("disk", "Disk"), ("colors", "Colour blocks")):
+            r = Adw.SwitchRow(title=title)
+            r._fetch = key
+            r.connect("notify::active", self.fetch_item_changed)
+            self.fetch_rows.append(r)
+            g.add(r)
+        page.add(g)
+        return page
+
+    def fetch_item_changed(self, row, _p):
+        if self.loading:
+            return
+        self.s.setdefault("fetch_items", {})[row._fetch] = row.get_active()
+        self.pending[f"fetch_items.{row._fetch}"] = row.get_active()
+        if self.timer:
+            GLib.source_remove(self.timer)
+        self.timer = GLib.timeout_add(450, self.flush)
+
+    def apps_page(self):
+        page = Adw.PreferencesPage()
         self.apps_group = Adw.PreferencesGroup(
             title="Add apps",
             description="Installed from Arch's official repositories, together with any waiting "
@@ -725,11 +875,19 @@ class Settings(Adw.ApplicationWindow):
                 r._scale.set_value(float(v) * r._factor)
         for r in self.item_rows:
             r.set_active(bool(s.get("items", {}).get(r._item, True)))
+        for r in getattr(self, "fetch_rows", []):
+            r.set_active(bool(s.get("fetch_items", {}).get(r._fetch, False)))
+        if hasattr(self, "title_row"):
+            self.title_row.set_text(str(s.get("fetch_title", "")))
         for r in getattr(self, "widget_rows", []):
             r.set_active(bool(s.get("widgets", {}).get(r._widget, True)))
         for i, (val, _l) in enumerate(getattr(self, "shells", [])):
             if val == self.current_shell():
                 self.shell_row.set_selected(i)
+        if hasattr(self, "tint_button") and str(s.get("dock_tint", "")).startswith("#"):
+            rgba = Gdk.RGBA()
+            if rgba.parse(s["dock_tint"]):
+                self.tint_button.set_rgba(rgba)
         if hasattr(self, "light_row"):
             self.light_row.set_active(s.get("effects") == "light")
         for i, (val, _l) in enumerate(self.layout_row._options):

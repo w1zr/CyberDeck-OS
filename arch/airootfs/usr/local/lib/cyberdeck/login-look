@@ -1,0 +1,40 @@
+#!/bin/bash
+# Put your wallpaper and theme colour on the sign-in screen (CyberDeck Settings > Wallpaper >
+# "Use on the sign-in screen"). Runs as root through pkexec; active local users may run it
+# without a password (it only copies one picture and one colour).
+#   login-look PICTURE ACCENT      e.g. login-look ~/Pictures/Wallpapers/dunes.jpg '#e5e7eb'
+#   login-look --default           back to CyberDeck's own sign-in picture and colour
+# The picture is copied to /var/lib/cyberdeck/login-background (the sign-in screen can't read
+# your home folder); the colour and picture go into the theme's theme.conf.user.
+set -euo pipefail
+THEME=/usr/share/sddm/themes/cyberdeck
+DIR=/var/lib/cyberdeck
+mkdir -p "$DIR"
+chmod 755 "$DIR"
+
+if [ "${1:-}" = "--default" ]; then
+    rm -f "$THEME/theme.conf.user" "$DIR"/login-background.*
+    exit 0
+fi
+
+pic=${1:-}; accent=${2:-}
+[ -f "$pic" ] || { echo "no such picture: $pic" >&2; exit 2; }
+[[ "$accent" =~ ^#[0-9a-fA-F]{6}$ ]] || { echo "colour must be #rrggbb" >&2; exit 2; }
+case "$(file -b --mime-type -- "$pic")" in
+    image/png) ext=png ;;
+    image/jpeg) ext=jpg ;;
+    image/webp) ext=webp ;;
+    *) echo "not a PNG, JPEG or WebP picture: $pic" >&2; exit 2 ;;
+esac
+size=$(stat -c %s -- "$pic")
+[ "$size" -le $((64 * 1024 * 1024)) ] || { echo "picture is over 64 MB" >&2; exit 2; }
+
+rm -f "$DIR"/login-background.*
+install -m 644 -o root -g root -- "$pic" "$DIR/login-background.$ext"
+cat > "$THEME/theme.conf.user" <<EOF
+# Written by CyberDeck Settings (login-look): your wallpaper and theme colour.
+[General]
+background=$DIR/login-background.$ext
+accent=$accent
+EOF
+chmod 644 "$THEME/theme.conf.user"

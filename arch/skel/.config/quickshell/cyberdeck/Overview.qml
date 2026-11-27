@@ -54,7 +54,7 @@ PanelWindow {
 
     Rectangle {                                    // dim the desktop
         anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.45)
+        color: Config.blurOn ? Qt.rgba(0, 0, 0, 0.45) : Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.92)
         MouseArea { anchors.fill: parent; onClicked: ov.close() }
     }
 

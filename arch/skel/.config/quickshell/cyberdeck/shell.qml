@@ -21,6 +21,7 @@ ShellRoot {
     Overview {}
     WallpaperPicker {}
     Menu {}
+    Welcome {}
 
     // keyboard shortcuts reach the shell through IPC, e.g.
     //   qs -c cyberdeck ipc call overview toggle      (Super+Tab)

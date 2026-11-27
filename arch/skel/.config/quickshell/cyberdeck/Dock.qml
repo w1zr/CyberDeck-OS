@@ -15,23 +15,30 @@ PanelWindow {
     visible: Config.dock
 
     readonly property bool atTop: Config.barPosition === "bottom"
-    readonly property int base: 44           // icon size at rest
-    readonly property int grow: 20           // extra size right under the pointer
+    // Settings > Bar and dock: size, how much icons grow, auto-hide
+    readonly property int base: Config.dockSize === "small" ? 36 : Config.dockSize === "large" ? 54 : 44
+    readonly property int grow: ({ off: 0, subtle: 10, normal: 20, big: 34 })[Config.dockMagnify]
+    readonly property bool shown: !Config.dockAutoHide || dockHover.hovered || Popups.menuOpen
     readonly property var player: Mpris.players.values.length > 0 ? Mpris.players.values[0] : null
 
     WlrLayershell.namespace: "cyberdeck-dock"
     WlrLayershell.layer: WlrLayer.Top
     anchors { bottom: !atTop; top: atTop }
     margins { bottom: atTop ? 0 : 8; top: atTop ? Theme.barHeight + 16 : 0 }
-    exclusiveZone: base + 24
+    exclusiveZone: Config.dockAutoHide ? 0 : base + 24
     implicitWidth: box.width + 40
-    implicitHeight: base + grow + 30
+    implicitHeight: shown ? base + grow + 30 : 6
+    HoverHandler { id: dockHover }
     color: "transparent"
-    mask: Region { item: box }
+    mask: Region { item: dock.shown ? box : edgeStrip }
+    Item { id: edgeStrip; anchors.left: parent.left; anchors.right: parent.right; height: 6
+           anchors.bottom: dock.atTop ? undefined : parent.bottom; anchors.top: dock.atTop ? parent.top : undefined }
 
     // ---- tinted icons (Settings > Bar > Dock icons): recoloured copies made by tint-icons ----
     readonly property bool tinted: Config.dockIcons === "tinted"
-    readonly property string accentHex: Theme.accent.toString().slice(1, 7).toLowerCase()
+    // the tint: a colour you picked in Settings, or the theme's accent ("accent")
+    readonly property string accentHex: (/^#[0-9a-fA-F]{6}$/.test(Config.dockTint) ? Config.dockTint
+                                         : Theme.accent.toString()).slice(1, 7).toLowerCase()
     readonly property string tintDir: Quickshell.env("HOME") + "/.cache/cyberdeck/tint/" + accentHex + "/"
     property var tintReady: ({})            // icon name -> tinted file, as tint-icons reports
     function iconName(item) { return item.entry && item.entry.icon ? item.entry.icon : item.key; }
@@ -105,6 +112,7 @@ PanelWindow {
 
     Rectangle {
         id: box
+        visible: dock.shown
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: dock.atTop ? undefined : parent.bottom
         anchors.top: dock.atTop ? parent.top : undefined
@@ -117,7 +125,7 @@ PanelWindow {
         border.width: 1
 
         HoverHandler { id: hover }
-        Reveal { active: dock.visible; rise: dock.atTop ? -24 : 24; from: 0.9; base: 460 }
+        Reveal { active: dock.visible && Popups.welcomeDone; rise: dock.atTop ? -24 : 24; from: 0.9; base: 460 }
 
         Row {
             id: row
@@ -152,6 +160,7 @@ PanelWindow {
                     IconImage {
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 2            // 40 px icon centred in its 44 px slot
                         implicitSize: parent.width - 4
                         source: dock.iconSource(cell.modelData)
                     }
@@ -194,7 +203,7 @@ PanelWindow {
             }
             Row {                                // now playing
                 id: media
-                visible: dock.player !== null && dock.player.trackTitle !== ""
+                visible: Config.dockMedia && dock.player !== null && dock.player.trackTitle !== ""
                 height: dock.base
                 spacing: 8
                 Column {

@@ -162,4 +162,7 @@ if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
     pkill -SIGUSR1 -x kitty 2>/dev/null || true        # kitty re-reads its config
 
     [ "${1:-}" ] && notify-send -a CyberDeck "Theme: $NAME" 2>/dev/null || true
+    # the sign-in screen follows the new colour too (when it uses your wallpaper)
+    [ "${1:-}" ] && [ -f "$CFG/cyberdeck/wallpaper" ] && \
+        (cyberdeck-wallpaper --login-only >/dev/null 2>&1 &) || true
 fi

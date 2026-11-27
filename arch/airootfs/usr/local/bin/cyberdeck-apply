@@ -38,7 +38,12 @@ DEFAULTS = {
     "motion_popups": True,        # launcher, notifications and menus animate
     "motion_shell": True,         # CyberDeck Shell: bar, dock, popups and widgets animate
     "effects": "auto",            # auto | full | light (light: no blur or shadows, quick motion)
-    "terminal_fetch": True,       # system info (fastfetch) when a terminal window opens
+    "terminal_fetch": False,      # system info (fastfetch) when a terminal window opens
+    "fetch_title": "",            # the line above the details ("" = you@computer)
+    "fetch_logo": "small",        # big | small | none
+    "fetch_items": {"os": True, "kernel": True, "uptime": True, "packages": True, "shell": False,
+                    "wm": True, "terminal": False, "cpu": False, "gpu": False, "memory": True,
+                    "disk": False, "colors": True},
     "scale": 1.0,                 # display scale
     "bar_engine": "cyberdeck",    # cyberdeck (CyberDeck Shell, Quickshell) | waybar
     "bar_position": "top",        # top | bottom (CyberDeck Shell); Waybar also left | right
@@ -53,7 +58,16 @@ DEFAULTS = {
     "workspace_style": "dots",    # bar workspaces: dots | numbers
     "bar_size": "normal",         # compact | normal | large
     "dock": True,                 # pinned and open apps along the bottom
-    "dock_icons": "original",     # original | tinted (app icons in the theme's accent colour)
+    "dock_size": "normal",        # small | normal | large
+    "dock_magnify": "normal",     # off | subtle | normal | big (icons growing under the pointer)
+    "dock_autohide": False,       # hide the dock until the pointer touches the bottom edge
+    "dock_media": True,           # now playing in the dock
+    "bar_menu_button": True,      # the menu button at the start of the island bar
+    "bar_date": True,             # the date next to the time in the island bar
+    "workspace_count": 0,         # 0 = 1-4 plus any in use; 5 or 10 = always that many
+    "dock_icons": "original",     # original | tinted (app icons in one colour)
+    "dock_tint": "accent",
+    "wallpaper_login": True,      # the sign-in screen shows your wallpaper and theme colour        # the tint: accent (follows the theme) | #rrggbb
     "pinned": ["firefox", "thunar", "cyberdeck-terminal", "cyberdeck-settings"],  # dock apps
     "terminal": "auto",           # auto (Kitty; foot in virtual machines) | kitty | foot | alacritty
     "taskbar": False,             # open apps in the main bar (Windows-style)
@@ -95,6 +109,8 @@ def load():
             user = json.load(f)
         items = user.pop("items", {})
         widgets = user.pop("widgets", {})
+        fitems = user.pop("fetch_items", {})
+        s["fetch_items"].update({k: bool(v) for k, v in fitems.items() if k in DEFAULTS["fetch_items"]})
         s["widgets"].update({k: bool(v) for k, v in widgets.items() if k in DEFAULTS["widgets"]})
         s.update({k: v for k, v in user.items() if k in DEFAULTS})
         s["items"].update({k: bool(v) for k, v in items.items() if k in DEFAULTS["items"]})
@@ -554,6 +570,45 @@ def motion_lua(s):
     return "{" + nl + ("," + nl).join(out) + "," + chr(10) + "    }"
 
 
+# fastfetch details, in the order they are shown: setting -> fastfetch module
+FETCH_MODULES = [
+    ("os", {"type": "os", "key": "OS", "format": "{pretty-name}"}),
+    ("kernel", {"type": "kernel", "key": "Kernel"}),
+    ("uptime", {"type": "uptime", "key": "Uptime"}),
+    ("packages", {"type": "packages", "key": "Packages"}),
+    ("shell", {"type": "shell", "key": "Shell"}),
+    ("wm", {"type": "wm", "key": "WM"}),
+    ("terminal", {"type": "terminal", "key": "Terminal"}),
+    ("cpu", {"type": "cpu", "key": "CPU"}),
+    ("gpu", {"type": "gpu", "key": "GPU"}),
+    ("memory", {"type": "memory", "key": "Memory"}),
+    ("disk", {"type": "disk", "key": "Disk", "folders": "/"}),
+]
+
+
+def fastfetch_config(s, logo):
+    """fastfetch JSON from Settings > Terminal > Fastfetch. logo: big | small | none"""
+    items = s.get("fetch_items", {})
+    mods = []
+    title = str(s.get("fetch_title", "")).strip()
+    mods.append({"type": "custom", "format": title, "outputColor": "blue"} if title else "title")
+    mods += [m for k, m in FETCH_MODULES if items.get(k)]
+    if items.get("colors", True):
+        mods += ["break", "colors"]
+    cfg = {"display": {"separator": "  ", "color": {"keys": "blue", "title": "blue"},
+                       "key": {"width": 11}},
+           "modules": mods}
+    if logo == "none":
+        cfg["logo"] = {"type": "none"}
+    else:
+        cfg["logo"] = {"type": "file",
+                       "source": "/usr/share/cyberdeck/fastfetch-logo%s.txt" % ("" if logo == "big" else "-small"),
+                       "color": {"1": "blue", "2": "white"},
+                       "padding": {"top": 0 if logo == "small" else 1, "left": 1, "right": 3}}
+    return ("// Written by cyberdeck-apply from CyberDeck Settings > Terminal > Fastfetch.\n"
+            + json.dumps(cfg, indent=4) + "\n")
+
+
 def hypr_look(s):
     t = clamp(int(s["transparency"]), 0, 100)
     active = round(1.0 - 0.22 * t / 100, 2)
@@ -651,6 +706,10 @@ def apply(s, start=False):
     write(os.path.join(CFG, "hypr", "cyberdeck_look.lua"), hypr_look(s))
     write(os.path.join(CFG, "hypr", "hypridle.conf"), hypridle(s))
     write(os.path.join(STATE, "term_alpha"), term_alpha(s))
+    # fastfetch: the terminal greeting uses your logo choice; plain "fastfetch" the big logo
+    write(os.path.join(CFG, "fastfetch", "terminal.jsonc"), fastfetch_config(s, s.get("fetch_logo", "small")))
+    write(os.path.join(CFG, "fastfetch", "config.jsonc"),
+          fastfetch_config(s, "none" if s.get("fetch_logo") == "none" else "big"))
     # what is really on (Light effects turn blur off in VMs): CyberDeck Shell reads this
     write(os.path.join(STATE, "effects.json"), json.dumps(
         {"blur": s["blur"] != "off" and not light_effects(s), "light": light_effects(s)}) + chr(10))
@@ -733,6 +792,8 @@ def main(argv):
                 s["items"][k[6:]] = bool(v)
             elif k.startswith("widgets.") and k[8:] in s["widgets"]:
                 s["widgets"][k[8:]] = bool(v)
+            elif k.startswith("fetch_items.") and k[12:] in s["fetch_items"]:
+                s["fetch_items"][k[12:]] = bool(v)
             elif k in DEFAULTS:
                 s[k] = v
             else:

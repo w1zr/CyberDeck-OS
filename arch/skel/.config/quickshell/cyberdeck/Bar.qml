@@ -53,7 +53,7 @@ PanelWindow {
     Item {
         id: content
         visible: bar.shown
-        Reveal { active: bar.shown; rise: bar.bottom ? 10 : -10; from: 0.98; base: 320 }
+        Reveal { active: bar.shown && Popups.welcomeDone; rise: bar.bottom ? 10 : -10; from: 0.98; base: 320 }
         anchors {
             fill: parent
             leftMargin: bar.flat ? 10 : Theme.gap
@@ -137,7 +137,7 @@ PanelWindow {
                             cursorShape: Qt.PointingHandCursor; onClicked: Sys.run("cyberdeck-install") }
             }
             BarText {                                       // the CyberDeck Menu (Super+Space)
-                visible: bar.style === "island"
+                visible: bar.style === "island" && Config.barMenuButton
                 icon: true; accent: true
                 text: ""
                 onClicked: Popups.menuOpen = !Popups.menuOpen
@@ -151,7 +151,7 @@ PanelWindow {
             }
             Workspaces { visible: bar.style === "island" && Config.item("workspaces") }
             BarText {
-                visible: bar.style === "island"
+                visible: bar.style === "island" && Config.barDate
                 dim: true
                 text: Sys.shortDate
                 onClicked: Popups.todayOpen = !Popups.todayOpen

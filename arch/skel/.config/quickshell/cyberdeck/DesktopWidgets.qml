@@ -37,7 +37,7 @@ Scope {
         Column {
             id: col
             spacing: 16
-            Reveal { active: left.visible; rise: 20; base: 520 }
+            Reveal { active: left.visible && Popups.welcomeDone; rise: 20; base: 520 }
 
             // ---- clock ----
             Column {
@@ -52,17 +52,21 @@ Scope {
                     visible: Config.clockStyle === "split"
                     spacing: 14
                     Text { text: clock.hh; color: Theme.accent
-                           font.family: Theme.font; font.pixelSize: 120; font.weight: Font.Black }
+                           font.family: Theme.font; font.pixelSize: 120; font.weight: Font.Black
+                           style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.35) }
                     Text { text: clock.mm; color: Theme.fg
-                           font.family: Theme.font; font.pixelSize: 120; font.weight: Font.Black }
+                           font.family: Theme.font; font.pixelSize: 120; font.weight: Font.Black
+                           style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.35) }
                 }
                 Column {                                // stacked: hours over minutes
                     visible: Config.clockStyle === "stacked"
                     spacing: -30
                     Text { text: clock.hh; color: Theme.fg
-                           font.family: Theme.font; font.pixelSize: 140; font.weight: Font.Black }
+                           font.family: Theme.font; font.pixelSize: 140; font.weight: Font.Black
+                           style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.35) }
                     Text { text: clock.mm; color: Theme.accent
-                           font.family: Theme.font; font.pixelSize: 140; font.weight: Font.Black }
+                           font.family: Theme.font; font.pixelSize: 140; font.weight: Font.Black
+                           style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.35) }
                 }
                 Row {                                   // classic: 7:45 PM
                     visible: Config.clockStyle === "classic"
@@ -71,7 +75,8 @@ Scope {
                     readonly property var parts: Config.clock24h ? [Qt.formatTime(Sys.now, "HH:mm"), ""]
                                                                  : Qt.formatTime(Sys.now, "h:mm AP").split(" ")
                     Text { id: big; text: parent.parts[0]; color: Theme.fg
-                           font.family: Theme.font; font.pixelSize: 88; font.weight: Font.Light }
+                           font.family: Theme.font; font.pixelSize: 88; font.weight: Font.Light
+                           style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.35) }
                     Text { anchors.baseline: big.baseline; text: parent.parts.length > 1 ? parent.parts[1] : ""
                            color: Theme.fgDim; font.family: Theme.font; font.pixelSize: 24; font.weight: Font.Medium }
                 }
@@ -79,6 +84,7 @@ Scope {
                     x: 6
                     text: Qt.formatDate(Sys.now, "ddd d MMM")
                     color: Theme.fg
+                    style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.35)
                     font.family: Theme.font; font.pixelSize: 18; font.weight: Font.DemiBold
                 }
             }
@@ -180,7 +186,7 @@ Scope {
         Column {
             id: rcol
             spacing: 16
-            Reveal { active: right.visible; rise: 20; base: 600 }
+            Reveal { active: right.visible && Popups.welcomeDone; rise: 20; base: 600 }
 
             GlassCard {
                 visible: Config.widget("calendar")

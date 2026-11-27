@@ -10,6 +10,7 @@ Row {
     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
     readonly property int activeId: Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1
     readonly property int count: {
+        if (Config.workspaceCount > 0) return Config.workspaceCount;    // Settings: always this many
         let n = 4;
         for (const w of Hyprland.workspaces.values) if (w.id > n && w.id < 11) n = w.id;
         return n;

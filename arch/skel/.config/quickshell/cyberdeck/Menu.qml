@@ -175,7 +175,7 @@ PanelWindow {
     // ---------------------------------------------------------------- look
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.35)
+        color: Config.blurOn ? Qt.rgba(0, 0, 0, 0.35) : Qt.rgba(0, 0, 0, 0.55)
         MouseArea { anchors.fill: parent; onClicked: menu.close() }
     }
 

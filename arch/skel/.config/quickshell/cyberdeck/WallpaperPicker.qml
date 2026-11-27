@@ -55,7 +55,7 @@ PanelWindow {
 
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.5)
+        color: Config.blurOn ? Qt.rgba(0, 0, 0, 0.55) : Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.94)
         MouseArea { anchors.fill: parent; onClicked: wp.close() }
     }
 
@@ -111,6 +111,25 @@ PanelWindow {
                            font.family: Theme.font; font.pixelSize: 13; font.weight: Font.DemiBold }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                 onClicked: { wp.filter = modelData.id; list.currentIndex = 0; } }
+                }
+            }
+            Rectangle {                              // colours from the wallpaper (on/off)
+                id: matchChip
+                property bool on: false
+                width: matchText.implicitWidth + 28; height: 40; radius: 20
+                color: on ? Theme.accent : Theme.panel
+                border.color: on ? Theme.accent : Theme.line
+                Text { id: matchText; anchors.centerIn: parent; text: "\uf53f  Match colours"
+                       color: matchChip.on ? Theme.accentFg : Theme.fg
+                       font.family: Theme.iconFont; font.pixelSize: 13; font.weight: Font.DemiBold }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                            onClicked: { matchChip.on = !matchChip.on;
+                                         Quickshell.execDetached(["cyberdeck-theme", matchChip.on ? "wallpaper" : "midnight"]); } }
+                FileView {
+                    path: Quickshell.env("HOME") + "/.config/cyberdeck/theme"
+                    watchChanges: true; printErrors: false
+                    onFileChanged: reload()
+                    onLoaded: matchChip.on = text().trim() === "wallpaper"
                 }
             }
             Rectangle {                              // shuffle
