@@ -9,6 +9,7 @@ from pathlib import Path
 from gi.repository import Gdk, GdkPixbuf, Gtk
 
 from .. import ui
+from ..core import distro
 from ..util import have, log_activity, root, run
 
 IMG_FORMATS = {"PNG": "png", "JPEG": "jpg", "WEBP": "webp", "BMP": "bmp", "ICO": "ico"}
@@ -25,7 +26,8 @@ class Daily(ui.Page):
         self.top.connect("toggled", lambda b: self.app.set_keep_above(b.get_active()))
         self.awake = Gtk.CheckButton(label="Keep the PC awake (no screen blanking or sleep) while ReTweaks is open")
         self.awake.connect("toggled", self.keep_awake)
-        k.add(self.top)
+        if distro.session() != "wayland":       # Wayland compositors decide stacking themselves
+            k.add(self.top)
         k.add(self.awake)
         self.inhibit = None
 
@@ -98,7 +100,7 @@ class Daily(ui.Page):
 
     # ---- OCR
     def install_ocr(self):
-        self.run_root(root, "apt-install", "tesseract-ocr", "tesseract-ocr-eng", busy="Installing Tesseract...")
+        self.run_root(root, "pkg-install", *(["tesseract", "tesseract-data-eng"] if distro.family() == "arch" else ["tesseract-ocr", "tesseract-ocr-eng"]), busy="Installing Tesseract...")
 
     def ocr(self):
         if not have("tesseract"):
@@ -209,10 +211,25 @@ class Daily(ui.Page):
         self.say("Point at the colour; reading it in 3 s...")
 
         def read():
-            seat = Gdk.Display.get_default().get_default_seat()
-            screen, x, y = seat.get_pointer().get_position()[:3]
-            pb = Gdk.pixbuf_get_from_window(Gdk.get_default_root_window(), x, y, 1, 1)
-            px = pb.get_pixels()
+            pos = ui.pointer_position()
+            if pos is None:
+                self.say("Couldn't read the pointer position.", False)
+                return False
+            x, y = pos
+            if distro.session() == "wayland":
+                # Wayland: read the screen pixel with grim (screenshot tool), the only way an app may see it
+                import tempfile
+                f = tempfile.mktemp(suffix=".png")
+                rc, _, err = run(["grim", "-g", f"{x},{y} 1x1", f], timeout=10)
+                if rc != 0:
+                    self.say("Reading the screen on Wayland needs 'grim'." if rc == 127 else err.strip(), False)
+                    return False
+                from PIL import Image
+                px = Image.open(f).convert("RGB").getpixel((0, 0))
+                os.unlink(f)
+            else:
+                pb = Gdk.pixbuf_get_from_window(Gdk.get_default_root_window(), x, y, 1, 1)
+                px = pb.get_pixels()
             self._set_color((px[0], px[1], px[2]))
             return False
         GLib.timeout_add(3000, read)

@@ -88,11 +88,30 @@ def go(pid):
 def s_dashboard():
     p = go("dashboard")
     wait(3)
-    say("dashboard shows live CPU", p.tiles["cpu"][0].get_text().endswith("%"), p.tiles["cpu"][0].get_text())
+    ring = p.tiles["cpu"][0]
+    say("dashboard shows live CPU", ring.value is not None and ring.text.endswith("%"), ring.text)
+
+
+def wayland():
+    return bool(os.environ.get("WAYLAND_DISPLAY")) and os.environ.get("GDK_BACKEND") != "x11"
 
 
 def s_crosshair():
     p = go("crosshair")
+    if wayland():
+        p.toggle()
+        wait(1.5)
+        layers = sh("hyprctl", "layers")
+        say("crosshair overlay is a layer-shell overlay surface", "retweaks-crosshair" in layers,
+            "found in hyprctl layers" if "retweaks-crosshair" in layers else "not in hyprctl layers")
+        print("SHOT crosshair-on", flush=True)
+        wait(4)
+        p.toggle()
+        wait(1)
+        say("crosshair hides again", "retweaks-crosshair" not in sh("hyprctl", "layers"))
+        binds = sh("hyprctl", "binds")
+        say("F9 bound in Hyprland", "F9" in binds)
+        return
     p.toggle()
     wait(1.5)
     shown = p.overlay is not None and p.overlay.get_visible()
@@ -111,6 +130,17 @@ def s_crosshair():
 
 def s_display():
     p = go("display")
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and wayland():
+        from retweaks.pages.display import hypr_query, hypr_set
+        outs, err = hypr_query()
+        o = outs[0]
+        say("Hyprland monitors and modes read", len(o["modes"]) > 1, f"{o['output']} {o['current']} @ {o['refresh']} Hz, "
+            f"{len(o['modes'])} modes")
+        # re-apply the current mode through hyprctl eval (no visible change for others using this VM)
+        ok, err = hypr_set(o, o["current"][0], o["current"][1], o["refresh"])
+        after, _ = hypr_query()
+        say("set a mode through hyprctl eval", ok and after[0]["current"] == o["current"], err)
+        return
     from retweaks.pages.display import query
     outs, _ = query()
     o = outs[0]
@@ -184,7 +214,8 @@ def s_clicker():
     p.start()
     until(lambda: not p.running, 10)
     until(lambda: p.test is None, 8)
-    say("auto clicker -> CPS test", "clicks per second" in p.test_lbl.get_text(), p.test_lbl.get_text())
+    say("auto clicker -> CPS test", "clicks per second" in p.test_lbl.get_text(), p.test_lbl.get_text()
+        + (" (X11 client via XWayland)" if os.environ.get("GDK_BACKEND") == "x11" else ""))
     print("SHOT clicker", flush=True)
 
 
@@ -203,6 +234,11 @@ def s_audio():
 
 def s_daily():
     p = go("daily")
+    if wayland() and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        p._set_color = lambda rgb: RES.append(("colour picker (hyprctl cursorpos + grim)", True)) or print(
+            f"PASS colour picker (hyprctl cursorpos + grim) - {rgb}", flush=True)
+        p.pick_screen()
+        wait(4)
     p.awake.set_active(True)
     wait(1.5)
     inh = sh("systemd-inhibit", "--list", "--no-pager")
@@ -352,10 +388,44 @@ def s_tour():
     say("welcome tour works with the keyboard", settings().get("welcome_done") is True)
 
 
+def s_ai():
+    """Local AI: install Ollama (Arch repo), start it as the user, download a small model, ask with PC facts."""
+    from retweaks.core import ai
+    from retweaks import ui as rui
+    rui.confirm = lambda *a, **k: True
+    p = go("ai")
+    if not ai.installed():
+        p.install()
+        until(lambda: ai.installed(), 600)
+    say("Ollama installed from the distribution's repository", ai.installed())
+    until(lambda: ai.running(), 30)
+    say("Ollama runs as this user (started by ReTweaks)", bool(ai.running()), str(ai.running()))
+    idx = [m[0] for m in ai.MODELS].index("qwen2.5:0.5b")
+    p.dl.set_active(idx)
+    p.download()
+    until(lambda: any(m["name"].startswith("qwen2.5:0.5b") for m in ai.models()) and not p.prog.get_visible(), 900)
+    say("model downloaded", any(m["name"].startswith("qwen2.5:0.5b") for m in ai.models()), p.status.get_text())
+    p.refresh()
+    wait(2)
+    names = [r[0] for r in p.model.get_model()]
+    if "qwen2.5:0.5b" in names:
+        p.model.set_active(names.index("qwen2.5:0.5b"))
+    p.use_ctx.set_active(True)
+    p.ask("In one sentence: how much RAM does my PC have and is it enough for gaming?")
+    print("SHOT ai-answering", flush=True)
+    ok = until(lambda: not p.busy, 300)
+    reply = p.history[-1]["content"] if p.history else ""
+    say("AI answers with the PC facts", ok and len(reply) > 10, reply[:140].replace(chr(10), " "))
+    ctx = ai.context()
+    say("context snapshot (what the AI sees)", "ram" in ctx and "cpu" in ctx, f"{len(ctx)} facts")
+    print("SHOT ai-answer", flush=True)
+    wait(3)
+
+
 STEPS = {"dashboard": s_dashboard, "crosshair": s_crosshair, "display": s_display, "bench": s_bench,
          "clicker": s_clicker, "audio": s_audio, "daily": s_daily, "theme": s_theme, "health": s_health,
          "tweaks": s_tweaks, "pages": s_pages, "snapshots": s_snapshots, "hwexport": s_hwexport,
-         "drivers": s_drivers, "ocr": s_ocr, "startup": s_startup_page, "games": s_games_page, "render": s_render, "tour": s_tour}
+         "drivers": s_drivers, "ocr": s_ocr, "startup": s_startup_page, "games": s_games_page, "render": s_render, "tour": s_tour, "ai": s_ai}
 
 for s in (sys.argv[1:] or list(STEPS)):
     try:

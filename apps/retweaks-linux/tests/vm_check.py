@@ -190,12 +190,18 @@ def games():
 
 def apps():
     from retweaks.util import root
-    ok, msg = root("apt-install", "neofetch")
-    inst = sh("dpkg-query", "-W", "-f", "${Status}", "neofetch")
-    check("App Starter install (neofetch)", ok and "installed" in inst, msg[-80:])
-    ok, msg = root("apt-remove", "neofetch")
-    check("App Starter remove", ok, msg[-60:])
-    ok, msg = root("apt-install", "bash-completion-not-in-list")
+    # a small catalogue app that isn't installed yet, so removing it afterwards leaves the system as it was
+    pkg = next((p for p in ("htop", "btop", "mpv") if subprocess.run(["sh", "-c", f"command -v {p}"]).returncode),
+               None)
+    if pkg is None:
+        check("App Starter install/remove", False, "htop, btop and mpv are all installed already; nothing to test")
+    else:
+        ok, msg = root("pkg-install", pkg)
+        inst = subprocess.run(["sh", "-c", f"command -v {pkg}"]).returncode == 0
+        check(f"App Starter install ({pkg})", ok and inst, msg[-80:])
+        ok, msg = root("pkg-remove", pkg)
+        check(f"App Starter remove ({pkg})", ok, msg[-60:])
+    ok, msg = root("pkg-install", "bash-completion-not-in-list")
     check("helper refuses packages outside the list", not ok, msg[-60:])
 
 

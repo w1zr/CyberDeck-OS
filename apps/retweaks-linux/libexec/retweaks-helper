@@ -182,6 +182,21 @@ def file_flag(fid, state):
 
 
 # ---------------------------------------------------------------- packages
+def family():
+    """'arch' or 'debian' (decided by the package manager that exists)."""
+    if Path("/usr/bin/pacman").exists():
+        return "arch"
+    if Path("/usr/bin/apt-get").exists():
+        return "debian"
+    fail("Unsupported Linux: ReTweaks manages packages with apt (Debian/Ubuntu) or pacman (Arch).")
+
+
+def _names(v):
+    if isinstance(v, dict):
+        return v.get(family(), [])
+    return v or []
+
+
 def allowed_packages():
     try:
         data = json.loads(APPS_FILE.read_text())
@@ -189,31 +204,102 @@ def allowed_packages():
         fail("The app list is missing.")
     pk = set()
     for a in data.get("apps", []):
-        pk.update(a.get("packages", []))
-    pk.update(data.get("extra_allowed", []))
+        pk.update(_names(a.get("packages")))
+    pk.update(_names(data.get("extra_allowed")))
     return pk
 
 
-def apt_install(pkgs):
+def _check_pkgs(pkgs):
     allowed = allowed_packages()
     for p in pkgs:
         if not PKG_RE.match(p) or p not in allowed:
             fail(f"Not an allowed package: {p}")
-    rc, so, se = run(["apt-get", "install", "-y", "--no-install-recommends", *pkgs], timeout=3600)
-    if rc != 0 and ("Unable to locate" in se or "has no installation candidate" in se or "404" in se):
-        run(["apt-get", "update"], timeout=900)
+
+
+def pkg_install(pkgs):
+    _check_pkgs(pkgs)
+    if family() == "arch":
+        # --needed: never reinstall; no -Sy on its own (partial upgrades break Arch systems)
+        rc, so, se = run(["pacman", "-S", "--needed", "--noconfirm", *pkgs], timeout=3600)
+        if rc != 0 and ("404" in se or "failed retrieving" in se or "could not be found" in se.lower()):
+            fail("The package lists are out of date. Install updates first (Health and recovery > Install updates), "
+                 "then try again.")
+    else:
         rc, so, se = run(["apt-get", "install", "-y", "--no-install-recommends", *pkgs], timeout=3600)
+        if rc != 0 and ("Unable to locate" in se or "has no installation candidate" in se or "404" in se):
+            run(["apt-get", "update"], timeout=900)
+            rc, so, se = run(["apt-get", "install", "-y", "--no-install-recommends", *pkgs], timeout=3600)
     if rc != 0:
         fail((se.strip() or so.strip())[-1500:])
     out(f"Installed: {' '.join(pkgs)}")
 
 
-def apt_remove(pkgs):
-    allowed = allowed_packages()
-    for p in pkgs:
-        if not PKG_RE.match(p) or p not in allowed:
-            fail(f"Not an allowed package: {p}")
-    check(["apt-get", "remove", "-y", *pkgs], f"Removed: {' '.join(pkgs)}", timeout=1800)
+def pkg_remove(pkgs):
+    _check_pkgs(pkgs)
+    if family() == "arch":
+        check(["pacman", "-R", "--noconfirm", *pkgs], f"Removed: {' '.join(pkgs)}", timeout=1800)
+    else:
+        check(["apt-get", "remove", "-y", *pkgs], f"Removed: {' '.join(pkgs)}", timeout=1800)
+
+
+def _du(path):
+    rc, so, _ = run(["du", "-sb", path])
+    return int(so.split()[0]) if rc == 0 and so else 0
+
+
+def pkg_clean():
+    cache = "/var/cache/pacman/pkg" if family() == "arch" else "/var/cache/apt/archives"
+    before = _du(cache)
+    if family() == "arch":
+        run(["pacman", "-Sc", "--noconfirm"])          # keeps the installed versions, drops the rest
+    else:
+        run(["apt-get", "clean"])
+    out(f"Package cache cleaned: {(before - _du(cache)) / 1048576:.1f} MB freed.")
+
+
+def pkg_autoremove():
+    if family() == "arch":
+        rc, so, _ = run(["pacman", "-Qdtq"])
+        orphans = so.split()
+        if not orphans:
+            out("No unused packages.")
+            return
+        check(["pacman", "-Rns", "--noconfirm", *orphans], f"Removed {len(orphans)} unused package(s): "
+              + " ".join(orphans[:30]), timeout=1800)
+    else:
+        check(["apt-get", "-y", "autoremove", "--purge"], "Unused packages removed.", timeout=1800)
+
+
+def pkg_repair():
+    if family() == "arch":
+        rc, so, se = run(["pacman", "-Dk"])
+        if rc != 0:
+            fail("The package database has problems:\n" + (se or so).strip()[-1500:])
+        out("Package database checked: no problems.")
+        return
+    rc1, so1, se1 = run(["dpkg", "--configure", "-a"])
+    rc2, so2, se2 = run(["apt-get", "-y", "-f", "install"], timeout=1800)
+    if rc1 or rc2:
+        fail((se1 + se2).strip()[-1500:])
+    out("Package database checked and repaired.")
+
+
+def pkg_verify():
+    if family() == "arch":
+        rc, so, se = run(["pacman", "-Qkk"], timeout=3600)
+        changed = [l for l in (so + se).splitlines() if l.startswith("warning:") and "backup file" not in l]
+    else:
+        rc, so, se = run(["dpkg", "--verify"], timeout=1800)
+        changed = [l for l in so.splitlines() if l.strip() and " c " not in l]
+    out(f"{len(changed)} changed package file(s) (config files are skipped).\n" + "\n".join(changed[:200]))
+
+
+def pkg_upgrade():
+    if family() == "arch":
+        check(["pacman", "-Syu", "--noconfirm"], "Updates installed.", timeout=7200)
+    else:
+        run(["apt-get", "update"])
+        check(["apt-get", "-y", "upgrade"], "Updates installed.", timeout=7200)
 
 
 # ---------------------------------------------------------------- process priority
@@ -234,12 +320,17 @@ def renice(pid, nice):
 
 
 # ---------------------------------------------------------------- main
+# Older action names from ReTweaks 1.0 (Ubuntu only) still work.
+ALIASES = {"apt-clean": "pkg-clean", "apt-autoremove": "pkg-autoremove", "dpkg-verify": "pkg-verify",
+           "apt-upgrade": "pkg-upgrade", "apt-install": "pkg-install", "apt-remove": "pkg-remove"}
+
+
 def main(argv):
     if os.geteuid() != 0:
         fail("The ReTweaks helper must run as root (through pkexec).")
     if not argv:
         fail("No action.")
-    a, args = argv[0], argv[1:]
+    a, args = ALIASES.get(argv[0], argv[0]), argv[1:]
     if a == "sysctl-set" and len(args) == 2:
         sysctl_set(*args)
     elif a == "sysctl-unset" and len(args) in (1, 2):
@@ -252,39 +343,27 @@ def main(argv):
         file_flag(*args)
     elif a == "flush-dns":
         check(["resolvectl", "flush-caches"], "DNS cache flushed.")
-    elif a == "apt-clean":
-        rc, so, _ = run(["du", "-sb", "/var/cache/apt/archives"])
-        before = int(so.split()[0]) if rc == 0 and so else 0
-        run(["apt-get", "clean"])
-        rc, so, _ = run(["du", "-sb", "/var/cache/apt/archives"])
-        after = int(so.split()[0]) if rc == 0 and so else 0
-        out(f"Package cache cleaned: {(before - after) / 1048576:.1f} MB freed.")
-    elif a == "apt-autoremove":
-        check(["apt-get", "-y", "autoremove", "--purge"], "Unused packages removed.", timeout=1800)
+    elif a == "pkg-clean":
+        pkg_clean()
+    elif a == "pkg-autoremove":
+        pkg_autoremove()
     elif a == "journal-vacuum":
         check(["journalctl", "--vacuum-size=100M"], "System log trimmed to 100 MB.")
     elif a == "fstrim":
         check(["fstrim", "-av"], "TRIM finished.")
     elif a == "pkg-repair":
-        rc1, so1, se1 = run(["dpkg", "--configure", "-a"])
-        rc2, so2, se2 = run(["apt-get", "-y", "-f", "install"], timeout=1800)
-        if rc1 or rc2:
-            fail((se1 + se2).strip()[-1500:])
-        out("Package database checked and repaired.")
-    elif a == "dpkg-verify":
-        rc, so, se = run(["dpkg", "--verify"], timeout=1800)
-        changed = [l for l in so.splitlines() if l.strip() and " c " not in l]
-        out(f"{len(changed)} changed package file(s) (config files are skipped).\n" + "\n".join(changed[:200]))
-    elif a == "apt-update":
-        check(["apt-get", "update"], "Package lists updated.")
-    elif a == "apt-upgrade":
-        run(["apt-get", "update"])
-        check(["apt-get", "-y", "upgrade"], "Updates installed.", timeout=7200)
-    elif a == "apt-install" and args:
-        apt_install(args)
-    elif a == "apt-remove" and args:
-        apt_remove(args)
+        pkg_repair()
+    elif a == "pkg-verify":
+        pkg_verify()
+    elif a == "pkg-upgrade":
+        pkg_upgrade()
+    elif a == "pkg-install" and args:
+        pkg_install(args)
+    elif a == "pkg-remove" and args:
+        pkg_remove(args)
     elif a == "drivers-install":
+        if family() != "debian":
+            fail("Automatic driver install uses ubuntu-drivers (Ubuntu only).")
         check(["ubuntu-drivers", "install"], "Recommended drivers installed. Restart to use them.", timeout=7200)
     elif a == "renice" and len(args) == 2:
         renice(*args)

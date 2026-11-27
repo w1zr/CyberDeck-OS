@@ -6,6 +6,7 @@ import time
 from gi.repository import GLib, Gtk
 
 from .. import ui
+from .ai import help_button
 from ..core import bench, renderbench
 from ..util import have, log_activity, root
 
@@ -20,7 +21,8 @@ class Benchmark(ui.Page):
         c = self.card("CPU benchmark", f"SHA-256 hashing for {bench.SECONDS} s on one thread, then on every thread. "
                                        "Higher is better.")
         self.cpu_btn = ui.button("Run CPU benchmark", self.run_cpu, "rt-primary")
-        c.add(self.cpu_btn)
+        c.add(ui.hbox(self.cpu_btn, help_button(self, "My games have low or stuttering FPS. Based on my PC, what "
+                                                      "should I check or change first?")))
         r = self.card("4D render benchmark", "WebGL at 1280x720 in Firefox: 2 s warm-up and 20 s measured. "
                                              "Score = average FPS x 100. The result comes back here.")
         r.add(ui.button("Start render benchmark", self.run_render))
@@ -34,7 +36,7 @@ class Benchmark(ui.Page):
                       "launch options to  mangohud %command%  . Other games: run  mangohud <program>  .")
         self.mango_state = ui.label("", "rt-sub")
         m.add(self.mango_state)
-        self.install_btn = ui.button("Install MangoHud (Ubuntu archive)", self.install_mango)
+        self.install_btn = ui.button("Install MangoHud", self.install_mango)
         m.add(self.install_btn)
         cur = bench.read_mango_conf() or {"fps", "frametime", "cpu_stats", "gpu_stats", "ram"}
         self.checks = {}
@@ -117,7 +119,7 @@ class Benchmark(ui.Page):
         self.install_btn.set_visible(not ok)
 
     def install_mango(self):
-        self.run_root(root, "apt-install", "mangohud", "mesa-utils", busy="Installing MangoHud...",
+        self.run_root(root, "pkg-install", "mangohud", "mesa-utils", busy="Installing MangoHud...",
                       then=lambda ok, m: self._mango_state())
 
     def save_conf(self):

@@ -12,6 +12,8 @@ install -m 0755 "$SRC/libexec/retweaks-helper" "$D/usr/libexec/retweaks/retweaks
 install -m 0644 "$SRC/data/apps.json" "$SRC/data/crosshair-gallery.json" "$D/usr/share/retweaks/"
 install -d "$D/usr/share/retweaks/icons"
 install -m 0644 "$SRC/data/icons/retweaks.svg" "$SRC/data/icons/logo-chip.svg" "$D/usr/share/retweaks/icons/"
+install -d "$D/usr/share/retweaks/icons/nav"
+install -m 0644 "$SRC"/data/icons/nav/*.png "$D/usr/share/retweaks/icons/nav/"
 install -D -m 0644 "$SRC/data/icons/retweaks.svg" "$D/usr/share/icons/hicolor/scalable/apps/retweaks.svg"
 install -D -m 0644 "$SRC/data/retweaks.desktop" "$D/usr/share/applications/retweaks.desktop"
 install -D -m 0644 "$SRC/data/polkit/org.cyberdeck.retweaks.policy" \

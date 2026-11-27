@@ -119,6 +119,14 @@ def disks():
 
 def monitors():
     out = []
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and have("hyprctl"):
+        import json
+        rc, txt, _ = run(["hyprctl", "-j", "monitors"], timeout=10)
+        if rc == 0:
+            for m in json.loads(txt):
+                out.append({"output": m["name"], "primary": m.get("focused", False), "width": m["width"],
+                            "height": m["height"], "refresh": round(m.get("refreshRate", 0), 2)})
+            return out
     if not have("xrandr") or not os.environ.get("DISPLAY"):
         return out
     rc, txt, _ = run(["xrandr", "--query"], timeout=10)

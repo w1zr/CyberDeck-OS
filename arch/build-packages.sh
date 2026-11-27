@@ -27,6 +27,8 @@ for dir in /src/arch/pkg/*/; do
 done
 # CyberDeck's own desktop package, from this repository (every build is a new version)
 bash /src/arch/build-desktop-pkg.sh
+# ReTweaks for Linux (optional app, apps/retweaks-linux): offered by the installer and Settings
+bash /src/arch/build-retweaks-pkg.sh
 rm -f "$REPO"/cyberdeck.db* "$REPO"/cyberdeck.files*
 repo-add -q "$REPO/cyberdeck.db.tar.gz" "$REPO"/*.pkg.tar.zst
 log "Local repo: $(ls "$REPO"/*.pkg.tar.zst | xargs -n1 basename | tr '\n' ' ')"

@@ -4,7 +4,8 @@ import shutil
 from .. import ui
 from ..util import have, run
 
-SHORTCUTS = [("Task Manager", ["xfce4-taskmanager"]), ("Terminal", ["xfce4-terminal"]), ("Files", ["thunar"]),
+SHORTCUTS = [("CyberDeck Settings", ["cyberdeck-settings"]), ("Terminal", ["kitty"]), ("Files", ["nautilus"]),
+             ("Task Manager", ["xfce4-taskmanager"]), ("Terminal", ["xfce4-terminal"]), ("Files", ["thunar"]),
              ("Text editor", ["mousepad"]), ("Settings", ["xfce4-settings-manager"]),
              ("Display", ["xfce4-display-settings"]), ("Power", ["xfce4-power-manager-settings"]),
              ("Sound", ["pavucontrol"]), ("Network connections", ["nm-connection-editor"]),
@@ -47,8 +48,10 @@ class Tools(ui.Page):
         fb = Gtk.FlowBox()
         fb.set_selection_mode(Gtk.SelectionMode.NONE)
         fb.set_max_children_per_line(6)
+        seen = set()
         for name, cmd in SHORTCUTS:
-            if have(cmd[0]):
+            if have(cmd[0]) and name not in seen:
+                seen.add(name)
                 fb.add(ui.button(name, lambda c=cmd: self.say(*reversed(ui.launch(c)))))
         s.add(fb)
         rp = self.card("Reports (read-only)")

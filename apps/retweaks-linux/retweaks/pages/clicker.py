@@ -54,14 +54,23 @@ class Clicker(ui.Page):
         self.stop_evt = threading.Event()
         self.running = False
         self._apply(settings().get("autoclicker") or {})
+        from ..core import hotkeys
         if X is None:
             self.say("python3-xlib isn't installed, so the auto clicker can't click.", False)
+        elif hotkeys.mode() == "hyprland":
+            hotkeys.set_bind("clicker", "F6", "retweaks --clicker")
+            hotkeys.set_bind("clickerstop", "F8", "retweaks --clicker-stop")
+        elif hotkeys.mode() == "manual":
+            self.say("Wayland: add shortcuts that run 'retweaks --clicker' (start/stop) and 'retweaks --clicker-stop'.")
         else:
             lst = x11keys.listener()
             ok1, m1 = lst.grab("F6", self.toggle)
             ok2, m2 = lst.grab("F8", self.stop)
             if not (ok1 and ok2):
                 self.say(f"Hotkeys: {m1} {m2}", False)
+        if hotkeys.mode() != "x11":
+            a.add(ui.label("Wayland: clicks are sent through XWayland, so they reach X11 apps and games (Steam/Proton "
+                           "games run on XWayland). Native Wayland windows don't accept simulated clicks.", "rt-warn"))
 
         m = self.card("Mouse tests")
         self.area = Gtk.EventBox()
@@ -128,7 +137,11 @@ class Clicker(ui.Page):
         self.say("Move the mouse to the spot; reading it in 3 s...")
 
         def read():
-            _, x, y, _ = Gdk.Display.get_default().get_default_seat().get_pointer().get_position()
+            pos = ui.pointer_position()
+            if pos is None:
+                self.say("Couldn't read the pointer position.", False)
+                return False
+            x, y = pos
             self.px.set_value(x)
             self.py.set_value(y)
             self.fixed.set_active(True)
@@ -151,7 +164,9 @@ class Clicker(ui.Page):
         self.stop_evt.clear()
         self.running = True
         self.start_btn.set_label("Stop (F6)")
-        x11keys.listener().grab("Escape", self.stop)
+        from ..core import hotkeys
+        if hotkeys.mode() == "x11":
+            x11keys.listener().grab("Escape", self.stop)
         threading.Thread(target=self._run, args=(c,), daemon=True).start()
         log_activity("Auto clicker started")
 
@@ -196,7 +211,9 @@ class Clicker(ui.Page):
 
     def _stopped(self, msg):
         self.running = False
-        x11keys.listener().ungrab("Escape")
+        from ..core import hotkeys
+        if hotkeys.mode() == "x11":
+            x11keys.listener().ungrab("Escape")
         self.start_btn.set_label("Start (F6)")
         self.state.set_text(msg)
         log_activity(f"Auto clicker: {msg}")
