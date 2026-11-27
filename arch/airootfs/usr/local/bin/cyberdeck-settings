@@ -924,6 +924,40 @@ class Settings(Adw.ApplicationWindow):
         g.add(lock)
         page.add(g)
 
+        g = Adw.PreferencesGroup(title="Boot menu",
+                                 description="The menu before CyberDeck starts. It matters when you dual "
+                                             "boot (e.g. with Windows); asks for your password")
+        cur = {"THEME": "cyberdeck", "SHOW": "auto"}
+        try:
+            with open("/etc/cyberdeck/boot-menu", encoding="utf-8") as f:
+                for line in f:
+                    k, _, v = line.strip().partition("=")
+                    cur[k] = v
+        except OSError:
+            pass
+        self.boot_show = Adw.ComboRow(title="Show the boot menu",
+                                      subtitle="Hidden menus still open with Shift or Esc at start-up")
+        self.boot_shows = [("auto", "Only when dual booting"), ("always", "Always"), ("never", "Never")]
+        self.boot_show.set_model(Gtk.StringList.new([l for _, l in self.boot_shows]))
+        self.boot_show.set_selected(max(0, [v for v, _ in self.boot_shows].index(cur.get("SHOW", "auto"))
+                                        if cur.get("SHOW") in [v for v, _ in self.boot_shows] else 0))
+        g.add(self.boot_show)
+        self.boot_theme = Adw.ComboRow(title="Boot menu theme")
+        self.boot_themes = [(t, l) for t, l in (("cyberdeck", "CyberDeck"), ("minegrub", "MineGrub (Minecraft style)"),
+                                                 ("catppuccin-mocha", "Catppuccin"))
+                            if os.path.isfile(f"/usr/share/grub/themes/{t}/theme.txt")]
+        self.boot_theme.set_model(Gtk.StringList.new([l for _, l in self.boot_themes]))
+        ids = [t for t, _ in self.boot_themes]
+        if cur.get("THEME") in ids:
+            self.boot_theme.set_selected(ids.index(cur["THEME"]))
+        g.add(self.boot_theme)
+        row = Adw.ActionRow(title="Apply", subtitle="Rewrites the boot menu (a few seconds)")
+        b = Gtk.Button(label="Apply", valign=Gtk.Align.CENTER)
+        b.connect("clicked", self.apply_boot_menu)
+        row.add_suffix(b)
+        g.add(row)
+        page.add(g)
+
         g = Adw.PreferencesGroup(title="Your setup",
                                  description="One file with your settings, theme and wallpaper: keep it "
                                              "as a backup, take it to another computer or share it")
@@ -1034,6 +1068,25 @@ class Settings(Adw.ApplicationWindow):
         self.set_theme(tid)
         self.refresh()
         self.toast(f"Saved and using {safe}")
+
+    def apply_boot_menu(self, _btn):
+        if os.path.isdir("/run/archiso"):
+            self.toast("The boot menu is set when you install CyberDeck")
+            return
+        show = self.boot_shows[self.boot_show.get_selected()][0]
+        theme = self.boot_themes[self.boot_theme.get_selected()][0] if self.boot_themes else "cyberdeck"
+        self.toast("Updating the boot menu...")
+
+        def done(p, res):
+            try:
+                p.wait_finish(res)
+                ok = p.get_exit_status() == 0
+            except GLib.Error:
+                ok = False
+            self.toast("Boot menu updated" if ok else "The boot menu wasn't changed")
+        proc = Gio.Subprocess.new(["pkexec", "/usr/local/lib/cyberdeck/boot-menu", "--theme", theme,
+                                   "--show", show], Gio.SubprocessFlags.NONE)
+        proc.wait_async(None, done)
 
     def export_setup(self, _btn):
         d = Gtk.FileDialog(title="Save your setup", initial_name="my-cyberdeck-setup.cyberdeck")

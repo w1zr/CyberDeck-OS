@@ -12,6 +12,10 @@ xdg-desktop-portal-hyprland # screen sharing, file pickers
 xdg-desktop-portal-gtk
 hyprlock                    # lock screen
 plymouth                    # CyberDeck boot splash (installed systems)
+os-prober                   # finds Windows/other systems so the boot menu offers them (dual boot)
+ntfs-3g                     # reads Windows disks (os-prober, and your files)
+grub-theme-minegrub         # optional boot menu themes (built from upstream source, arch/pkg)
+grub-theme-catppuccin
 swaylock                    # backup lock screen for graphics where hyprlock crashes (VMs)
 hypridle                    # lock / screen off when idle
 swaybg                      # wallpapers (shared-memory; hyprpaper failed on VM graphics)

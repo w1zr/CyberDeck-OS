@@ -1,0 +1,22 @@
+# CyberDeck OS: Catppuccin Mocha GRUB boot menu theme (optional; picked in the installer or in
+# CyberDeck Settings > System > Boot menu). Built from the official upstream release with a
+# pinned checksum. Upstream: https://github.com/catppuccin/grub (MIT)
+pkgname=grub-theme-catppuccin
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Catppuccin Mocha GRUB theme"
+arch=('any')
+url="https://github.com/catppuccin/grub"
+license=('MIT')
+depends=('grub')
+source=("catppuccin-grub-${pkgver}.tar.gz::https://github.com/catppuccin/grub/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('9a2c022929e405b9dfc8fed60d95e1b66c461ae15d96d81b259a3914aca5f8e9')
+
+package() {
+  cd "grub-${pkgver}"
+  install -d "$pkgdir/usr/share/grub/themes"
+  cp -r src/catppuccin-mocha-grub-theme "$pkgdir/usr/share/grub/themes/catppuccin-mocha"
+  # the installer's preview picture
+  install -Dm644 assets/grub-mocha.png "$pkgdir/usr/share/grub/themes/catppuccin-mocha/preview.png"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

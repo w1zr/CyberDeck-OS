@@ -1,0 +1,50 @@
+#!/bin/bash
+# The boot menu (GRUB): when it shows and how it looks. Run as root (the installer, or CyberDeck
+# Settings > System > Boot menu through pkexec).
+#   boot-menu [--theme cyberdeck|minegrub|catppuccin-mocha] [--show auto|always|never] [--no-update]
+#   --show auto    (default) show the menu only when another system (e.g. Windows) is found -
+#                  dual boot; otherwise start CyberDeck straight away (hold Shift or Esc to see it)
+#   --show always  a 5-second menu every start;  --show never  never (hold Shift or Esc)
+#   --no-update    only write /etc/default/grub (the installer's bootloader step runs grub-mkconfig)
+# Your choice is kept in /etc/cyberdeck/boot-menu.
+set -euo pipefail
+CONF=/etc/cyberdeck/boot-menu
+THEMES=/usr/share/grub/themes
+mkdir -p /etc/cyberdeck
+theme="" show="" update=1
+[ -f "$CONF" ] && . "$CONF" 2>/dev/null || true
+theme=${THEME:-cyberdeck}; show=${SHOW:-auto}
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --theme) theme=${2:-}; shift 2 ;;
+        --show) show=${2:-}; shift 2 ;;
+        --no-update) update=0; shift ;;
+        *) echo "unknown option: $1" >&2; exit 2 ;;
+    esac
+done
+[[ "$theme" =~ ^[a-z0-9-]+$ ]] && [ -f "$THEMES/$theme/theme.txt" ] || theme=cyberdeck
+case "$show" in auto|always|never) ;; *) show=auto ;; esac
+printf 'THEME=%s\nSHOW=%s\n' "$theme" "$show" > "$CONF"
+
+G=/etc/default/grub
+[ -f "$G" ] || exit 0
+setkey() { sed -i "/^$1=/d" "$G"; echo "$1=$2" >> "$G"; }
+setkey GRUB_THEME "$THEMES/$theme/theme.txt"
+setkey GRUB_DISABLE_OS_PROBER false          # find Windows and other systems for dual boot
+
+others=0
+if [ "$show" = auto ] && command -v os-prober >/dev/null 2>&1; then
+    others=$(os-prober 2>/dev/null | grep -c . || true)
+fi
+if [ "$show" = always ] || { [ "$show" = auto ] && [ "$others" -gt 0 ]; }; then
+    setkey GRUB_TIMEOUT 5
+    setkey GRUB_TIMEOUT_STYLE menu
+else
+    setkey GRUB_TIMEOUT 0                    # straight into CyberDeck; Shift or Esc shows the menu
+    setkey GRUB_TIMEOUT_STYLE hidden
+fi
+
+if [ "$update" = 1 ] && [ -d /boot/grub ]; then
+    grub-mkconfig -o /boot/grub/grub.cfg
+fi
+echo "boot menu: theme $theme, shown: $show$( [ "$show" = auto ] && echo " ($others other system(s) found)")"

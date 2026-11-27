@@ -1,0 +1,22 @@
+# CyberDeck OS: MineGrub, a Minecraft-style GRUB boot menu theme (optional; picked in the
+# installer or in CyberDeck Settings > System > Boot menu). Built from the official upstream
+# release with a pinned checksum. Upstream: https://github.com/Lxtharia/minegrub-theme (MIT)
+pkgname=grub-theme-minegrub
+pkgver=3.1.0
+pkgrel=1
+pkgdesc="MineGrub: a Minecraft-style GRUB theme"
+arch=('any')
+url="https://github.com/Lxtharia/minegrub-theme"
+license=('MIT')
+depends=('grub')
+source=("minegrub-${pkgver}.tar.gz::https://github.com/Lxtharia/minegrub-theme/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('127ee3b112014dd6b26e2316ccd018084c300ecf5c401d6047efd0d5d4705112')
+
+package() {
+  cd "minegrub-theme-${pkgver}"
+  install -d "$pkgdir/usr/share/grub/themes"
+  cp -r minegrub "$pkgdir/usr/share/grub/themes/minegrub"
+  # the installer's preview picture
+  install -Dm644 resources/preview_minegrub.png "$pkgdir/usr/share/grub/themes/minegrub/preview.png"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

@@ -55,7 +55,11 @@ The live desktop starts on its own and runs from the stick. Nothing is installed
    tools (Nmap, Wireshark, Metasploit, Hashcat, Ghidra and more - only for systems you own or
    may test). All from Arch's official repositories; this needs an internet connection, and
    anything you skip can be added later in CyberDeck Settings > Apps.
-6. When it finishes, restart and remove the USB stick.
+6. **Boot menu:** pick its look - CyberDeck, MineGrub (Minecraft style) or Catppuccin. The menu
+   only shows when you dual boot (another system such as Windows is found); otherwise CyberDeck
+   starts straight away (hold Shift or Esc while starting to see it). Change it later in
+   CyberDeck Settings > System > Boot menu.
+7. When it finishes, restart and remove the USB stick.
 
 The installed system asks for your password on the CyberDeck sign-in screen. The live session's
 auto-login, the Install button and the installer itself are removed during installation.

@@ -15,6 +15,8 @@ for i in 1 2 3; do pacman -Syu --noconfirm --needed archiso python python-cairo 
 P=/work/profile
 rm -rf "$P" /work/w
 cp -a /usr/share/archiso/configs/releng "$P"
+# a stalled mirror used to fail the whole build ("Operation too slow"): wait instead
+grep -q '^DisableDownloadTimeout' "$P/pacman.conf" || sed -i '/^\[options\]/a DisableDownloadTimeout' "$P/pacman.conf"
 
 log "Building CyberDeck's own packages from source (local repo)"
 bash /src/arch/build-packages.sh

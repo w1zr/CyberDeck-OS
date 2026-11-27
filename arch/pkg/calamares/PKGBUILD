@@ -9,7 +9,7 @@
 
 pkgname=calamares
 pkgver=3.4.3
-pkgrel=2
+pkgrel=3
 pkgdesc="Distribution-independent installer framework (CyberDeck OS build)"
 arch=('x86_64')
 url="https://codeberg.org/Calamares/calamares"
@@ -39,7 +39,7 @@ prepare() {
 
 build() {
   local _skip=(dracut dracutlukscfg dummycpp dummyprocess dummypython dummypythonqt
-               initramfs initramfscfg interactiveterminal packagechooser packagechooserq
+               initramfs initramfscfg interactiveterminal packagechooserq
                services-openrc)
   cmake -B build -S "calamares-${pkgver}" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
