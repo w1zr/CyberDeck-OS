@@ -19,6 +19,9 @@ Rectangle {
     readonly property string iconFont: "JetBrainsMono Nerd Font"
     property bool busy: false
     property bool awake: false             // false: resting clock; true: sign-in
+    // 0..1 while signing in: the card zooms out of the way and the screen dims, then the desktop
+    // (CyberDeck's welcome animation) continues from the same dark colour
+    property real exitT: 0
     readonly property var ease: [0.05, 0.7, 0.1, 1, 1, 1]      // arriving things slow into place
 
     function wake() {
@@ -132,8 +135,9 @@ Rectangle {
         id: card
         width: 380; height: col.implicitHeight + 40
         anchors.horizontalCenter: parent.horizontalCenter
-        y: parent.height * 0.42 + (root.awake ? 0 : 30)
-        opacity: root.awake ? 1 : 0
+        y: parent.height * 0.42 + (root.awake ? 0 : 30) - 24 * root.exitT
+        opacity: (root.awake ? 1 : 0) * (1 - root.exitT)
+        scale: 1 + 0.08 * root.exitT
         visible: opacity > 0
         Behavior on y { NumberAnimation { duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: root.ease } }
         Behavior on opacity { NumberAnimation { duration: 320 } }
@@ -242,12 +246,22 @@ Rectangle {
         if (root.busy) return
         root.busy = true
         message.error = ""
-        sddm.login(root.userName(), password.text, session.currentIndex)
+        leave.start()
     }
+    SequentialAnimation {                  // Enter: animate out, then sign in
+        id: leave
+        NumberAnimation { target: root; property: "exitT"; to: 1; duration: 520
+                          easing.type: Easing.BezierSpline; easing.bezierCurve: [0.3, 0, 0.8, 0.15, 1, 1] }
+        ScriptAction { script: sddm.login(root.userName(), password.text, session.currentIndex) }
+    }
+    NumberAnimation { id: comeBack; target: root; property: "exitT"; to: 0; duration: 380
+                      easing.type: Easing.BezierSpline; easing.bezierCurve: root.ease }
 
     Connections {
         target: sddm
         function onLoginFailed() {
+            leave.stop()
+            comeBack.start()
             root.busy = false
             password.text = ""
             message.error = "Wrong password. Try again."
@@ -330,4 +344,12 @@ Rectangle {
     }
 
     Component.onCompleted: root.forceActiveFocus()
+
+    Rectangle {                            // fades in as you sign in; the desktop starts from it
+        anchors.fill: parent
+        color: "#0e1014"
+        opacity: root.exitT
+        visible: opacity > 0
+        z: 100
+    }
 }

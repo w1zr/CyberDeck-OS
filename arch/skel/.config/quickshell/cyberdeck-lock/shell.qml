@@ -73,8 +73,8 @@ ShellRoot {
         onCompleted: result => {
             root.busy = false;
             if (result === PamResult.Success) {
-                lock.locked = false;
-                quitTimer.start();
+                root.unlocking = true;                 // the lock screen animates away first
+                unlockTimer.start();
             } else {
                 root.fails++;
                 root.error = "Wrong password";
@@ -88,6 +88,8 @@ ShellRoot {
         }
     }
     Timer { id: quitTimer; interval: 150; onTriggered: Qt.quit() }
+    property bool unlocking: false
+    Timer { id: unlockTimer; interval: 460; onTriggered: { lock.locked = false; quitTimer.start(); } }
     Process {
         id: confirm
         command: ["touch", Quickshell.env("XDG_RUNTIME_DIR") + "/cyberdeck-locked"]
@@ -119,6 +121,15 @@ ShellRoot {
                 id: content
                 anchors.fill: parent
                 opacity: 0
+                // unlocking: the clock and field rise and fade, the picture brightens back to the desktop
+                states: State {
+                    when: root.unlocking
+                    PropertyChanges { target: content; opacity: 0; scale: 1.06 }
+                }
+                transitions: Transition {
+                    NumberAnimation { properties: "opacity,scale"; duration: 420
+                                      easing.type: Easing.BezierSpline; easing.bezierCurve: [0.3, 0, 0.8, 0.15, 1, 1] }
+                }
                 Component.onCompleted: fadeIn.start()
                 NumberAnimation { id: fadeIn; target: content; property: "opacity"; to: 1; duration: 420
                                   easing.type: Easing.BezierSpline; easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1] }
