@@ -127,7 +127,7 @@ PanelWindow {
             spacing: 8
 
             DockButton {                         // the CyberDeck Menu
-                image: Theme.logo
+                glyph: ""
                 onClicked: Popups.menuOpen = !Popups.menuOpen
             }
             Rectangle { width: 1; height: dock.base - 14; anchors.verticalCenter: parent.verticalCenter; color: Theme.line }

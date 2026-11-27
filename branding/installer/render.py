@@ -37,38 +37,25 @@ def bg(c):
 
 
 def mark(c, cx, cy, s):
-    """The CyberDeck mark: three fanned cards (a deck), the front one amber with a >_ prompt.
-    s = overall height. Same shape as branding/logo-mark.svg."""
-    def card(deg):
-        c.save()
-        c.translate(-70, 50); c.rotate(math.radians(deg)); c.translate(70, -50)
-        r, x, y, w, h = 20, -70, -50, 140, 100
-        c.new_sub_path()
-        c.arc(x + w - r, y + r, r, -math.pi / 2, 0)
-        c.arc(x + w - r, y + h - r, r, 0, math.pi / 2)
-        c.arc(x + r, y + h - r, r, math.pi / 2, math.pi)
-        c.arc(x + r, y + r, r, math.pi, 1.5 * math.pi)
-        c.close_path()
+    """The CyberDeck mark "Signal": two nested circuit-trace C's ending in solder pads (same shape
+    as branding/logo-mark.svg). s = overall height."""
     c.save()
     c.translate(cx, cy)
-    c.scale(s / 160, s / 160)
-    c.translate(-4, -10)
-    for deg, a in ((16, 0.30), (6, 0.62)):
-        card(deg); c.set_source_rgba(1, 1, 1, a); c.fill(); c.restore()
-    card(-6)
-    c.set_source_rgb(0.910, 0.690, 0.361)          # #e8b05c
-    c.fill()
-    ink = (0.090, 0.067, 0.039)                     # #17110a
-    c.set_source_rgb(*ink)
-    c.set_line_width(15)
+    c.scale(s / 200, s / 200)
+    c.translate(-131, -128)                         # the mark's centre in its 256 box
+    c.set_source_rgb(0.431, 0.659, 1.0)             # #6ea8ff
+    c.set_line_width(18)
     c.set_line_cap(cairo.LINE_CAP_ROUND)
     c.set_line_join(cairo.LINE_JOIN_ROUND)
-    c.move_to(-42, -20); c.line_to(-18, 2); c.line_to(-42, 24)
-    c.stroke()
-    c.move_to(1, 22); c.line_to(27, 22)
-    c.set_line_width(14)
-    c.stroke()
-    c.restore()                                     # card(-6)
+    for pts in (((196, 44), (92, 44), (48, 88), (48, 168), (92, 212), (196, 212)),
+                ((168, 96), (118, 96), (98, 116), (98, 140), (118, 160), (168, 160))):
+        c.move_to(*pts[0])
+        for p in pts[1:]:
+            c.line_to(*p)
+        c.stroke()
+    for x, y, r in ((198, 44, 16), (198, 212, 16), (170, 96, 14), (170, 160, 14)):
+        c.arc(x, y, r, 0, 2 * math.pi)
+        c.fill()
     c.restore()
 
 

@@ -22,6 +22,7 @@ PanelWindow {
     property string category: "all"
     property var launches: ({})            // app id -> { n: times opened, t: last time }
     property string fullName: ""
+    property string version: ""             // VERSION_ID from /etc/os-release
     readonly property string home: Quickshell.env("HOME")
 
     function close() { Popups.menuOpen = false; }
@@ -146,6 +147,14 @@ PanelWindow {
 
     // ---------------------------------------------------------------- state files
     FileView {
+        path: "/etc/os-release"
+        printErrors: false
+        onLoaded: {
+            const m = text().match(/^VERSION_ID="?([^"\r\n]*)"?/m);
+            menu.version = m ? m[1] : "";
+        }
+    }
+    FileView {
         id: launchFile
         path: menu.home + "/.local/state/cyberdeck/launches.json"
         printErrors: false
@@ -256,15 +265,38 @@ PanelWindow {
         // ---- left: categories, then quick actions and power
         Column {
             id: side
-            anchors { left: parent.left; top: header.bottom; bottom: parent.bottom; margins: 22; topMargin: 18 }
+            anchors { left: parent.left; top: header.bottom; bottom: parent.bottom; margins: 22; topMargin: 14 }
             width: 196
-            spacing: 2
+            spacing: 0
+            Column {                                      // CyberDeck, its mark and version
+                width: side.width
+                bottomPadding: 12
+                spacing: 2
+                Image {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    source: Theme.logo
+                    sourceSize: Qt.size(48, 48)
+                    width: 48; height: 48
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: "CyberDeck"
+                    color: Theme.fg
+                    font.family: Theme.font; font.pixelSize: 17; font.weight: Font.Bold
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: menu.version !== "" ? "v" + menu.version : ""
+                    color: Theme.fgDim
+                    font.family: Theme.font; font.pixelSize: 11
+                }
+            }
             Repeater {
                 model: menu.categories
                 Rectangle {
                     required property var modelData
                     readonly property bool on: menu.query === "" && menu.category === modelData.id
-                    width: side.width; height: 36; radius: 12
+                    width: side.width; height: 33; radius: 11
                     color: on ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
                               : ca.containsMouse ? Theme.hover : "transparent"
                     Behavior on color { ColorAnimation { duration: Motion.ms(140) } }

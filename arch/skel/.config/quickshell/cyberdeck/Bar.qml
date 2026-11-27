@@ -136,14 +136,11 @@ PanelWindow {
                 MouseArea { id: installArea; anchors.fill: parent; hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor; onClicked: Sys.run("cyberdeck-install") }
             }
-            Image {                                         // CyberDeck logo: app launcher
+            BarText {                                       // the CyberDeck Menu (Super+Space)
                 visible: bar.style === "island"
-                anchors.verticalCenter: parent.verticalCenter
-                source: Theme.logo
-                sourceSize: Qt.size(20, 20)
-                width: 20; height: 20
-                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor
-                            onClicked: Popups.menuOpen = !Popups.menuOpen }
+                icon: true; accent: true
+                text: ""
+                onClicked: Popups.menuOpen = !Popups.menuOpen
             }
             BarText {
                 visible: bar.style === "island" && bar.player !== null && Config.item("media")

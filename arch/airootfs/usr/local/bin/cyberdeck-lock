@@ -17,12 +17,12 @@ in_vm() { v=$(systemd-detect-virt --vm 2>/dev/null); [ -n "$v" ] && [ "$v" != no
 swaylock_themed() {
     exec swaylock -f -F \
         --image "$HOME/.config/cyberdeck/lock-background" --scaling fill \
-        --color 120d18 --indicator-radius 90 --indicator-thickness 8 \
-        --inside-color 120d18cc --ring-color e8b05cff --key-hl-color f2ebe1ff \
-        --line-color 00000000 --separator-color 00000000 --text-color f2ebe1ff \
-        --inside-ver-color 120d18cc --ring-ver-color 8e8398ff --text-ver-color f2ebe1ff \
-        --inside-wrong-color 120d18cc --ring-wrong-color ff6b7dff --text-wrong-color ff6b7dff \
-        --inside-clear-color 120d18cc --ring-clear-color e8b05cff --text-clear-color f2ebe1ff \
+        --color 0e1014 --indicator-radius 90 --indicator-thickness 8 \
+        --inside-color 0e1014cc --ring-color 6ea8ffff --key-hl-color e8eaf0ff \
+        --line-color 00000000 --separator-color 00000000 --text-color e8eaf0ff \
+        --inside-ver-color 0e1014cc --ring-ver-color 7c8494ff --text-ver-color e8eaf0ff \
+        --inside-wrong-color 0e1014cc --ring-wrong-color ff6b81ff --text-wrong-color ff6b81ff \
+        --inside-clear-color 0e1014cc --ring-clear-color 6ea8ffff --text-clear-color e8eaf0ff \
         --font Inter --show-failed-attempts
 }
 

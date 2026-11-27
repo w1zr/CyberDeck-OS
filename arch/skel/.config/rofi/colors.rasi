@@ -1,11 +1,11 @@
 * {
-    bg: #120d18d9;
-    bg-alt: #221a2c;
-    fg: #f2ebe1;
-    fg-dim: #8e8398;
-    accent: #e8b05c;
-    accent-fg: #1a1208;
-    accent-soft: #e8b05c38;
+    bg: #0e1014d9;
+    bg-alt: #181b22;
+    fg: #e8eaf0;
+    fg-dim: #7c8494;
+    accent: #6ea8ff;
+    accent-fg: #0b1020;
+    accent-soft: #6ea8ff38;
 }
 /* letters that match your search: bold, in the accent colour */
-element-text { highlight: bold #e8b05c; }
+element-text { highlight: bold #6ea8ff; }

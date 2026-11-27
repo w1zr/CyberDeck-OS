@@ -1,6 +1,6 @@
 #!/bin/sh
 # CyberDeck theme: one color theme across window borders, bar, launcher, notifications, terminal.
-#   cyberdeck-theme <dusk|cyber|mono|...>    switch
+#   cyberdeck-theme <midnight|cyber|mono|...> switch
 #   cyberdeck-theme                             (re)apply the current theme (runs at login)
 #   cyberdeck-theme --pick                      choose from a menu (Super+T)
 #   cyberdeck-theme --list
@@ -17,7 +17,7 @@ case "${1:-}" in
                  | rofi -dmenu -i -p "Theme") || exit 0
         set -- "$(echo "$choice" | sed 's/.*(\(.*\))/\1/')" ;;
 esac
-name="${1:-$(cat "$STATE/theme" 2>/dev/null || echo dusk)}"
+name="${1:-$(cat "$STATE/theme" 2>/dev/null || echo midnight)}"
 [ -f "$THEMES/$name.theme" ] || { echo "no theme '$name' (try --list)" >&2; exit 2; }
 # shellcheck disable=SC1090
 . "$THEMES/$name.theme"
@@ -83,6 +83,8 @@ selection-foreground=$(hex "$ACCENT_FG")
 regular0=$(hex "$BG_ALT")
 bright0=$(hex "$FG_DIM")
 regular3=$(hex "$ACCENT")
+regular4=$(hex "$ACCENT")
+bright4=$(hex "$ACCENT")
 bright3=$(hex "$ACCENT")
 regular6=$(hex "$ACCENT")
 bright6=$(hex "$ACCENT")
@@ -90,11 +92,11 @@ regular7=$(hex "$FG")
 bright7=ffffff
 EOF
 
-# The CyberDeck logo in this theme's colours (bar, dock, menu): the mark's amber becomes the
-# accent and its dark ink the accent's text colour. One file per accent, so pictures refresh.
+# The CyberDeck logo in this theme's colours (bar, dock, menu): the mark's blue becomes the
+# accent. One file per accent, so pictures refresh.
 MARK=/usr/share/icons/hicolor/scalable/apps/cyberdeck-mark.svg
 if [ -f "$MARK" ]; then
-    sed -e "s/#e8b05c/${ACCENT}/gI" -e "s/#17110a/${ACCENT_FG}/gI" "$MARK" > "$STATE/logo-$(hex "$ACCENT" | tr 'A-F' 'a-f').svg"
+    sed -e "s/#6ea8ff/${ACCENT}/gI" "$MARK" > "$STATE/logo-$(hex "$ACCENT" | tr 'A-F' 'a-f').svg"
 fi
 
 # Kitty and Alacritty (new windows pick them up; Kitty windows also update live)
@@ -117,6 +119,8 @@ inactive_tab_foreground ${FG_DIM}
 color0 ${BG_ALT}
 color8 ${FG_DIM}
 color3 ${ACCENT}
+color4 ${ACCENT}
+color12 ${ACCENT}
 color11 ${ACCENT}
 color7 ${FG}
 color15 #ffffff
@@ -141,6 +145,7 @@ text = "${ACCENT_FG}"
 [colors.normal]
 black = "${BG_ALT}"
 yellow = "${ACCENT}"
+blue = "${ACCENT}"
 white = "${FG}"
 
 [colors.bright]

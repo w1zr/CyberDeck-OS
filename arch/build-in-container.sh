@@ -84,7 +84,7 @@ ID=cyberdeck
 ID_LIKE=arch
 BUILD_ID=rolling
 VERSION_ID=${VERSION}
-ANSI_COLOR="38;2;232;176;92"
+ANSI_COLOR="38;2;110;168;255"
 HOME_URL="https://archlinux.org/"
 LOGO=cyberdeck-logo
 EOF
@@ -125,7 +125,7 @@ T="$A/plymouth/themes/cyberdeck"
 mkdir -p "$T"
 cp /src/branding/plymouth/cyberdeck.plymouth /src/branding/plymouth/cyberdeck.script "$T/"
 rsvg-convert -w 150 -h 150 /src/branding/logo-mark.svg -o "$T/logo.png"
-printf '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><circle cx="6" cy="6" r="5" fill="#22d3ee"/></svg>' > /tmp/dot.svg
+printf '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><circle cx="6" cy="6" r="5" fill="#6ea8ff"/></svg>' > /tmp/dot.svg
 rsvg-convert /tmp/dot.svg -o "$T/dot.png"
 
 # Boot menu (GRUB theme): postinstall points installed systems at it
@@ -156,8 +156,8 @@ done
 
 # Live USB BIOS menu: CyberDeck picture and colours instead of Arch's
 python3 /src/branding/grub/render.py --syslinux "$P/syslinux/splash.png"
-sed -i -e 's/^MENU COLOR title .*/MENU COLOR title        1;36;44 #ff22d3ee #00000000 std/' \
-       -e 's/^MENU COLOR sel .*/MENU COLOR sel          7;37;40 #ff0d1015 #ff22d3ee all/' \
+sed -i -e 's/^MENU COLOR title .*/MENU COLOR title        1;36;44 #ff6ea8ff #00000000 std/' \
+       -e 's/^MENU COLOR sel .*/MENU COLOR sel          7;37;40 #ff0e1014 #ff6ea8ff all/' \
        -e 's/^MENU COLOR border .*/MENU COLOR border       30;44   #00000000 #00000000 none/' \
        -e 's/^MENU COLOR unsel .*/MENU COLOR unsel        37;44   #ffc9d1d9 #00000000 std/' \
        "$P/syslinux/archiso_head.cfg"

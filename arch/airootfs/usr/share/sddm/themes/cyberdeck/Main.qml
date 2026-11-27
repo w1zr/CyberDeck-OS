@@ -12,7 +12,7 @@ Rectangle {
     width: 1280; height: 800
     color: "#0b0b0c"
 
-    readonly property color accent: config.accent || "#e8b05c"
+    readonly property color accent: config.accent || "#6ea8ff"
     readonly property color fg: "#f3f4f6"
     readonly property color dim: "#9ca3af"
     readonly property string uiFont: "Inter"
@@ -159,7 +159,7 @@ Rectangle {
                 Text {
                     anchors.centerIn: parent
                     text: root.realName().charAt(0).toUpperCase()
-                    color: "#1a1208"; font.family: root.uiFont; font.pixelSize: 32; font.weight: Font.Bold
+                    color: "#0b1020"; font.family: root.uiFont; font.pixelSize: 32; font.weight: Font.Bold
                 }
             }
 
@@ -202,7 +202,7 @@ Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: password.activeFocus ? parent.width : parent.width * 0.7
                         height: 2; radius: 1
-                        color: message.error !== "" ? "#ff6b7d"
+                        color: message.error !== "" ? "#ff6b81"
                              : password.text.length > 0 ? root.accent : Qt.rgba(1, 1, 1, 0.5)
                         Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
                     }
@@ -219,7 +219,7 @@ Rectangle {
                     Text {
                         anchors.centerIn: parent
                         text: "→"
-                        color: password.text.length > 0 ? "#1a1208" : root.dim
+                        color: password.text.length > 0 ? "#0b1020" : root.dim
                         font.pixelSize: 18; font.weight: Font.Bold
                     }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.doLogin() }
@@ -231,7 +231,7 @@ Rectangle {
                 property string error: ""
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: error !== "" ? error : (keyboard.capsLock ? "Caps Lock is on" : "")
-                color: error !== "" ? "#ff6b7d" : root.accent
+                color: error !== "" ? "#ff6b81" : root.accent
                 font.family: root.uiFont; font.pixelSize: 13
                 height: 16
             }

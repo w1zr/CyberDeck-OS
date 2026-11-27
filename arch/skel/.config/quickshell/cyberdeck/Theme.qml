@@ -8,12 +8,12 @@ import Quickshell.Io
 Singleton {
     id: theme
 
-    property color bg: "#120d18"
-    property color bgAlt: "#221a2c"
-    property color fg: "#f2ebe1"
-    property color fgDim: "#8e8398"
-    property color accent: "#e8b05c"
-    property color accentFg: "#1a1208"
+    property color bg: "#0e1014"
+    property color bgAlt: "#181b22"
+    property color fg: "#e8eaf0"
+    property color fgDim: "#7c8494"
+    property color accent: "#6ea8ff"
+    property color accentFg: "#0b1020"
     property color urgent: "#f87171"
 
     // 0 solid .. 100 clear glass (CyberDeck Settings > Look > Transparency)

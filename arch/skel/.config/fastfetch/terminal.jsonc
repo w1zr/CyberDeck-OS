@@ -3,12 +3,12 @@
     "logo": {
         "type": "file",
         "source": "/usr/share/cyberdeck/fastfetch-logo-small.txt",
-        "color": { "1": "yellow", "2": "white" },
+        "color": { "1": "blue", "2": "white" },
         "padding": { "top": 0, "left": 1, "right": 3 }
     },
     "display": {
         "separator": "  ",
-        "color": { "keys": "yellow", "title": "yellow" },
+        "color": { "keys": "blue", "title": "blue" },
         "key": { "width": 11 }
     },
     "modules": [

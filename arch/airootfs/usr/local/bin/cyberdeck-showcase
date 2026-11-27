@@ -1,7 +1,7 @@
 #!/bin/sh
 # Super+Shift+Enter: switch to workspace 4 and tile see-through terminals running fastfetch, the
 # cava audio visualizer, matrix rain (in the theme's color) and btop - the classic "riced" layout.
-theme=$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/cyberdeck/theme" 2>/dev/null || echo dusk)
+theme=$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/cyberdeck/theme" 2>/dev/null || echo midnight)
 MATRIX=cyan
 # shellcheck disable=SC1090
 [ -f "/usr/share/cyberdeck/themes/$theme.theme" ] && . "/usr/share/cyberdeck/themes/$theme.theme"

@@ -19,11 +19,11 @@ ShellRoot {
     property string fullName: ""
 
     // colours from the active CyberDeck theme
-    property color bg: "#120d18"
-    property color fg: "#f2ebe1"
-    property color fgDim: "#8e8398"
-    property color accent: "#e8b05c"
-    property color urgent: "#ff6b7d"
+    property color bg: "#0e1014"
+    property color fg: "#e8eaf0"
+    property color fgDim: "#7c8494"
+    property color accent: "#6ea8ff"
+    property color urgent: "#ff6b81"
     property bool clock24h: false
     readonly property string home: Quickshell.env("HOME")
     readonly property string user: Quickshell.env("USER")
