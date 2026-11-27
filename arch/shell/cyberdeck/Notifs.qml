@@ -40,7 +40,8 @@ Singleton {
             const t = Object.assign({}, notifs.times);
             t[n.id] = Date.now();
             notifs.times = t;
-            if (!n.lastGeneration) notifs.popup(n);     // kept across a shell reload: history only
+            // (next tick: the tracked list has it by then; kept across a reload: history only)
+            if (!n.lastGeneration) Qt.callLater(notifs.popup, n);
         }
     }
 
@@ -53,6 +54,7 @@ Singleton {
     function actionsOf(n) { return n ? list(n.actions) : []; }
 
     function popup(n) {
+        if (!n || !n.tracked) return;
         for (let i = 0; i < popups.count; i++)            // a replaced notification: show it again
             if (popups.get(i).nid === n.id) { popups.remove(i); break; }
         if (dnd && n.urgency !== NotificationUrgency.Critical) return;

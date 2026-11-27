@@ -83,8 +83,13 @@ PanelWindow {
                     if (slot.remaining <= 0) Notifs.hidePopup(slot.nid);
                 }
             }
-            // the app closed it, or it was dismissed elsewhere
-            onNotifChanged: if (notif === null) Qt.callLater(Notifs.hidePopup, nid)
+            // the app closed it, or it was dismissed elsewhere (not before it has shown up at all)
+            property bool seen: false
+            onNotifChanged: {
+                if (notif) seen = true;
+                else if (seen) Qt.callLater(Notifs.hidePopup, nid);
+            }
+            Component.onCompleted: if (notif) seen = true
         }
     }
 }

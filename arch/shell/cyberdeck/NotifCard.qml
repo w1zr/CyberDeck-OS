@@ -38,7 +38,7 @@ Item {
         height: content.height + 28
         radius: Theme.r(card.compact ? 16 : 20)
         color: card.compact ? (hover.hovered ? Theme.hover : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.05))
-                            : Theme.panel
+                            : Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.97)   // readable over anything
         border.width: card.critical ? 1.5 : 1
         border.color: card.critical ? Qt.rgba(Theme.urgent.r, Theme.urgent.g, Theme.urgent.b, 0.85)
                                     : card.compact ? "transparent" : Theme.edge
