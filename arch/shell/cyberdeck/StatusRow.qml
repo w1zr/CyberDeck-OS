@@ -1,9 +1,11 @@
-// Volume, network, battery, notifications and power in one row.
+// Volume, network, Bluetooth, battery, notifications and power in one row. Volume, network and
+// Bluetooth open their CyberDeck panels (SoundPanel, NetworkPanel, BluetoothPanel).
 import QtQuick
 import Quickshell
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import Quickshell.Networking
+import Quickshell.Bluetooth
 
 Row {
     id: status
@@ -45,7 +47,7 @@ Row {
         font.pixelSize: Theme.fontSize
         onClicked: mouse => mouse.button === Qt.RightButton
             ? (status.sink.audio.muted = !status.sink.audio.muted)
-            : Sys.run("pavucontrol")
+            : (Popups.soundOpen = !Popups.soundOpen)
         onScrolled: delta => {
             if (status.sink && status.sink.audio)
                 status.sink.audio.volume = Math.max(0, Math.min(1, status.volume + (delta > 0 ? 0.05 : -0.05)));
@@ -55,7 +57,16 @@ Row {
         visible: Config.item("network")
         icon: true
         text: status.net.icon
-        onClicked: Sys.run("nm-connection-editor")
+        onClicked: Popups.networkOpen = !Popups.networkOpen
+    }
+    BarText {
+        readonly property var adapter: Bluetooth.defaultAdapter
+        visible: Config.item("bluetooth") && adapter !== null
+        icon: true
+        text: String.fromCodePoint(0xF294)
+        color: adapter && adapter.enabled && adapter.devices.values.some(d => d.connected) ? Theme.accent
+             : adapter && adapter.enabled ? Theme.fg : Theme.fgDim
+        onClicked: Popups.bluetoothOpen = !Popups.bluetoothOpen
     }
     BarText {
         visible: Config.item("battery") && status.hasBattery

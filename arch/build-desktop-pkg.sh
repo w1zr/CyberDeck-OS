@@ -8,6 +8,7 @@
 #   /usr/local/bin/cyberdeck-*, kitty   tools, Settings    (not cyberdeck-install: live USB only)
 #   /usr/local/lib/cyberdeck/*          helpers            (not postinstall: installer only)
 #   /usr/share/applications/cyberdeck-* menu entries       (not the installer's)
+#   /usr/local/share/applications/*     overrides: hide apps the CyberDeck panels replace, Steam's
 #   /usr/share/cyberdeck/...            themes, fastfetch art, Hyprland base config, wallpaper
 #                                       renderer, the package signing key
 #   /usr/share/polkit-1/actions/org.cyberdeck.*, /usr/share/sddm/themes/cyberdeck, /etc/pam.d/cyberdeck-lock
@@ -36,7 +37,7 @@ for f in "$A"/usr/share/applications/cyberdeck-*.desktop; do
     n=$(basename "$f"); [ "$n" = cyberdeck-install.desktop ] && continue
     put "$f" "usr/share/applications/$n" 644
 done
-for f in "$A"/usr/local/share/applications/*.desktop; do         # e.g. Steam's, via its wrapper
+for f in "$A"/usr/local/share/applications/*.desktop; do         # e.g. Steam's; hides pavucontrol, blueman, nm-connection-editor
     put "$f" "usr/local/share/applications/$(basename "$f")" 644
 done
 for f in "$A"/usr/share/cyberdeck/*; do

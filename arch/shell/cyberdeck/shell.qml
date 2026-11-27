@@ -30,6 +30,9 @@ ShellRoot {
     Overview {}
     WallpaperPicker {}
     Menu {}
+    NetworkPanel {}
+    BluetoothPanel {}
+    SoundPanel {}
     Welcome {}
 
     // keyboard shortcuts reach the shell through IPC, e.g.
@@ -49,6 +52,23 @@ ShellRoot {
     IpcHandler {
         target: "island"                         // qs -c cyberdeck ipc call island open music
         function open(what: string): void { Popups.islandRequest = what; }
+    }
+    IpcHandler {
+        target: "network"                        // the bar's network icon (cyberdeck-network)
+        function toggle(): void { Popups.networkOpen = !Popups.networkOpen; }
+        function open(): void { Popups.networkOpen = true; }
+        function close(): void { Popups.networkOpen = false; }
+    }
+    IpcHandler {
+        target: "bluetooth"                      // the bar's Bluetooth icon (cyberdeck-bluetooth)
+        function toggle(): void { Popups.bluetoothOpen = !Popups.bluetoothOpen; }
+        // cyberdeck-bluetooth-agent: a pairing code to confirm or type, or the request was cancelled
+        function prompt(kind: string, name: string, value: string): void { Bt.ask(kind, name, value); }
+        function cancel(): void { Bt.cancelled(); }
+    }
+    IpcHandler {
+        target: "sound"                          // the bar's volume (cyberdeck-sound)
+        function toggle(): void { Popups.soundOpen = !Popups.soundOpen; }
     }
     IpcHandler {
         target: "today"
