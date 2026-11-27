@@ -31,7 +31,8 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
 gi.require_version("Adw", "1")
 gi.require_version("GdkPixbuf", "2.0")
-from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, GObject, Gtk, Pango  # noqa: E402
+gi.require_version("PangoCairo", "1.0")
+from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, GObject, Gtk, Pango, PangoCairo  # noqa: E402
 
 APP_ID = "org.cyberdeck.Files"
 HOME = os.path.expanduser("~")
@@ -126,7 +127,8 @@ gridview.cd-view > child:hover { background: alpha(@window_fg_color, 0.06); }
 gridview.cd-view > child:selected { background: alpha(@accent_bg_color, 0.20);
                                     border-color: alpha(@accent_bg_color, 0.45); }
 gridview.cd-view > child:selected:focus-within { background: alpha(@accent_bg_color, 0.28); }
-.cd-item:drop(active) { box-shadow: inset 0 0 0 2px @accent_bg_color; border-radius: 6px 18px 6px 18px; }
+.cd-item.cd-drop-into { box-shadow: inset 0 0 0 2px @accent_bg_color; border-radius: 6px 18px 6px 18px;
+                        background: alpha(@accent_bg_color, 0.15); }
 .cd-item-name { font-size: 9.5pt; }
 .cd-thumb { border-radius: 3px 9px 3px 9px; }
 .cd-emblem { font-family: "JetBrainsMono Nerd Font"; font-size: 8pt; color: @accent_color;
@@ -382,10 +384,45 @@ def io_error(e, code):
     return isinstance(e, GLib.Error) and e.matches(Gio.io_error_quark(), code)
 
 
+class GlyphIcon(Gtk.DrawingArea):
+    """A Nerd Font symbol drawn optically centred (as in CyberDeck Settings): a centred label
+    sits off-centre in its tile because of the symbol's side bearings and baseline, so this
+    centres the symbol's visible shape. Its colour comes from CSS (`color:`)."""
+
+    def __init__(self, text, px=16, box=32, css=None):
+        super().__init__(content_width=box, content_height=box, valign=Gtk.Align.CENTER,
+                         halign=Gtk.Align.CENTER)
+        self.text, self.px = text, px
+        if css:
+            self.add_css_class(css)
+        self.set_draw_func(self._draw)
+
+    def set_label(self, text):
+        if text != self.text:
+            self.text = text
+            self.queue_draw()
+
+    def get_label(self):
+        return self.text
+
+    def _draw(self, _area, cr, w, h):
+        layout = self.create_pango_layout(self.text)
+        layout.set_font_description(Pango.FontDescription.from_string(f"JetBrainsMono Nerd Font {self.px}px"))
+        ink, _logical = layout.get_pixel_extents()
+        c = self.get_color()
+        cr.set_source_rgba(c.red, c.green, c.blue, c.alpha)
+        cr.move_to(round((w - ink.width) / 2 - ink.x), round((h - ink.height) / 2 - ink.y))
+        PangoCairo.show_layout(cr, layout)
+
+
+# symbol size and the square it is centred in, by style
+GLYPH_SIZES = {"cd-g": (15, 22), "cd-mono": (14, 22), "cd-title-glyph": (23, 30),
+               "cd-placeholder-glyph": (52, 64)}
+
+
 def glyph_label(glyph, css="cd-g"):
-    lab = Gtk.Label(label=glyph)
-    lab.add_css_class(css)
-    return lab
+    px, box = GLYPH_SIZES.get(css, (15, 22))
+    return GlyphIcon(glyph, px, box, css)
 
 
 def glyph_button(glyph, tip, action=None, css="cd-gbtn"):
@@ -1683,7 +1720,6 @@ class Pane(Gtk.Box):
         drag.connect("drag-begin", self.drag_begin, w)
         drag.connect("drag-end", lambda *_: self.win.app.drag_over())
         w.add_controller(drag)
-        self.add_drop_target(w, w)
 
     def item_click(self, gesture, _n, x, y, w):
         item = w.cd["item"]
@@ -1777,32 +1813,47 @@ class Pane(Gtk.Box):
         if n > 1:
             w.set_tooltip_text(f"{n} items")
 
-    def add_drop_target(self, w, item_widget):
+    def add_drop_target(self, w, _unused=None):
+        """One drop target per view: the folder under the pointer, else this folder, gets the files.
+        (Targets on every item fight with the view's own and lose the drop.)"""
         t = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY | Gdk.DragAction.MOVE)
         t.set_preload(False)
-        t.connect("enter", self.drop_motion, item_widget)
-        t.connect("motion", self.drop_motion, item_widget)
-        t.connect("drop", self.dropped, item_widget)
+        t.connect("enter", self.drop_motion, w)
+        t.connect("motion", self.drop_motion, w)
+        t.connect("leave", lambda *_: self.drop_highlight(None))
+        t.connect("drop", self.dropped, w)
         w.add_controller(t)
 
-    def drop_folder(self, item_widget):
-        if item_widget is None:
-            return self.location
-        item = item_widget.cd["item"]
-        if item is not None and item.is_dir:
-            return item.where()
-        return None
+    def drop_spot(self, w, x, y):
+        """(folder, item widget) under the pointer: a folder item, or this folder itself."""
+        hit = w.pick(x, y, Gtk.PickFlags.DEFAULT)
+        while hit is not None and hit is not w:
+            cd = getattr(hit, "cd", None)
+            if cd is not None and cd.get("item") is not None:
+                item = cd["item"]
+                if item.is_dir:
+                    return item.where(), (hit if "holder" in cd else None)
+                break
+            hit = hit.get_parent()
+        return self.location, None
 
-    def drop_motion(self, target, _x, _y, item_widget):
-        folder = self.drop_folder(item_widget)
-        if folder is None:
-            return Gdk.DragAction(0)
-        return self.win.drop_action(target, folder)
+    def drop_highlight(self, widget):
+        old = getattr(self, "drop_hl", None)
+        if old is not None and old is not widget:
+            old.remove_css_class("cd-drop-into")
+        if widget is not None:
+            widget.add_css_class("cd-drop-into")
+        self.drop_hl = widget
 
-    def dropped(self, target, value, _x, _y, item_widget):
-        folder = self.drop_folder(item_widget)
-        if folder is None:
-            return False
+    def drop_motion(self, target, x, y, w):
+        folder, widget = self.drop_spot(w, x, y)
+        action = self.win.drop_action(target, folder)
+        self.drop_highlight(widget if action else None)
+        return action
+
+    def dropped(self, target, value, x, y, w):
+        folder, _widget = self.drop_spot(w, x, y)
+        self.drop_highlight(None)
         files = value.get_files() if value is not None else []
         return self.win.drop_files(target, files, folder)
 
