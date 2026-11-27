@@ -685,6 +685,7 @@ class Settings(Adw.ApplicationWindow):
         self.shell_row.connect("notify::selected", self.shell_changed)
         g.add(self.shell_row)
         page.add(g)
+        self.fetch_rows = []
         g = Adw.PreferencesGroup(title="Fastfetch",
                                  description="System info beside the CyberDeck logo in your terminal")
         for r in (self.switch("Show it when a terminal opens", "Off: new terminals start empty",
@@ -693,6 +694,11 @@ class Settings(Adw.ApplicationWindow):
                              "fetch_logo")):
             self.rows.append(r)
             g.add(r)
+        colors = Adw.SwitchRow(title="Colour blocks at the bottom", subtitle="The row of coloured squares")
+        colors._fetch = "colors"
+        colors.connect("notify::active", self.fetch_item_changed)
+        self.fetch_rows.append(colors)
+        g.add(colors)
         self.title_row = Adw.EntryRow(title="Title line (empty: you@computer)", show_apply_button=True)
         self.title_row.connect("apply", lambda r: self.queue("fetch_title", r.get_text().strip()))
         g.add(self.title_row)
@@ -705,11 +711,10 @@ class Settings(Adw.ApplicationWindow):
         g.add(prev)
         page.add(g)
         g = Adw.PreferencesGroup(title="Details to show")
-        self.fetch_rows = []
         for key, title in (("os", "System"), ("kernel", "Kernel"), ("uptime", "Uptime"),
                            ("packages", "Packages"), ("shell", "Shell"), ("wm", "Window manager"),
                            ("terminal", "Terminal"), ("cpu", "Processor"), ("gpu", "Graphics"),
-                           ("memory", "Memory"), ("disk", "Disk"), ("colors", "Colour blocks")):
+                           ("memory", "Memory"), ("disk", "Disk")):
             r = Adw.SwitchRow(title=title)
             r._fetch = key
             r.connect("notify::active", self.fetch_item_changed)
