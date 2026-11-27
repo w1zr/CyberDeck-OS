@@ -106,6 +106,7 @@ def on_agent_call(conn, sender, path, iface, method, params, invocation):
             wait_for_answer(invocation, "authorize")
     elif method == "Cancel":
         if pending is not None:
+            pending[0].return_dbus_error(CANCELED, "Canceled")
             pending = None
         tell_cancel()
         invocation.return_value(None)
