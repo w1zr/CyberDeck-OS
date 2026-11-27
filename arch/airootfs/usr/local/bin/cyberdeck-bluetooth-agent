@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+# CyberDeck's Bluetooth pairing agent. When a device needs a pairing code (confirm a number,
+# type a PIN, or type a code on a keyboard), BlueZ asks the default agent; this one passes the
+# question to the CyberDeck desktop's Bluetooth panel and waits for your answer there:
+#   ask:    qs -c cyberdeck ipc call bluetooth prompt <kind> <device name> <code>
+#   answer: the panel calls org.cyberdeck.BluetoothAgent.Answer(accept, code) on the session bus
+# Started with the Hyprland session (cyberdeck.lua). Nothing is logged or stored. One per session.
+import subprocess
+import sys
+
+from gi.repository import Gio, GLib
+
+AGENT_PATH = "/org/cyberdeck/BluetoothAgent"
+REPLY_NAME = "org.cyberdeck.BluetoothAgent"
+REJECTED = "org.bluez.Error.Rejected"
+CANCELED = "org.bluez.Error.Canceled"
+
+AGENT_XML = """
+<node>
+  <interface name="org.bluez.Agent1">
+    <method name="Release"/>
+    <method name="RequestPinCode"><arg type="o" direction="in"/><arg type="s" direction="out"/></method>
+    <method name="DisplayPinCode"><arg type="o" direction="in"/><arg type="s" direction="in"/></method>
+    <method name="RequestPasskey"><arg type="o" direction="in"/><arg type="u" direction="out"/></method>
+    <method name="DisplayPasskey"><arg type="o" direction="in"/><arg type="u" direction="in"/><arg type="q" direction="in"/></method>
+    <method name="RequestConfirmation"><arg type="o" direction="in"/><arg type="u" direction="in"/></method>
+    <method name="RequestAuthorization"><arg type="o" direction="in"/></method>
+    <method name="AuthorizeService"><arg type="o" direction="in"/><arg type="s" direction="in"/></method>
+    <method name="Cancel"/>
+  </interface>
+</node>"""
+
+REPLY_XML = """
+<node>
+  <interface name="org.cyberdeck.BluetoothAgent">
+    <method name="Answer"><arg name="accept" type="b" direction="in"/><arg name="code" type="s" direction="in"/></method>
+  </interface>
+</node>"""
+
+system = Gio.bus_get_sync(Gio.BusType.SYSTEM)
+session = Gio.bus_get_sync(Gio.BusType.SESSION)
+pending = None          # (invocation, kind) waiting for the panel's answer
+
+
+def device_prop(path, prop):
+    try:
+        v = system.call_sync("org.bluez", path, "org.freedesktop.DBus.Properties", "Get",
+                             GLib.Variant("(ss)", ("org.bluez.Device1", prop)),
+                             GLib.VariantType("(v)"), Gio.DBusCallFlags.NONE, 3000, None)
+        return v.unpack()[0]
+    except GLib.Error:
+        return None
+
+
+def device_name(path):
+    return device_prop(path, "Alias") or device_prop(path, "Name") or path.rsplit("dev_", 1)[-1].replace("_", ":")
+
+
+def ask(kind, path, value=""):
+    # the panel shows the question; the shell answers through Answer()
+    subprocess.Popen(["qs", "-c", "cyberdeck", "ipc", "call", "bluetooth", "prompt",
+                      kind, device_name(path), str(value)],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def tell_cancel():
+    subprocess.Popen(["qs", "-c", "cyberdeck", "ipc", "call", "bluetooth", "cancel"],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def wait_for_answer(invocation, kind):
+    global pending
+    if pending is not None:                       # an older question nobody answered
+        pending[0].return_dbus_error(CANCELED, "Replaced by a newer request")
+    pending = (invocation, kind)
+
+
+def on_agent_call(conn, sender, path, iface, method, params, invocation):
+    global pending
+    args = params.unpack()
+    if method == "RequestConfirmation":
+        ask("confirm", args[0], "%06d" % args[1])
+        wait_for_answer(invocation, "confirm")
+    elif method == "RequestPinCode":
+        ask("pin", args[0])
+        wait_for_answer(invocation, "pin")
+    elif method == "RequestPasskey":
+        ask("passkey", args[0])
+        wait_for_answer(invocation, "passkey")
+    elif method == "DisplayPinCode":
+        ask("display", args[0], args[1])
+        invocation.return_value(None)
+    elif method == "DisplayPasskey":
+        if args[2] == 0:                          # shown once, not again for every key typed
+            ask("display", args[0], "%06d" % args[1])
+        invocation.return_value(None)
+    elif method == "RequestAuthorization":
+        ask("authorize", args[0])
+        wait_for_answer(invocation, "authorize")
+    elif method == "AuthorizeService":
+        # devices you paired and trust may use their services; others are asked about
+        if device_prop(args[0], "Trusted") and device_prop(args[0], "Paired"):
+            invocation.return_value(None)
+        else:
+            ask("authorize", args[0])
+            wait_for_answer(invocation, "authorize")
+    elif method == "Cancel":
+        if pending is not None:
+            pending = None
+        tell_cancel()
+        invocation.return_value(None)
+    elif method == "Release":
+        invocation.return_value(None)
+    else:
+        invocation.return_dbus_error("org.freedesktop.DBus.Error.UnknownMethod", method)
+
+
+def on_answer(conn, sender, path, iface, method, params, invocation):
+    global pending
+    accept, code = params.unpack()
+    invocation.return_value(None)
+    if pending is None:
+        return
+    inv, kind = pending
+    pending = None
+    if not accept:
+        inv.return_dbus_error(REJECTED, "Declined")
+    elif kind == "pin":
+        inv.return_value(GLib.Variant("(s)", (code[:16],)))
+    elif kind == "passkey":
+        try:
+            inv.return_value(GLib.Variant("(u)", (int(code) % 1000000,)))
+        except ValueError:
+            inv.return_dbus_error(REJECTED, "Not a number")
+    else:
+        inv.return_value(None)
+
+
+def register(*_):
+    # bluetoothd started (again): become its default agent
+    try:
+        for method, args in (("RegisterAgent", GLib.Variant("(os)", (AGENT_PATH, "KeyboardDisplay"))),
+                             ("RequestDefaultAgent", GLib.Variant("(o)", (AGENT_PATH,)))):
+            system.call_sync("org.bluez", "/org/bluez", "org.bluez.AgentManager1", method, args,
+                             None, Gio.DBusCallFlags.NONE, 5000, None)
+    except GLib.Error as e:
+        if "AlreadyExists" not in e.message:
+            print("cyberdeck-bluetooth-agent:", e.message, file=sys.stderr)
+
+
+def main():
+    agent_iface = Gio.DBusNodeInfo.new_for_xml(AGENT_XML).interfaces[0]
+    system.register_object(AGENT_PATH, agent_iface, on_agent_call, None, None)
+    reply_iface = Gio.DBusNodeInfo.new_for_xml(REPLY_XML).interfaces[0]
+    session.register_object(AGENT_PATH, reply_iface, on_answer, None, None)
+    loop = GLib.MainLoop()
+
+    def lost(*_):                                 # another agent already runs in this session
+        loop.quit()
+
+    Gio.bus_own_name_on_connection(session, REPLY_NAME, Gio.BusNameOwnerFlags.DO_NOT_QUEUE, None, lost)
+    Gio.bus_watch_name_on_connection(system, "org.bluez", Gio.BusNameWatcherFlags.NONE, register, None)
+    loop.run()
+
+
+if __name__ == "__main__":
+    main()

@@ -47,6 +47,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("hypridle")
     hl.exec_cmd("/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1")
     hl.exec_cmd("wl-paste --watch cliphist store")
+    hl.exec_cmd("cyberdeck-bluetooth-agent")     -- Bluetooth pairing codes, asked in the Bluetooth panel
 end)
 
 ---------------- look ----------------
