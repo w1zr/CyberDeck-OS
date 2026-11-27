@@ -50,11 +50,10 @@ end
 
 ---------------- start-up ----------------
 hl.on("hyprland.start", function()
-    hl.exec_cmd("cyberdeck-apply --start")      -- theme colors, bar settings, then starts the bar
+    -- theme colors, bar settings, then the desktop shell: bar, dock, notifications, password prompts
+    hl.exec_cmd("cyberdeck-apply --start")
     hl.exec_cmd("cyberdeck-wallpaper --restore")
-    hl.exec_cmd("swaync")
     hl.exec_cmd("hypridle")
-    hl.exec_cmd("/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1")
     hl.exec_cmd("wl-paste --watch cliphist store")
 end)
 
@@ -153,8 +152,8 @@ end
 hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 
 ---------------- blur behind the bar, launcher and notifications ----------------
-for _, ns in ipairs({ "waybar", "rofi", "swaync-control-center", "swaync-notification-window",
-                       "cyberdeck-shell", "cyberdeck-widgets" }) do
+for _, ns in ipairs({ "waybar", "rofi", "cyberdeck-shell", "cyberdeck-notifications",
+                       "cyberdeck-widgets" }) do
     hl.layer_rule({ name = "glass-" .. ns, match = { namespace = "^" .. ns .. "$" },
                     blur = look.blur, ignore_alpha = 0.0 })
 end
@@ -190,7 +189,7 @@ hl.bind(mod .. " + slash", run("cyberdeck-keys"))
 hl.bind(mod .. " + T", run("cyberdeck-theme --pick"))
 hl.bind(mod .. " + W", run("cyberdeck-wallpaper --pick"))
 hl.bind(mod .. " + Tab", run("qs -c cyberdeck ipc call overview toggle"))   -- workspace overview
-hl.bind(mod .. " + N", run("swaync-client -t -sw"))
+hl.bind(mod .. " + N", run("cyberdeck-notify"))            -- notifications and quick settings
 hl.bind(mod .. " + L", run("loginctl lock-session"))   -- hypridle runs cyberdeck-lock
 hl.bind(mod .. " + X", run("cyberdeck-power-menu"))
 hl.bind(mod .. " + SHIFT + Return", run("cyberdeck-showcase"))

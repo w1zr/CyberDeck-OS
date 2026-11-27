@@ -10,5 +10,6 @@ Singleton {
     property bool overviewOpen: false
     property bool wallpapersOpen: false
     property bool menuOpen: false
+    property bool notifOpen: false      // the notification centre (Super+N, the bar's bell)
     property bool welcomeDone: true     // false while the sign-in animation plays
 }

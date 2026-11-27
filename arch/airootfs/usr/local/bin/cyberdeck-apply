@@ -353,11 +353,12 @@ def bar_config(s):
             "format-icons": I["bat"],
         },
         "tray": {"icon-size": 16, "spacing": 8},
-        "custom/notifications": {
-            "exec": "swaync-client -swb", "return-type": "json", "format": "{icon}",
+        "custom/notifications": {          # the desktop shell keeps the notifications (signal 8: changed)
+            "exec": "cyberdeck-notify --status", "return-type": "json", "format": "{icon}",
+            "interval": "once", "signal": 8,
             "format-icons": {"notification": I["bell"], "none": I["bell"],
                              "dnd-notification": I["bell_off"], "dnd-none": I["bell_off"]},
-            "on-click": "swaync-client -t -sw", "escape": True,
+            "on-click": "cyberdeck-notify", "on-click-right": "cyberdeck-notify --dnd", "escape": True,
         },
         "custom/power": {"format": I["power"], "tooltip-format": "Lock, log out, restart, shut down",
                          "on-click": "cyberdeck-power-menu"},
@@ -774,7 +775,13 @@ def start_waybar(s=None):
         if shell_engine(s):
             return                          # CyberDeck OS desktop draws the bar and the dock
     else:
-        sh("cyberdeck-shell", "--stop")
+        # Waybar draws the bar; the desktop shell still runs for notifications and password
+        # prompts (it hides its own bar and dock: Config.desktop)
+        try:
+            subprocess.Popen(["cyberdeck-shell"], stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, start_new_session=True)
+        except OSError:
+            pass
     try:
         subprocess.Popen(["waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          start_new_session=True)
@@ -831,7 +838,6 @@ def apply(s, start=False):
         return
     if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
         sh("hyprctl", "reload")
-        sh("swaync-client", "-rs")
         restart = getattr(apply, "restart_bar", True)
         if restart:
             start_waybar(s)

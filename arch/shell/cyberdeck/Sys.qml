@@ -1,4 +1,4 @@
-// CyberDeck OS desktop system data: clock, CPU, memory, disk, weather, notifications.
+// CyberDeck OS desktop system data: clock, CPU, memory, disk, weather.
 pragma Singleton
 import QtQuick
 import Quickshell
@@ -93,29 +93,12 @@ Singleton {
         onTriggered: wttr.running = true
     }
 
-    // ---------- notifications (swaync keeps them; this follows the count) ----------
     // ---------- running from the live USB? (shows the Install button) ----------
     property bool live: false
     Process {
         running: true
         command: ["test", "-d", "/run/archiso"]
         onExited: code => sys.live = code === 0
-    }
-
-    property int notifications: 0
-    property bool dnd: false
-    Process {
-        running: true
-        command: ["swaync-client", "-swb"]
-        stdout: SplitParser {
-            onRead: data => {
-                try {
-                    const j = JSON.parse(data);
-                    sys.notifications = parseInt(j.text) || 0;
-                    sys.dnd = (j.alt || "").indexOf("dnd") === 0;
-                } catch (e) {}
-            }
-        }
     }
 
     function run(cmd) { Quickshell.execDetached(["sh", "-c", cmd]); }

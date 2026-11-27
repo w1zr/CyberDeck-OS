@@ -6,7 +6,7 @@ rofi -dmenu -i -markup-rows -no-custom -p "Keys" -mesg "CyberDeck keyboard short
 <b>Super+E</b>   <span alpha="65%">Files</span>
 <b>Super+B</b>   <span alpha="65%">Firefox</span>
 <b>Super+I</b>   <span alpha="65%">CyberDeck Settings</span>
-<b>Super+N</b>   <span alpha="65%">Dashboard and notifications</span>
+<b>Super+N</b>   <span alpha="65%">Notifications and quick settings</span>
 <b>Super+T</b>   <span alpha="65%">Colour theme</span>
 <b>Super+W</b>   <span alpha="65%">Wallpaper (pictures and live)</span>
 <b>Super+Q</b>   <span alpha="65%">Close window</span>

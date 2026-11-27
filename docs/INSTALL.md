@@ -143,7 +143,7 @@ restart.
 | Super+T | colour theme |
 | Super+W | wallpaper picker (arrows to browse, Enter to set) |
 | Super+Tab | overview of every workspace; type to find a window |
-| Super+N | quick settings and notifications |
+| Super+N | notifications and quick settings (Wi-Fi, Bluetooth, Do not disturb, Night light, volume) |
 | Super+/ | every shortcut |
 | Super+L | lock the screen |
 | Super+X | power menu |
