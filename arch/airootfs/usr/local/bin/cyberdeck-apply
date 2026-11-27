@@ -805,6 +805,83 @@ def parse_value(v):
             return v
 
 
+def export_setup(path):
+    """One file with your settings, your theme (made by you or not) and your wallpaper picture."""
+    import tarfile
+    mine = os.path.join(os.environ.get("XDG_DATA_HOME", os.path.join(HOME, ".local", "share")),
+                        "cyberdeck", "themes")
+    with tarfile.open(path, "w:gz") as t:
+        for name in ("settings.json", "theme", "wallpaper", "todo.json"):
+            p = os.path.join(STATE, name)
+            if os.path.isfile(p):
+                t.add(p, arcname=name)
+        try:
+            theme = open(os.path.join(STATE, "theme"), encoding="utf-8").read().strip()
+        except OSError:
+            theme = ""
+        for d in (mine, "/usr/share/cyberdeck/themes"):
+            p = os.path.join(d, theme + ".theme")
+            if theme and os.path.isfile(p):
+                t.add(p, arcname="theme-file.theme")
+                break
+        try:
+            wall = open(os.path.join(STATE, "wallpaper"), encoding="utf-8").read().strip()
+        except OSError:
+            wall = ""
+        if wall and os.path.isfile(wall) and os.path.getsize(wall) < 200 * 1024 * 1024:
+            t.add(wall, arcname="wallpaper-file" + os.path.splitext(wall)[1])
+    print(path)
+
+
+def import_setup(path):
+    """Load a file made by export_setup: settings, theme and wallpaper (nothing runs from it)."""
+    import tarfile
+    mine = os.path.join(os.environ.get("XDG_DATA_HOME", os.path.join(HOME, ".local", "share")),
+                        "cyberdeck", "themes")
+    walls = os.path.join(HOME, "Pictures", "Wallpapers")
+    allowed = {"settings.json", "theme", "wallpaper", "todo.json", "theme-file.theme"}
+    with tarfile.open(path, "r:gz") as t:
+        for m in t.getmembers():
+            name = m.name
+            if not m.isfile() or "/" in name or name.startswith("."):
+                continue                                  # plain files at the top level only
+            data = t.extractfile(m).read()
+            if name == "settings.json":
+                user = json.loads(data.decode("utf-8"))
+                if isinstance(user, dict):
+                    save({**load(), **{k: v for k, v in user.items() if k in DEFAULTS}})
+            elif name in ("todo.json",):
+                write(os.path.join(STATE, name), data.decode("utf-8"))
+            elif name == "theme-file.theme":
+                text = data.decode("utf-8")
+                # theme files are shell variable lists; keep only NAME=... style lines
+                lines = [l for l in text.splitlines()
+                         if l.startswith("#") or (("=" in l) and l.split("=", 1)[0].isupper()
+                                                  and "$" not in l and "`" not in l and ";" not in l)]
+                theme_id = "imported"
+                try:
+                    theme_id = "".join(ch for ch in t.extractfile("theme").read().decode().strip()
+                                       if ch.isalnum() or ch in "-_") or "imported"
+                except (KeyError, AttributeError):
+                    pass
+                if not os.path.exists(os.path.join("/usr/share/cyberdeck/themes", theme_id + ".theme")):
+                    os.makedirs(mine, exist_ok=True)
+                    write(os.path.join(mine, theme_id + ".theme"), "\n".join(lines) + "\n")
+                write(os.path.join(STATE, "theme"), theme_id + "\n")
+            elif name.startswith("wallpaper-file"):
+                os.makedirs(walls, exist_ok=True)
+                dest = os.path.join(walls, "imported" + os.path.splitext(name)[1])
+                with open(dest, "wb") as f:
+                    f.write(data)
+                write(os.path.join(STATE, "wallpaper"), dest + "\n")
+    apply(load())
+    for cmd in (["cyberdeck-theme"], ["cyberdeck-wallpaper", "--restore"]):
+        try:
+            subprocess.Popen(cmd, start_new_session=True)
+        except OSError:
+            pass
+
+
 def main(argv):
     s = load()
     if argv[:1] == ["--dump"]:
@@ -813,6 +890,12 @@ def main(argv):
     if argv[:1] == ["--get"] and len(argv) == 2:
         k = argv[1]
         print(s["items"].get(k[6:]) if k.startswith("items.") else s.get(k))
+        return 0
+    if argv[:1] == ["--export"] and len(argv) == 2:
+        export_setup(argv[1])
+        return 0
+    if argv[:1] == ["--import"] and len(argv) == 2:
+        import_setup(argv[1])
         return 0
     if argv[:1] in (["--pin"], ["--unpin"]) and len(argv) == 2:
         pins = [p for p in s.get("pinned", []) if p != argv[1]]

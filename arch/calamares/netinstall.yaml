@@ -1,0 +1,163 @@
+# CyberDeck OS installer: optional apps to install with the system (all unticked by default).
+# Every package comes from Arch Linux's official repositories (core, extra, multilib). They are
+# downloaded during installation, so this page needs an internet connection; without one the
+# installer skips them and you can add apps later in CyberDeck Settings > Apps.
+
+- name: "Everyday apps"
+  description: "Office, mail, notes, passwords, downloads"
+  selected: false
+  expanded: true
+  subgroups:
+    - name: "Office and documents"
+      description: "LibreOffice (Word/Excel/PowerPoint files) and Papers for PDFs"
+      selected: false
+      packages: [libreoffice-fresh, papers]
+    - name: "Mail"
+      description: "Thunderbird"
+      selected: false
+      packages: [thunderbird]
+    - name: "Notes"
+      description: "Obsidian"
+      selected: false
+      packages: [obsidian]
+    - name: "Passwords"
+      description: "KeePassXC password manager"
+      selected: false
+      packages: [keepassxc]
+    - name: "Downloads"
+      description: "qBittorrent"
+      selected: false
+      packages: [qbittorrent]
+    - name: "Disks and backups"
+      description: "GParted, Disks, Disk Usage, Timeshift system snapshots"
+      selected: false
+      packages: [gparted, gnome-disk-utility, baobab, timeshift]
+
+- name: "Chat"
+  description: "Talk to friends"
+  selected: false
+  subgroups:
+    - name: "Discord"
+      selected: false
+      packages: [discord]
+    - name: "Telegram"
+      selected: false
+      packages: [telegram-desktop]
+    - name: "Signal"
+      selected: false
+      packages: [signal-desktop]
+    - name: "Element (Matrix)"
+      selected: false
+      packages: [element-desktop]
+
+- name: "Media and creative"
+  description: "Video, music, photos, drawing, 3D, streaming"
+  selected: false
+  subgroups:
+    - name: "Video and music players"
+      description: "VLC"
+      selected: false
+      packages: [vlc]
+    - name: "Streaming and recording"
+      description: "OBS Studio"
+      selected: false
+      packages: [obs-studio]
+    - name: "Video editing"
+      description: "Kdenlive"
+      selected: false
+      packages: [kdenlive]
+    - name: "Audio editing"
+      description: "Audacity"
+      selected: false
+      packages: [audacity]
+    - name: "Photos and drawing"
+      description: "GIMP, Inkscape, Krita, Shotwell"
+      selected: false
+      packages: [gimp, inkscape, krita, shotwell]
+    - name: "3D"
+      description: "Blender"
+      selected: false
+      packages: [blender]
+
+- name: "Gaming"
+  description: "Steam (with Proton), Minecraft, Windows games, emulators"
+  selected: false
+  subgroups:
+    - name: "Steam"
+      description: "Steam with Proton, GameMode, MangoHud and 32-bit graphics drivers (Arch's multilib)"
+      selected: false
+      packages: [steam, lib32-mesa, vulkan-radeon, lib32-vulkan-radeon, vulkan-intel, lib32-vulkan-intel,
+                 gamemode, lib32-gamemode, mangohud, lib32-mangohud]
+    - name: "Minecraft"
+      description: "Prism Launcher"
+      selected: false
+      packages: [prismlauncher]
+    - name: "Windows games and apps"
+      description: "Lutris, Wine and Winetricks"
+      selected: false
+      packages: [lutris, wine, winetricks]
+    - name: "Emulators"
+      description: "RetroArch and Dolphin (GameCube/Wii)"
+      selected: false
+      packages: [retroarch, dolphin-emu]
+    - name: "Free games"
+      description: "Luanti (Minetest) and SuperTuxKart"
+      selected: false
+      packages: [luanti, supertuxkart]
+
+- name: "Development"
+  description: "Code editors and programming tools"
+  selected: false
+  subgroups:
+    - name: "Code editor"
+      description: "Code - OSS (open-source VS Code) and Git"
+      selected: false
+      packages: [code, git]
+    - name: "Neovim"
+      selected: false
+      packages: [neovim, git]
+    - name: "Languages"
+      description: "Python, Node.js, Go, Rust (rustup)"
+      selected: false
+      packages: [python, nodejs, npm, go, rustup]
+    - name: "Containers"
+      description: "Podman, Docker, Distrobox, Flatpak"
+      selected: false
+      packages: [podman, docker, docker-compose, distrobox, flatpak]
+
+- name: "Security and pentesting"
+  description: "Kali-style tools, only for systems you own or have written permission to test"
+  selected: false
+  subgroups:
+    - name: "Network"
+      description: "Nmap, Masscan, Wireshark, tcpdump, netcat, Bettercap, Kismet"
+      selected: false
+      packages: [nmap, masscan, wireshark-qt, tcpdump, openbsd-netcat, bettercap, kismet]
+    - name: "Web"
+      description: "OWASP ZAP, sqlmap, Nikto, Gobuster"
+      selected: false
+      packages: [zaproxy, sqlmap, nikto, gobuster]
+    - name: "Passwords"
+      description: "John the Ripper, Hashcat, Hydra"
+      selected: false
+      packages: [john, hashcat, hydra]
+    - name: "Wireless"
+      description: "Aircrack-ng"
+      selected: false
+      packages: [aircrack-ng]
+    - name: "Exploitation"
+      description: "Metasploit Framework"
+      selected: false
+      packages: [metasploit]
+    - name: "Reverse engineering"
+      description: "Ghidra, radare2, Cutter, binwalk"
+      selected: false
+      packages: [ghidra, radare2, rz-cutter, binwalk]
+    - name: "Privacy"
+      description: "Tor Browser launcher, proxychains, WireGuard"
+      selected: false
+      packages: [torbrowser-launcher, proxychains-ng, wireguard-tools]
+    - name: "Check this computer"
+      description: "Lynis audit, rkhunter, ClamAV (nothing runs in the background)"
+      selected: false
+      packages: [lynis, rkhunter, clamav]

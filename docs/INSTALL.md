@@ -48,7 +48,14 @@ The live desktop starts on its own and runs from the stick. Nothing is installed
    Back up anything important first. Nothing on a disk changes until you press **Install**
    on the summary page and confirm.
 4. Enter your name, login name, computer name and password.
-5. When it finishes, restart and remove the USB stick.
+5. **Apps (optional):** tick anything you want installed with the system - everyday apps
+   (office, mail, notes, passwords), chat (Discord, Telegram, Signal, Element), media and
+   creative (VLC, OBS, Kdenlive, GIMP, Krita, Blender), gaming (Steam with Proton, Prism
+   Launcher for Minecraft, Lutris/Wine, emulators), development, and security and pentesting
+   tools (Nmap, Wireshark, Metasploit, Hashcat, Ghidra and more - only for systems you own or
+   may test). All from Arch's official repositories; this needs an internet connection, and
+   anything you skip can be added later in CyberDeck Settings > Apps.
+6. When it finishes, restart and remove the USB stick.
 
 The installed system asks for your password on the CyberDeck sign-in screen. The live session's
 auto-login, the Install button and the installer itself are removed during installation.

@@ -6,21 +6,23 @@
 #   cyberdeck-theme --list
 set -eu
 THEMES=/usr/share/cyberdeck/themes
+MINE="${XDG_DATA_HOME:-$HOME/.local/share}/cyberdeck/themes"     # themes you made (Settings > Look)
+theme_file() { if [ -f "$MINE/$1.theme" ]; then echo "$MINE/$1.theme"; else echo "$THEMES/$1.theme"; fi; }
 CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 STATE="$CFG/cyberdeck"
 mkdir -p "$STATE" "$CFG/hypr" "$CFG/rofi"
 
 case "${1:-}" in
-    --list) for t in "$THEMES"/*.theme; do basename "$t" .theme; done; exit 0 ;;
+    --list) for t in "$THEMES"/*.theme "$MINE"/*.theme; do [ -f "$t" ] && basename "$t" .theme; done; exit 0 ;;
     --pick)
-        choice=$(for t in "$THEMES"/*.theme; do n=$(basename "$t" .theme); . "$t"; echo "$NAME ($n)"; done \
+        choice=$(for t in "$THEMES"/*.theme "$MINE"/*.theme; do [ -f "$t" ] || continue; n=$(basename "$t" .theme); . "$t"; echo "$NAME ($n)"; done \
                  | rofi -dmenu -i -p "Theme") || exit 0
         set -- "$(echo "$choice" | sed 's/.*(\(.*\))/\1/')" ;;
 esac
 name="${1:-$(cat "$STATE/theme" 2>/dev/null || echo midnight)}"
-[ -f "$THEMES/$name.theme" ] || { echo "no theme '$name' (try --list)" >&2; exit 2; }
+[ -f "$(theme_file "$name")" ] || { echo "no theme '$name' (try --list)" >&2; exit 2; }
 # shellcheck disable=SC1090
-. "$THEMES/$name.theme"
+. "$(theme_file "$name")"
 # "From wallpaper": colours generated from the current wallpaper (matugen); the theme file's
 # own values stay as fallbacks if that fails
 if [ "${AUTO:-}" = 1 ] && [ -x /usr/local/lib/cyberdeck/wallpaper-colors ]; then

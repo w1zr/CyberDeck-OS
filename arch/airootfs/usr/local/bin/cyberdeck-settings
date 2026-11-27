@@ -60,9 +60,14 @@ def current_settings():
         return {}
 
 
+MY_THEMES = os.path.join(os.environ.get("XDG_DATA_HOME", os.path.join(HOME, ".local", "share")),
+                         "cyberdeck", "themes")
+
+
 def read_theme_names():
     names = []
-    for path in sorted(glob.glob(os.path.join(THEMES, "*.theme"))):
+    for path in sorted(glob.glob(os.path.join(THEMES, "*.theme"))) + \
+            sorted(glob.glob(os.path.join(MY_THEMES, "*.theme"))):
         tid = os.path.basename(path)[:-6]
         label = tid.title()
         with open(path, encoding="utf-8") as f:
@@ -462,6 +467,38 @@ class Settings(Adw.ApplicationWindow):
         self.theme_row = self.combo("Theme", "Window borders, bar, launcher, notifications, terminal",
                                     self.themes, "theme", on_change=self.set_theme)
         g.add(self.theme_row)
+        page.add(g)
+
+        # ---- make your own theme
+        g = Adw.PreferencesGroup(title="Make your own theme",
+                                 description="Pick each colour, name it, and it joins the themes above")
+        self.maker = {}
+        cur = {}
+        try:
+            with open(os.path.join(STATE, "colors.json"), encoding="utf-8") as f:
+                cur = json.load(f)
+        except (OSError, ValueError):
+            pass
+        for key, title, sub in (("bg", "Background", "Bar, menus and terminal"),
+                                ("bg_alt", "Panels", "Cards, inputs, inner pills"),
+                                ("fg", "Text", None), ("fg_dim", "Quiet text", "Hints and labels"),
+                                ("accent", "Accent", "Highlights, active things, the logo")):
+            row = Adw.ActionRow(title=title, subtitle=sub or "")
+            btn = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog(with_alpha=False), valign=Gtk.Align.CENTER)
+            rgba = Gdk.RGBA()
+            if rgba.parse(cur.get(key, "#000000")):
+                btn.set_rgba(rgba)
+            row.add_suffix(btn)
+            self.maker[key] = btn
+            g.add(row)
+        self.maker_name = Adw.EntryRow(title="Theme name", show_apply_button=False)
+        self.maker_name.set_text("My theme")
+        g.add(self.maker_name)
+        save_row = Adw.ActionRow(title="Save and use it")
+        b = Gtk.Button(label="Save theme", valign=Gtk.Align.CENTER, css_classes=["suggested-action"])
+        b.connect("clicked", self.save_my_theme)
+        save_row.add_suffix(b)
+        g.add(save_row)
         page.add(g)
 
         g = Adw.PreferencesGroup(title="Performance")
@@ -887,6 +924,17 @@ class Settings(Adw.ApplicationWindow):
         g.add(lock)
         page.add(g)
 
+        g = Adw.PreferencesGroup(title="Your setup",
+                                 description="One file with your settings, theme and wallpaper: keep it "
+                                             "as a backup, take it to another computer or share it")
+        for title, label, cb in (("Save my setup", "Save...", self.export_setup),
+                                 ("Load a setup", "Load...", self.import_setup)):
+            row = Adw.ActionRow(title=title)
+            b = Gtk.Button(label=label, valign=Gtk.Align.CENTER)
+            b.connect("clicked", cb)
+            row.add_suffix(b)
+            g.add(row)
+        page.add(g)
         g = Adw.PreferencesGroup(title="Keyboard and mouse")
         kb = Adw.EntryRow(title="Keyboard layout (e.g. us, gb, de, fr, us,ru)", show_apply_button=True)
         kb.connect("apply", lambda r: self.queue("kb_layout", r.get_text().strip() or "us"))
@@ -962,6 +1010,64 @@ class Settings(Adw.ApplicationWindow):
         self.s = current_settings()
         self.refresh()
         self.toast("Layout applied")
+
+    def save_my_theme(self, _btn):
+        def hexof(btn):
+            c = btn.get_rgba()
+            return "#%02x%02x%02x" % (round(c.red * 255), round(c.green * 255), round(c.blue * 255))
+        cols = {k: hexof(b) for k, b in self.maker.items()}
+        a = self.maker[ "accent"].get_rgba()
+        light = 0.299 * a.red + 0.587 * a.green + 0.114 * a.blue > 0.6
+        name = self.maker_name.get_text().strip() or "My theme"
+        tid = "my-" + ("".join(ch if ch.isalnum() else "-" for ch in name.lower()).strip("-") or "theme")
+        os.makedirs(MY_THEMES, exist_ok=True)
+        safe = "".join(ch for ch in name if ch.isalnum() or ch in " -_'")
+        with open(os.path.join(MY_THEMES, tid + ".theme"), "w", encoding="utf-8") as f:
+            f.write(f"# Your CyberDeck theme, made in Settings > Look\n"
+                    f'NAME="{safe}"\nBG="{cols["bg"]}"\nBG_ALT="{cols["bg_alt"]}"\nFG="{cols["fg"]}"\n'
+                    f'FG_DIM="{cols["fg_dim"]}"\nACCENT="{cols["accent"]}"\n'
+                    f'ACCENT_FG="{"#0b0b0c" if light else "#ffffff"}"\nURGENT="#ff6b81"\n'
+                    f'ALPHA="d9"\nTERM_ALPHA="0.80"\nMATRIX="blue"\n')
+        self.themes = read_theme_names()
+        self.theme_row.set_model(Gtk.StringList.new([l for _, l in self.themes]))
+        self.theme_row._options = self.themes
+        self.set_theme(tid)
+        self.refresh()
+        self.toast(f"Saved and using {safe}")
+
+    def export_setup(self, _btn):
+        d = Gtk.FileDialog(title="Save your setup", initial_name="my-cyberdeck-setup.cyberdeck")
+        d.save(self, None, self._export_done)
+
+    def _export_done(self, d, res):
+        try:
+            f = d.save_finish(res)
+        except GLib.Error:
+            return
+        r = subprocess.run(["cyberdeck-apply", "--export", f.get_path()], capture_output=True, text=True)
+        self.toast("Saved your setup" if r.returncode == 0 else "Could not save it")
+
+    def import_setup(self, _btn):
+        d = Gtk.FileDialog(title="Load a setup")
+        flt = Gtk.FileFilter(name="CyberDeck setups")
+        flt.add_pattern("*.cyberdeck")
+        store = Gio.ListStore.new(Gtk.FileFilter)
+        store.append(flt)
+        d.set_filters(store)
+        d.open(self, None, self._import_done)
+
+    def _import_done(self, d, res):
+        try:
+            f = d.open_finish(res)
+        except GLib.Error:
+            return
+        r = subprocess.run(["cyberdeck-apply", "--import", f.get_path()], capture_output=True, text=True)
+        if r.returncode == 0:
+            self.s = current_settings()
+            self.refresh()
+            self.toast("Loaded the setup")
+        else:
+            self.toast("That file couldn't be loaded")
 
     def set_theme(self, value):
         subprocess.run(["cyberdeck-theme", value])
