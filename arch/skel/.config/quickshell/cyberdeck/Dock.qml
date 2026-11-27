@@ -24,7 +24,7 @@ PanelWindow {
     readonly property bool shown: !Config.dockAutoHide || hold || Popups.menuOpen
     property real hideT: shown ? 0 : 1                       // 0 = in place, 1 = tucked away
     Behavior on hideT { Anim { base: 380; kind: dock.shown ? "enter" : "exit" } }
-    Timer { id: hideTimer; interval: 500; onTriggered: dock.hold = false }
+    Timer { id: hideTimer; interval: 650; onTriggered: dock.hold = false }
     readonly property var player: Mpris.players.values.length > 0 ? Mpris.players.values[0] : null
 
     WlrLayershell.namespace: "cyberdeck-dock"
@@ -33,7 +33,8 @@ PanelWindow {
     // (no gap to the screen edge while hiding, so the pointer can reach the reveal strip)
     margins { bottom: atTop || Config.dockAutoHide ? 0 : 8; top: atTop ? Theme.barHeight + 16 : 0 }
     exclusiveZone: Config.dockAutoHide ? 0 : base + 24
-    implicitWidth: box.width + 40
+    // hidden: the reveal strip reaches 140 px past each end of the dock, so it's easy to find
+    implicitWidth: box.width + (Config.dockAutoHide ? 280 : 40)
     implicitHeight: base + grow + 30 + (Config.dockAutoHide ? 8 : 0)
     HoverHandler {
         id: dockHover
@@ -43,13 +44,18 @@ PanelWindow {
         }
     }
     color: "transparent"
-    // where the pointer counts: the strip along the edge, plus the dock itself while it's out
+    // where the pointer counts: the strip along the edge, plus (while the dock is out) everything
+    // from the edge up to the top of a grown icon, so the gap under the dock and the tops of
+    // grown icons never count as leaving
     mask: Region {
         item: edgeStrip
-        Region { item: dock.hideT < 0.99 ? box : edgeStrip }
+        Region { item: dock.hideT < 0.99 ? outZone : edgeStrip }
     }
-    Item { id: edgeStrip; anchors.left: parent.left; anchors.right: parent.right; height: 6
+    Item { id: edgeStrip; anchors.left: parent.left; anchors.right: parent.right; height: 10
            anchors.bottom: dock.atTop ? undefined : parent.bottom; anchors.top: dock.atTop ? parent.top : undefined }
+    Item { id: outZone; anchors.horizontalCenter: parent.horizontalCenter; width: box.width + 16
+           anchors.bottom: dock.atTop ? undefined : parent.bottom; anchors.top: dock.atTop ? parent.top : undefined
+           height: parent.height }
 
     // ---- tinted icons (Settings > Bar > Dock icons): recoloured copies made by tint-icons ----
     readonly property bool tinted: Config.dockIcons === "tinted"
