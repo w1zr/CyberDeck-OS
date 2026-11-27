@@ -36,7 +36,7 @@ foot                        # light see-through terminal; used in virtual machin
 kitty                       # the default terminal on real hardware (GPU, images, ligatures)
 fastfetch                   # system info with the CyberDeck logo
 cava                        # audio visualizer
-btop                        # system monitor
+btop                        # terminal system monitor (the Super+Shift+Enter showcase; CyberDeck Monitor is the app)
 cmatrix                     # matrix rain
 playerctl                   # media controls for the bar
 brightnessctl               # brightness keys
@@ -50,7 +50,8 @@ matugen                     # color theme from your wallpaper
 gtk-layer-shell             # CyberDeck live wallpaper behind everything
 python-gobject              # CyberDeck tools
 python-cairo                # redraws CyberDeck wallpapers in the colour you pick
-gst-plugins-good            # live wallpaper video
+gst-plugins-base            # CyberDeck Player: Ogg, Vorbis, Opus and Theora
+gst-plugins-good            # live wallpaper video; CyberDeck Player: MP4, Matroska, WebM, FLAC, WAV
 gst-plugin-gtk
 gst-libav
 
@@ -83,9 +84,9 @@ thunar-archive-plugin
 tumbler                     # thumbnails
 gvfs
 file-roller
-mousepad
-ristretto
-mpv                         # video player
+gtksourceview5              # CyberDeck Text: the editor (line numbers, syntax highlighting, search)
+python-psutil               # CyberDeck Monitor: CPU, memory, disk, network and process data
+mpv                         # plays live wallpapers (mpvpaper); CyberDeck Player is the app people open
 mpv-mpris                   # lets the bar, dock and island show and control what mpv plays
 pavucontrol
 network-manager-applet

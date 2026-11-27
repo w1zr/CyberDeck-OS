@@ -1,0 +1,7 @@
+[Desktop Entry]
+# CyberDeck: Mousepad's settings, hidden with Mousepad (see org.xfce.mousepad.desktop).
+Type=Application
+Name=Mousepad Settings
+Exec=mousepad --preferences
+Terminal=false
+NoDisplay=true

@@ -11,6 +11,9 @@ arch=(any)
 url="https://github.com/w1zr/CyberDeck-OS"
 license=(GPL-3.0-only)
 depends=(hyprland quickshell python python-gobject gtk4 libadwaita pacman-contrib fakeroot libnotify)
+depends+=(gtksourceview5                  # CyberDeck Text
+          python-psutil                   # CyberDeck Monitor
+          gst-plugins-base gst-plugins-good gst-libav)   # CyberDeck Player: video and music formats
 backup=(etc/pam.d/cyberdeck-lock)
 install=cyberdeck-desktop.install
 

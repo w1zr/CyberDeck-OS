@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=CyberDeck Text
+GenericName=Text Editor
+Comment=Edit text files and code, with tabs, syntax highlighting and find and replace
+Exec=cyberdeck-text %F
+Icon=accessories-text-editor
+StartupWMClass=org.cyberdeck.Text
+Terminal=false
+StartupNotify=true
+Categories=Utility;TextEditor;Development;
+Keywords=text;editor;code;notepad;plain;txt;source;programming;markdown;
+MimeType=text/plain;text/x-python;text/x-python3;text/x-csrc;text/x-chdr;text/x-c++src;text/x-c++hdr;text/x-java;text/javascript;application/javascript;application/json;text/x-shellscript;application/x-shellscript;text/markdown;text/x-markdown;text/html;text/css;application/xml;text/xml;text/x-rust;text/x-go;text/x-lua;text/x-makefile;text/x-cmake;application/toml;application/x-yaml;application/yaml;text/x-yaml;text/x-log;application/x-zerosize;text/x-csv;text/csv;application/x-desktop;text/x-patch;text/x-diff;

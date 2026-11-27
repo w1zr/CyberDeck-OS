@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=CyberDeck Monitor
+GenericName=System Monitor
+Comment=Live CPU, memory, disk, network and GPU graphs, per-core load and running processes
+Exec=cyberdeck-monitor
+Icon=utilities-system-monitor
+StartupWMClass=org.cyberdeck.Monitor
+Terminal=false
+Categories=System;Monitor;
+Keywords=task;manager;process;cpu;memory;ram;usage;kill;
+StartupNotify=true

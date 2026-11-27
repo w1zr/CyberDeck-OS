@@ -1,0 +1,1395 @@
+#!/usr/bin/env python3
+"""CyberDeck Photos: CyberDeck OS's own picture viewer.
+
+    cyberdeck-photos                 an empty window with an Open button
+    cyberdeck-photos FILE            show a picture; the others in its folder are next/previous
+    cyberdeck-photos FOLDER          show the first picture in a folder
+
+Opening another picture while it runs (file manager, command line) uses the open window.
+
+Keys:  Right/Left, Page Down/Up, Home/End   next / previous / first / last picture
+       + / -, scroll, pinch                  zoom (around the pointer)
+       1   actual size (1:1)        F or 0   fit to the window
+       [ / ] or Ctrl+L / Ctrl+R               rotate left / right (view only)
+       F11 or double-click   fullscreen       Esc   leave fullscreen / stop the slideshow
+       F5  slideshow (Space pauses)           I     picture info
+       Delete  move to trash      Ctrl+C  copy the picture      Ctrl+O  open
+Pictures load through GdkPixbuf (EXIF orientation applied; animated GIF/WebP play).
+"""
+import math
+import os
+import re
+import shutil
+import sys
+import threading
+import time
+import urllib.parse
+import warnings
+from collections import OrderedDict
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+gi.require_version("GdkPixbuf", "2.0")
+gi.require_foreign("cairo")
+import cairo  # noqa: E402
+from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango  # noqa: E402
+
+sys.path.insert(0, "/usr/local/lib/cyberdeck")
+import cdstyle  # noqa: E402
+
+# GdkPixbuf's animation API is marked deprecated but is the only way to play GIF/WebP here
+warnings.filterwarnings("ignore", category=DeprecationWarning)
+
+APP_ID = "org.cyberdeck.Photos"
+G = cdstyle.G
+MONO = cdstyle.MONO
+HOME = cdstyle.HOME
+SKIP_FORMATS = {"ani", "raw", "qtif"}          # cursors / ambiguous extensions: not browsed
+ANIM_EXT = {"gif", "webp"}
+CACHE_PIXELS = 30_000_000                       # decoded pictures kept (about 120 MB)
+INTERVALS = (3, 5, 10)
+IDLE_MS = 2500
+
+APP_CSS = f"""
+.cd-navbtn {{ background: alpha(black, 0.45); color: white; margin: 14px;
+              border: 1px solid alpha(@accent_bg_color, 0.30); }}
+.cd-navbtn:hover {{ background: alpha(@accent_bg_color, 0.40); }}
+.cd-info {{ border-left: 1px solid alpha(@accent_bg_color, 0.18);
+            background: alpha(@window_fg_color, 0.02); }}
+.cd-info-key {{ font-family: "{MONO}"; font-size: 7.5pt; font-weight: 700; letter-spacing: 1px;
+                opacity: 0.55; }}
+.cd-info-val {{ font-size: 9.5pt; }}
+.cd-status .cd-gbtn {{ min-height: 22px; min-width: 26px; font-size: 9.5pt; padding: 0 2px; }}
+.cd-zoom {{ font-family: "{MONO}"; font-size: 8pt; min-width: 50px; min-height: 22px; padding: 0 4px;
+            border-radius: 3px 9px 3px 9px; }}
+.cd-osd .cd-pos {{ font-family: "{MONO}"; font-size: 8.5pt; color: white; margin: 0 6px; }}
+.cd-int {{ font-family: "{MONO}"; font-size: 9pt; min-width: 44px;
+           border-radius: 3px 9px 3px 9px; }}
+.cd-int:checked {{ background: alpha(@accent_bg_color, 0.25); color: @accent_color; }}
+.cd-startbtn {{ font-family: "{MONO}"; border-radius: 4px 12px 4px 12px; padding: 4px 14px; }}
+"""
+
+
+# ---------------------------------------------------------------- files and decoding
+
+def image_extensions():
+    exts = set()
+    for f in GdkPixbuf.Pixbuf.get_formats():
+        if f.get_name() in SKIP_FORMATS or f.is_disabled():
+            continue
+        exts.update(e.lower() for e in f.get_extensions())
+    return exts
+
+
+def image_mime_types():
+    types = set()
+    for f in GdkPixbuf.Pixbuf.get_formats():
+        if f.get_name() not in SKIP_FORMATS and not f.is_disabled():
+            types.update(f.get_mime_types())
+    return sorted(types)
+
+
+def natural_key(name):
+    return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", name)]
+
+
+def ext_of(path):
+    return os.path.splitext(path)[1][1:].lower()
+
+
+def surface_from_pixbuf(pb):
+    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, pb.get_width(), pb.get_height())
+    cr = cairo.Context(s)
+    Gdk.cairo_set_source_pixbuf(cr, pb, 0, 0)
+    cr.paint()
+    s.flush()
+    return s
+
+
+class Picture:
+    """One decoded picture: a Cairo surface (orientation applied) or an animation."""
+    __slots__ = ("path", "surface", "width", "height", "anim", "error")
+
+    def __init__(self, path):
+        self.path = path
+        self.surface = None
+        self.width = self.height = 0
+        self.anim = None
+        self.error = None
+
+    @property
+    def pixels(self):
+        return self.width * self.height
+
+
+def decode(path):
+    """Runs in a worker thread (GdkPixbuf decoding releases the GIL)."""
+    pic = Picture(path)
+    try:
+        pb = None
+        if ext_of(path) in ANIM_EXT:
+            anim = GdkPixbuf.PixbufAnimation.new_from_file(path)
+            if anim.is_static_image():
+                pb = anim.get_static_image()
+            else:
+                pic.anim = anim
+                pb = anim.get_static_image()
+        if pb is None:
+            pb = GdkPixbuf.Pixbuf.new_from_file(path)
+        if pic.anim is None:
+            pb = pb.apply_embedded_orientation() or pb
+        pic.width, pic.height = pb.get_width(), pb.get_height()
+        pic.surface = surface_from_pixbuf(pb)
+    except GLib.Error as e:
+        pic.error = e.message.split("Command:")[0].strip() or "This file could not be read."
+    except Exception as e:  # noqa: BLE001
+        pic.error = str(e)
+    return pic
+
+
+def trash_dirs_for(path):
+    """XDG trash folders that may hold a file trashed from `path` (home trash, then topdir)."""
+    data = os.environ.get("XDG_DATA_HOME", os.path.join(HOME, ".local", "share"))
+    dirs = [(os.path.join(data, "Trash"), None)]
+    try:
+        d = os.path.dirname(path)
+        dev = os.stat(d).st_dev
+        top = d
+        while top != "/" and os.stat(os.path.dirname(top)).st_dev == dev:
+            top = os.path.dirname(top)
+        uid = os.getuid()
+        dirs += [(os.path.join(top, ".Trash", str(uid)), top), (os.path.join(top, f".Trash-{uid}"), top)]
+    except OSError:
+        pass
+    return dirs
+
+
+def restore_from_trash(orig):
+    """Move the most recently trashed copy of `orig` back. Returns an error string or None."""
+    if os.path.exists(orig):
+        return "a file with that name is back already"
+    best = None
+    for tdir, top in trash_dirs_for(orig):
+        info = os.path.join(tdir, "info")
+        try:
+            names = os.listdir(info)
+        except OSError:
+            continue
+        for n in names:
+            if not n.endswith(".trashinfo"):
+                continue
+            p = when = None
+            try:
+                with open(os.path.join(info, n), encoding="utf-8") as f:
+                    for line in f:
+                        if line.startswith("Path="):
+                            p = urllib.parse.unquote(line[5:].strip())
+                        elif line.startswith("DeletionDate="):
+                            when = line[13:].strip()
+            except OSError:
+                continue
+            if p and not p.startswith("/") and top:
+                p = os.path.join(top, p)
+            if p == orig and (best is None or (when or "") > best[0]):
+                best = (when or "", tdir, n)
+    if best is None:
+        return "it is not in the trash any more"
+    _when, tdir, n = best
+    try:
+        shutil.move(os.path.join(tdir, "files", n[:-len(".trashinfo")]), orig)
+        os.unlink(os.path.join(tdir, "info", n))
+    except OSError as e:
+        return e.strerror or str(e)
+    return None
+
+
+# ---------------------------------------------------------------- the picture view
+
+class PhotoView(Gtk.DrawingArea):
+    """Draws one picture with Cairo: fit / zoom around a point / pan / rotate / crossfade."""
+
+    def __init__(self):
+        super().__init__(hexpand=True, vexpand=True, focusable=True)
+        self.surf = None
+        self.iw = self.ih = 0
+        self.rot = 0                 # quarter turns clockwise (view only)
+        self.zoom = 1.0
+        self.ox = self.oy = 0.0      # top-left of the picture in widget pixels
+        self.fit_mode = True
+        self.black = False           # black backdrop (fullscreen)
+        self.hide_cursor = False     # fullscreen and idle: no pointer
+        self.animated = False
+        self.on_change = None        # callback after zoom / pan changes
+        self.on_double = None
+        self.px = self.py = None     # last pointer position
+        self._cache = None           # (surface, zoom, rot): downscaled copy for sharp fitting
+        self._cache_timer = 0
+        self._busy_until = 0.0       # interactive zooming / resizing: draw fast, rebuild later
+        self._last_size = (0, 0)
+        self._reported = None
+        self._fade = None            # (snapshot surface, start time)
+        self._drag_start = None
+        self._pinch_start = 1.0
+        self.set_draw_func(self._draw)
+
+        drag = Gtk.GestureDrag(button=1)
+        drag.connect("drag-begin", self._drag_begin)
+        drag.connect("drag-update", self._drag_update)
+        drag.connect("drag-end", self._drag_end)
+        self.add_controller(drag)
+        click = Gtk.GestureClick(button=1)
+        click.connect("pressed", self._pressed)
+        self.add_controller(click)
+        scroll = Gtk.EventControllerScroll(flags=Gtk.EventControllerScrollFlags.VERTICAL)
+        scroll.connect("scroll", self._scroll)
+        self.add_controller(scroll)
+        motion = Gtk.EventControllerMotion()
+        motion.connect("motion", self._motion)
+        motion.connect("leave", lambda *_a: setattr(self, "px", None))
+        self.add_controller(motion)
+        pinch = Gtk.GestureZoom()
+        pinch.connect("begin", lambda *_a: setattr(self, "_pinch_start", self.zoom))
+        pinch.connect("scale-changed", self._pinch)
+        self.add_controller(pinch)
+
+    # ---- state
+    def disp_size(self):
+        return (self.ih, self.iw) if self.rot % 2 else (self.iw, self.ih)
+
+    def has_image(self):
+        return self.surf is not None
+
+    def set_surface(self, surf, w, h, animated=False, fade=False, keep_view=False):
+        if fade and self.surf is not None and self.get_width() > 0:
+            self._fade = (self._snapshot(), time.monotonic())
+            self.add_tick_callback(self._fade_tick)
+        self.surf = surf
+        self.iw, self.ih = w, h
+        self.animated = animated
+        self._cache = None
+        if not keep_view:
+            self.rot = 0
+            self.fit_mode = True
+        self.queue_draw()
+        self._changed()
+
+    def set_frame(self, surf):
+        """Next frame of an animation (same size)."""
+        self.surf = surf
+        self._cache = None
+        self.queue_draw()
+
+    def clear(self):
+        self.surf = None
+        self.iw = self.ih = 0
+        self._cache = None
+        self.queue_draw()
+        self._changed()
+
+    def fit_zoom(self):
+        dw, dh = self.disp_size()
+        w, h = self.get_width(), self.get_height()
+        if not dw or not dh or w <= 0 or h <= 0:
+            return 1.0
+        return min(1.0, w / dw, h / dh)
+
+    def zoom_limits(self):
+        return max(0.01, min(self.fit_zoom(), 1.0) * 0.25), 32.0
+
+    def _layout(self):
+        w, h = self.get_width(), self.get_height()
+        dw, dh = self.disp_size()
+        if self.fit_mode:
+            self.zoom = self.fit_zoom()
+        sw, sh = dw * self.zoom, dh * self.zoom
+        self.ox = (w - sw) / 2 if sw <= w else min(0.0, max(w - sw, self.ox))
+        self.oy = (h - sh) / 2 if sh <= h else min(0.0, max(h - sh, self.oy))
+        return sw, sh
+
+    def pannable(self):
+        if not self.surf:
+            return False
+        dw, dh = self.disp_size()
+        return dw * self.zoom > self.get_width() + 0.5 or dh * self.zoom > self.get_height() + 0.5
+
+    # ---- actions
+    def zoom_to(self, z, px=None, py=None):
+        if not self.surf:
+            return
+        self._layout()
+        lo, hi = self.zoom_limits()
+        z = max(lo, min(hi, z))
+        if px is None:
+            px, py = self.get_width() / 2, self.get_height() / 2
+        ix, iy = (px - self.ox) / self.zoom, (py - self.oy) / self.zoom
+        self.fit_mode = False
+        self.zoom = z
+        self.ox, self.oy = px - ix * z, py - iy * z
+        self._busy()
+        self.queue_draw()
+        self._changed()
+
+    def zoom_step(self, factor, at_pointer=False):
+        if at_pointer and self.px is not None:
+            self.zoom_to(self.zoom * factor, self.px, self.py)
+        else:
+            self.zoom_to(self.zoom * factor)
+
+    def fit(self):
+        self.fit_mode = True
+        self.queue_draw()
+        self._changed()
+
+    def actual_size(self):
+        self.zoom_to(1.0, self.px, self.py) if self.px is not None else self.zoom_to(1.0)
+
+    def rotate(self, quarter):
+        if not self.surf:
+            return
+        self.rot = (self.rot + quarter) % 4
+        self._cache = None
+        if not self.fit_mode:
+            self._layout()
+        self.queue_draw()
+        self._changed()
+
+    # ---- drawing
+    def _busy(self):
+        self._busy_until = time.monotonic() + 0.15
+        if self._cache_timer:
+            GLib.source_remove(self._cache_timer)
+        self._cache_timer = GLib.timeout_add(170, self._settle)
+
+    def _settle(self):
+        self._cache_timer = 0
+        self.queue_draw()
+        return False
+
+    def _changed(self):
+        GLib.idle_add(self._report)
+
+    def _report(self):
+        state = (round(self.zoom, 5), self.rot, self.pannable(), self.surf is not None)
+        if state != self._reported:
+            self._reported = state
+            if not self.hide_cursor:
+                self.set_cursor_from_name("grab" if state[2] else None)
+            if self.on_change:
+                self.on_change()
+        return False
+
+    def _build_cache(self, z):
+        dw, dh = self.disp_size()
+        cw, ch = max(1, round(dw * z)), max(1, round(dh * z))
+        s = cairo.ImageSurface(cairo.FORMAT_ARGB32, cw, ch)
+        c = cairo.Context(s)
+        c.translate(cw / 2, ch / 2)
+        c.rotate(self.rot * math.pi / 2)
+        tw, th = (ch, cw) if self.rot % 2 else (cw, ch)
+        c.scale(tw / self.iw, th / self.ih)
+        c.translate(-self.iw / 2, -self.ih / 2)
+        c.set_source_surface(self.surf, 0, 0)
+        c.get_source().set_filter(cairo.FILTER_GOOD)
+        c.paint()
+        self._cache = (s, z, self.rot)
+
+    def _paint(self, cr, w, h):
+        if self.black:
+            cr.set_source_rgb(0, 0, 0)
+            cr.paint()
+        if not self.surf:
+            return
+        sw, sh = self._layout()
+        z = self.zoom
+        if (w, h) != self._last_size:
+            if self._last_size != (0, 0):
+                self._busy()
+            self._last_size = (w, h)
+        if z < 0.999 and not self.animated:
+            c = self._cache
+            if c is None or abs(c[1] - z) > 1e-9 or c[2] != self.rot:
+                if time.monotonic() >= self._busy_until:
+                    self._build_cache(z)
+            c = self._cache
+            if c is not None and abs(c[1] - z) <= 1e-9 and c[2] == self.rot:
+                cr.set_source_surface(c[0], round(self.ox), round(self.oy))
+                cr.get_source().set_filter(cairo.FILTER_FAST)
+                cr.paint()
+                return
+        cr.save()
+        cr.translate(round(self.ox) + sw / 2, round(self.oy) + sh / 2)
+        cr.rotate(self.rot * math.pi / 2)
+        cr.scale(z, z)
+        cr.translate(-self.iw / 2, -self.ih / 2)
+        cr.set_source_surface(self.surf, 0, 0)
+        exact = abs(z - 1.0) < 1e-6
+        cr.get_source().set_filter(cairo.FILTER_FAST if exact or z >= 3 else cairo.FILTER_BILINEAR)
+        cr.rectangle(0, 0, self.iw, self.ih)
+        cr.fill()
+        cr.restore()
+
+    def _draw(self, _area, cr, w, h):
+        self._paint(cr, w, h)
+        if self._fade:
+            snap, t0 = self._fade
+            t = (time.monotonic() - t0) / 0.45
+            if t >= 1:
+                self._fade = None
+            else:
+                cr.set_source_surface(snap, 0, 0)
+                cr.paint_with_alpha(1 - t)
+        self._changed()
+
+    def _snapshot(self):
+        w, h = max(1, self.get_width()), max(1, self.get_height())
+        s = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
+        c = cairo.Context(s)
+        self._paint(c, w, h)
+        return s
+
+    def _fade_tick(self, *_a):
+        self.queue_draw()
+        return self._fade is not None
+
+    # ---- input
+    def _drag_begin(self, _g, _x, _y):
+        if self.pannable():
+            self._drag_start = (self.ox, self.oy)
+            self.set_cursor_from_name("grabbing")
+        else:
+            self._drag_start = None
+
+    def _drag_update(self, _g, dx, dy):
+        if self._drag_start is None:
+            return
+        self.ox, self.oy = self._drag_start[0] + dx, self._drag_start[1] + dy
+        self.queue_draw()
+
+    def _drag_end(self, *_a):
+        if self._drag_start is not None:
+            self._drag_start = None
+            if not self.hide_cursor:
+                self.set_cursor_from_name("grab" if self.pannable() else None)
+
+    def _pressed(self, _g, n, _x, _y):
+        if n == 2 and self.on_double:
+            self.on_double()
+
+    def _scroll(self, _c, _dx, dy):
+        if not self.surf or dy == 0:
+            return False
+        self.zoom_step(1.15 ** (-dy), at_pointer=True)
+        return True
+
+    def _motion(self, _c, x, y):
+        self.px, self.py = x, y
+
+    def _pinch(self, g, scale):
+        ok, cx, cy = g.get_bounding_box_center()
+        self.zoom_to(self._pinch_start * scale, cx if ok else None, cy if ok else None)
+
+
+# ---------------------------------------------------------------- the window
+
+class PhotosWindow(Adw.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title="CyberDeck Photos", default_width=1100,
+                         default_height=720)
+        self.exts = image_extensions()
+        self.files = []
+        self.index = -1
+        self.folder = None
+        self._extra = None           # an opened file whose extension is not a known image one
+        self._dir_monitor = None
+        self._rescan_timer = 0
+        self._cache = OrderedDict()  # (path, mtime_ns, size) -> Picture
+        self._loading = set()
+        self._want = None
+        self.current = None          # the Picture on screen
+        self._anim_iter = None
+        self._anim_timer = 0
+        self.slideshow = False
+        self.paused = False
+        self.interval = 5
+        self._slide_timer = 0
+        self._idle_timer = 0
+        self._last_motion = None
+        self._osd_hover = False
+
+        self.toasts = Adw.ToastOverlay()
+        self.set_content(self.toasts)
+        self.tv = Adw.ToolbarView()
+        self.toasts.set_child(self.tv)
+
+        # header
+        hb = Adw.HeaderBar()
+        self.wtitle = Adw.WindowTitle(title="CyberDeck Photos", subtitle="")
+        hb.set_title_widget(self.wtitle)
+        hb.pack_start(self._nofocus(cdstyle.glyph_button(G["open"], "Open (Ctrl+O)", self.open_dialog)))
+        menu = Gio.Menu()
+        sec = Gio.Menu()
+        sec.append("Set as Wallpaper", "win.wallpaper")
+        sec.append("Copy Image", "win.copy")
+        sec.append("Open Containing Folder", "win.folder")
+        menu.append_section(None, sec)
+        sec2 = Gio.Menu()
+        sec2.append("Move to Trash", "win.trash")
+        menu.append_section(None, sec2)
+        hb.pack_end(self._glyph_menu(G["menu"], "Menu", menu_model=menu))
+        self.info_btn = cdstyle.glyph_toggle(G["info"], "Info (I)", callback=self._info_toggled)
+        hb.pack_end(self._nofocus(self.info_btn))
+        hb.pack_end(self._slideshow_button())
+        hb.pack_end(self._nofocus(cdstyle.glyph_button(G["fullscreen"], "Fullscreen (F11)",
+                                                       self.toggle_fullscreen)))
+        hb.pack_end(self._nofocus(cdstyle.glyph_button(G["wallpaper"], "Set as wallpaper",
+                                                       self.set_wallpaper)))
+        self.tv.add_top_bar(hb)
+
+        # picture area: stack (empty / view / error) with overlay controls
+        self.view = PhotoView()
+        self.view.on_change = self._view_changed
+        self.view.on_double = self.toggle_fullscreen
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE,
+                               transition_duration=120, hexpand=True, vexpand=True)
+        self.stack.add_named(self._empty_page(), "empty")
+        self.stack.add_named(self.view, "view")
+        self.err_title = cdstyle.label("// CAN'T SHOW THIS FILE", "cd-card-head")
+        self.err_body = cdstyle.label("", "cd-sub", wrap=True, justify=Gtk.Justification.CENTER,
+                                      max_width_chars=60)
+        self.stack.add_named(self._state_page(G["warn"], self.err_title, self.err_body), "error")
+        self.overlay = Gtk.Overlay()
+        self.overlay.set_child(self.stack)
+        self.prev_rev = self._nav_button(G["prev"], "Previous (Left)", lambda: self.go(-1),
+                                         Gtk.Align.START)
+        self.next_rev = self._nav_button(G["next"], "Next (Right)", lambda: self.go(1), Gtk.Align.END)
+        self.overlay.add_overlay(self.prev_rev)
+        self.overlay.add_overlay(self.next_rev)
+        self.osd_rev = self._osd()
+        self.overlay.add_overlay(self.osd_rev)
+        motion = Gtk.EventControllerMotion()
+        motion.connect("motion", self._on_motion)
+        self.overlay.add_controller(motion)
+
+        body = Gtk.Box()
+        body.append(self.overlay)
+        self.info_rev = Gtk.Revealer(transition_type=Gtk.RevealerTransitionType.SLIDE_LEFT,
+                                     transition_duration=150)
+        self.info_rev.set_child(self._info_panel())
+        body.append(self.info_rev)
+        self.tv.set_content(body)
+
+        # status strip: crumb, position, size, zoom tools
+        st = Gtk.Box(spacing=6)
+        st.add_css_class("cd-status")
+        self.crumb = cdstyle.crumb("cyberdeck://photos/")
+        self.crumb.set_hexpand(True)
+        st.append(self.crumb)
+        self.pos_lbl = cdstyle.label("", "cd-dim")
+        self.dim_lbl = cdstyle.label("", "cd-dim")
+        st.append(self.dim_lbl)
+        st.append(self.pos_lbl)
+        self.tools = Gtk.Box(spacing=0)
+        self.tools.append(self._nofocus(cdstyle.glyph_button(G["rotate_l"], "Rotate left ([)",
+                                                             lambda: self.view.rotate(-1))))
+        self.tools.append(self._nofocus(cdstyle.glyph_button(G["rotate_r"], "Rotate right (])",
+                                                             lambda: self.view.rotate(1))))
+        self.tools.append(self._nofocus(cdstyle.glyph_button(G["zoom_out"], "Zoom out (-)",
+                                                             lambda: self.view.zoom_step(1 / 1.25))))
+        self.zoom_btn = Gtk.Button(label="100%", tooltip_text="Fit / actual size (F / 1)")
+        self.zoom_btn.add_css_class("flat")
+        self.zoom_btn.add_css_class("cd-zoom")
+        self.zoom_btn.connect("clicked", lambda *_a: self._zoom_toggle())
+        self.tools.append(self._nofocus(self.zoom_btn))
+        self.tools.append(self._nofocus(cdstyle.glyph_button(G["zoom_in"], "Zoom in (+)",
+                                                             lambda: self.view.zoom_step(1.25))))
+        self.tools.append(self._nofocus(cdstyle.glyph_button(G["fit"], "Fit to window (F)",
+                                                             self.view.fit)))
+        st.append(self.tools)
+        self.status = st
+        self.tv.add_bottom_bar(st)
+
+        # drag and drop a picture onto the window
+        drop = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
+        drop.connect("drop", self._on_drop)
+        self.tv.add_controller(drop)
+
+        self._make_actions()
+        self.connect("notify::fullscreened", lambda *_a: self._fullscreen_changed())
+        self.connect("close-request", self._on_close)
+        self._update_chrome()
+
+    # ---------------- building blocks
+    @staticmethod
+    def _nofocus(w):
+        w.set_focus_on_click(False)
+        return w
+
+    def _glyph_menu(self, g, tooltip, menu_model=None, popover=None):
+        mb = cdstyle.glyph_menu_button(g, tooltip, popover=popover, menu_model=menu_model)
+        mb.set_focus_on_click(False)
+        return mb
+
+    def _slideshow_button(self):
+        pop = Gtk.Popover()
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=6, margin_bottom=6,
+                      margin_start=6, margin_end=6)
+        box.append(cdstyle.label("// SLIDESHOW", "cd-card-head", xalign=0))
+        box.append(cdstyle.label("Next picture every", "cd-sub", xalign=0))
+        row = Gtk.Box(spacing=4)
+        first = None
+        self.int_btns = {}
+        for sec in INTERVALS:
+            b = Gtk.ToggleButton(label=f"{sec} s", active=sec == self.interval)
+            b.add_css_class("cd-int")
+            if first is None:
+                first = b
+            else:
+                b.set_group(first)
+            b.connect("toggled", self._interval_toggled, sec)
+            self.int_btns[sec] = b
+            row.append(b)
+        box.append(row)
+        start = Gtk.Button(label=f"{G['play']}  Start  (F5)")
+        start.add_css_class("suggested-action")
+        start.add_css_class("cd-startbtn")
+        start.connect("clicked", lambda *_a: (pop.popdown(), self.start_slideshow()))
+        box.append(start)
+        pop.set_child(box)
+        return self._glyph_menu(G["slides"], "Slideshow (F5)", popover=pop)
+
+    def _nav_button(self, g, tooltip, cb, halign):
+        b = cdstyle.glyph_button(g, tooltip, cb, css="cd-big cd-navbtn")
+        b.set_focus_on_click(False)
+        rev = Gtk.Revealer(transition_type=Gtk.RevealerTransitionType.CROSSFADE,
+                           transition_duration=180, halign=halign, valign=Gtk.Align.CENTER)
+        rev.set_child(b)
+        return rev
+
+    def _osd(self):
+        box = Gtk.Box(spacing=2)
+        box.add_css_class("cd-osd")
+        self.osd_play = cdstyle.glyph_button(G["play"], "Slideshow: play / pause (Space)",
+                                             self._osd_play)
+        for w in (cdstyle.glyph_button(G["prev"], "Previous", lambda: self.go(-1)),
+                  self.osd_play,
+                  cdstyle.glyph_button(G["next"], "Next", lambda: self.go(1)),
+                  cdstyle.glyph_button(G["zoom_out"], "Zoom out", lambda: self.view.zoom_step(1 / 1.25)),
+                  cdstyle.glyph_button(G["zoom_in"], "Zoom in", lambda: self.view.zoom_step(1.25)),
+                  cdstyle.glyph_button(G["fit"], "Fit", self.view.fit),
+                  cdstyle.glyph_button(G["rotate_l"], "Rotate left", lambda: self.view.rotate(-1)),
+                  cdstyle.glyph_button(G["rotate_r"], "Rotate right", lambda: self.view.rotate(1))):
+            box.append(self._nofocus(w))
+        self.osd_pos = cdstyle.label("", "cd-pos")
+        box.append(self.osd_pos)
+        box.append(self._nofocus(cdstyle.glyph_button(G["unfit"], "Leave fullscreen (Esc)", self.leave)))
+        hover = Gtk.EventControllerMotion()
+        hover.connect("enter", lambda *_a: setattr(self, "_osd_hover", True))
+        hover.connect("leave", lambda *_a: setattr(self, "_osd_hover", False))
+        box.add_controller(hover)
+        rev = Gtk.Revealer(transition_type=Gtk.RevealerTransitionType.CROSSFADE, transition_duration=180,
+                           halign=Gtk.Align.CENTER, valign=Gtk.Align.END, margin_bottom=22)
+        rev.set_child(box)
+        return rev
+
+    def _state_page(self, g, title, body, extra=None):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, halign=Gtk.Align.CENTER,
+                      valign=Gtk.Align.CENTER)
+        box.append(cdstyle.glyph_icon(g, px=54, box=76, css="cd-empty-glyph"))
+        box.append(title)
+        box.append(body)
+        if extra is not None:
+            box.append(extra)
+        return box
+
+    def _empty_page(self):
+        btn = Gtk.Button(label=f"{G['open']}  Open a picture", halign=Gtk.Align.CENTER, margin_top=6)
+        btn.add_css_class("suggested-action")
+        btn.add_css_class("cd-startbtn")
+        btn.connect("clicked", lambda *_a: self.open_dialog())
+        return self._state_page(G["image"], cdstyle.label("// NO PICTURE OPEN", "cd-card-head"),
+                                cdstyle.label("Open a picture, or drop one onto this window.", "cd-sub"),
+                                btn)
+
+    def _info_panel(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin_top=12, margin_bottom=12,
+                      margin_start=14, margin_end=14)
+        box.append(cdstyle.label("// INFO", "cd-card-head", xalign=0))
+        rule = Gtk.Box()
+        rule.add_css_class("cd-rule")
+        box.append(rule)
+        self.info_vals = {}
+        for key in ("NAME", "SIZE", "DIMENSIONS", "TYPE", "MODIFIED", "FOLDER", "ZOOM"):
+            box.append(cdstyle.label(key, "cd-info-key", xalign=0, margin_top=8))
+            v = cdstyle.label("—", "cd-info-val", xalign=0, wrap=True, selectable=True,
+                              wrap_mode=Pango.WrapMode.WORD_CHAR)
+            v.set_focusable(False)
+            self.info_vals[key] = v
+            box.append(v)
+        sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, width_request=250)
+        sc.set_child(box)
+        sc.add_css_class("cd-info")
+        return sc
+
+    def _make_actions(self):
+        def act(name, cb):
+            a = Gio.SimpleAction.new(name, None)
+            a.connect("activate", lambda *_a: cb())
+            self.add_action(a)
+            return a
+        act("open", self.open_dialog)
+        act("next", lambda: self.go(1))
+        act("prev", lambda: self.go(-1))
+        act("first", lambda: self.go_to(0))
+        act("last", lambda: self.go_to(len(self.files) - 1))
+        act("zoom-in", lambda: self.view.zoom_step(1.25))
+        act("zoom-out", lambda: self.view.zoom_step(1 / 1.25))
+        act("actual", self.view.actual_size)
+        act("fit", self.view.fit)
+        act("rotate-left", lambda: self.view.rotate(-1))
+        act("rotate-right", lambda: self.view.rotate(1))
+        act("fullscreen", self.toggle_fullscreen)
+        act("slideshow", lambda: self.stop_slideshow() if self.slideshow else self.start_slideshow())
+        act("info", lambda: self.info_btn.set_active(not self.info_btn.get_active()))
+        act("close", self.close)
+        self.a_leave = act("leave", self.leave)
+        self.a_pause = act("pause", self.toggle_pause)
+        self.a_trash = act("trash", self.ask_trash)
+        self.a_copy = act("copy", self.copy_image)
+        self.a_wall = act("wallpaper", self.set_wallpaper)
+        self.a_folder = act("folder", self.open_folder)
+
+    # ---------------- opening
+    def open_dialog(self):
+        dlg = Gtk.FileDialog(title="Open a picture", modal=True)
+        pics = Gtk.FileFilter(name="Pictures")
+        for m in image_mime_types():
+            pics.add_mime_type(m)
+        for e in sorted(self.exts):
+            pics.add_suffix(e)
+        every = Gtk.FileFilter(name="All files")
+        every.add_pattern("*")
+        filters = Gio.ListStore.new(Gtk.FileFilter)
+        filters.append(pics)
+        filters.append(every)
+        dlg.set_filters(filters)
+        dlg.set_default_filter(pics)
+        start = self.folder or os.path.join(HOME, "Pictures")
+        if os.path.isdir(start):
+            dlg.set_initial_folder(Gio.File.new_for_path(start))
+        dlg.open(self, None, self._open_done)
+
+    def _open_done(self, dlg, res):
+        try:
+            f = dlg.open_finish(res)
+        except GLib.Error:
+            return
+        if f is not None and f.get_path():
+            self.open_path(f.get_path())
+
+    def _on_drop(self, _t, value, _x, _y):
+        if hasattr(value, "get_files"):
+            files = value.get_files()
+        elif isinstance(value, (list, tuple)):
+            files = value
+        else:
+            files = [value]
+        for f in files:
+            if f.get_path():
+                self.open_path(f.get_path())
+                return True
+        return False
+
+    def scan(self, folder):
+        try:
+            names = [e.name for e in os.scandir(folder)
+                     if not e.name.startswith(".") and ext_of(e.name) in self.exts and e.is_file()]
+        except OSError:
+            names = []
+        paths = [os.path.join(folder, n) for n in names]
+        if self._extra and os.path.dirname(self._extra) == folder and os.path.isfile(self._extra) \
+                and self._extra not in paths:
+            paths.append(self._extra)
+        paths.sort(key=lambda p: natural_key(os.path.basename(p)))
+        return paths
+
+    def open_path(self, path):
+        path = os.path.abspath(path)
+        if not os.path.exists(path):
+            self.toasts.add_toast(Adw.Toast(title=f"Not found: {cdstyle.pretty_path(path)}", timeout=4))
+            if self.index < 0:
+                self._show_nothing("File not found")
+            return
+        if self.slideshow:
+            self.stop_slideshow()
+        if os.path.isdir(path):
+            folder, target = path, None
+        else:
+            folder, target = os.path.dirname(path), path
+            if ext_of(path) not in self.exts:
+                self._extra = path
+        self._watch(folder)
+        self.folder = folder
+        self.files = self.scan(folder)
+        if target and target not in self.files and os.path.exists(target):
+            self.files.append(target)
+        if not self.files:
+            self.index = -1
+            self._show_nothing(f"No pictures in {cdstyle.pretty_path(folder)}")
+            return
+        self.index = self.files.index(target) if target in self.files else 0
+        self.show_current()
+
+    def _watch(self, folder):
+        if self.folder == folder and self._dir_monitor is not None:
+            return
+        if self._dir_monitor is not None:
+            self._dir_monitor.cancel()
+        try:
+            self._dir_monitor = Gio.File.new_for_path(folder).monitor_directory(
+                Gio.FileMonitorFlags.WATCH_MOVES, None)
+            self._dir_monitor.connect("changed", self._dir_changed)
+        except GLib.Error:
+            self._dir_monitor = None
+
+    def _dir_changed(self, *_a):
+        if self._rescan_timer:
+            GLib.source_remove(self._rescan_timer)
+        self._rescan_timer = GLib.timeout_add(400, self._rescan)
+
+    def _rescan(self):
+        self._rescan_timer = 0
+        if not self.folder:
+            return False
+        cur = self.files[self.index] if 0 <= self.index < len(self.files) else None
+        files = self.scan(self.folder)
+        if files == self.files:
+            return False
+        self.files = files
+        if cur in files:
+            self.index = files.index(cur)
+            self._update_position()
+        elif files:
+            self.index = min(max(self.index, 0), len(files) - 1)
+            self.show_current()
+        else:
+            self.index = -1
+            self._show_nothing(f"No pictures left in {cdstyle.pretty_path(self.folder)}")
+        return False
+
+    # ---------------- navigation and loading
+    def go(self, step, wrap=False, fade=False):
+        if not self.files:
+            return
+        n = len(self.files)
+        i = self.index + step
+        if wrap:
+            i %= n
+        i = max(0, min(n - 1, i))
+        if i != self.index:
+            self.index = i
+            self.show_current(fade=fade)
+        if self.slideshow and not self.paused and not fade:
+            self._restart_slide_timer()
+
+    def go_to(self, i):
+        if self.files and 0 <= i < len(self.files) and i != self.index:
+            self.index = i
+            self.show_current()
+
+    @staticmethod
+    def _key(path):
+        try:
+            st = os.stat(path)
+        except OSError:
+            return (path, 0, -1)
+        return (path, st.st_mtime_ns, st.st_size)
+
+    def show_current(self, fade=False):
+        path = self.files[self.index]
+        self._update_position()
+        self._fill_info(path, None)
+        key = self._key(path)
+        self._want = (key, fade)
+        pic = self._cache.get(key)
+        if pic is not None:
+            self._cache.move_to_end(key)
+            self._show_picture(pic, fade)
+        else:
+            self._request(key)
+        self._prefetch()
+
+    def _request(self, key):
+        if key in self._loading:
+            return
+        self._loading.add(key)
+        threading.Thread(target=self._worker, args=(key,), daemon=True).start()
+
+    def _worker(self, key):
+        pic = decode(key[0])
+        GLib.idle_add(self._decoded, key, pic)
+
+    def _decoded(self, key, pic):
+        self._loading.discard(key)
+        if pic.error is None:
+            self._cache[key] = pic
+            self._cache.move_to_end(key)
+            self._evict()
+        if self._want and self._want[0] == key:
+            self._show_picture(pic, self._want[1])
+        return False
+
+    def _evict(self):
+        keep = self._want[0] if self._want else None
+        total = sum(p.pixels for p in self._cache.values())
+        for k in list(self._cache):
+            if total <= CACHE_PIXELS or len(self._cache) <= 1:
+                break
+            if k == keep:
+                continue
+            total -= self._cache.pop(k).pixels
+
+    def _prefetch(self):
+        for step in (1, -1):
+            i = self.index + step
+            if 0 <= i < len(self.files):
+                k = self._key(self.files[i])
+                if k not in self._cache:
+                    self._request(k)
+
+    def _show_picture(self, pic, fade=False):
+        self._stop_anim()
+        self.current = pic
+        if pic.error:
+            self.view.clear()
+            self.err_body.set_label(f"{os.path.basename(pic.path)}\n{pic.error}")
+            self.stack.set_visible_child_name("error")
+        else:
+            self.view.set_surface(pic.surface, pic.width, pic.height, animated=pic.anim is not None,
+                                  fade=fade and self.stack.get_visible_child_name() == "view")
+            self.stack.set_visible_child_name("view")
+            if pic.anim is not None:
+                self._start_anim(pic.anim)
+        self._fill_info(pic.path, pic)
+        self._update_chrome()
+
+    def _show_nothing(self, why=""):
+        self._stop_anim()
+        self.current = None
+        self._want = None
+        self.view.clear()
+        self.stack.set_visible_child_name("empty")
+        self.wtitle.set_title("CyberDeck Photos")
+        self.wtitle.set_subtitle(why)
+        self.set_title("CyberDeck Photos")
+        self.crumb.set_label("cyberdeck://photos/" if not self.folder else
+                             "cyberdeck://photos" + self._crumb_path(self.folder))
+        self.pos_lbl.set_label("")
+        self.dim_lbl.set_label("")
+        self._update_chrome()
+
+    # ---------------- animation
+    def _start_anim(self, anim):
+        self._anim_iter = anim.get_iter(None)
+        self.view.set_frame(surface_from_pixbuf(self._anim_iter.get_pixbuf()))
+        self._schedule_frame()
+
+    def _schedule_frame(self):
+        d = self._anim_iter.get_delay_time()
+        if d < 0:
+            return
+        self._anim_timer = GLib.timeout_add(max(20, d), self._next_frame)
+
+    def _next_frame(self):
+        self._anim_timer = 0
+        if self._anim_iter is None:
+            return False
+        if self._anim_iter.advance(None):
+            self.view.set_frame(surface_from_pixbuf(self._anim_iter.get_pixbuf()))
+        self._schedule_frame()
+        return False
+
+    def _stop_anim(self):
+        if self._anim_timer:
+            GLib.source_remove(self._anim_timer)
+            self._anim_timer = 0
+        self._anim_iter = None
+
+    # ---------------- labels
+    @staticmethod
+    def _crumb_path(path):
+        p = cdstyle.pretty_path(path)
+        return "/" + p if p.startswith("~") else p
+
+    def _update_position(self):
+        path = self.files[self.index]
+        name = os.path.basename(path)
+        pos = f"{self.index + 1} / {len(self.files)}"
+        self.wtitle.set_title(name)
+        self.wtitle.set_subtitle(pos)
+        self.set_title(f"{name} — CyberDeck Photos")
+        self.crumb.set_label("cyberdeck://photos" + self._crumb_path(path))
+        self.pos_lbl.set_label(pos)
+        self.osd_pos.set_label(pos)
+
+    def _fill_info(self, path, pic):
+        v = self.info_vals
+        v["NAME"].set_label(os.path.basename(path))
+        v["FOLDER"].set_label(cdstyle.pretty_path(os.path.dirname(path)))
+        try:
+            st = os.stat(path)
+            v["SIZE"].set_label(cdstyle.human_size(st.st_size))
+            v["MODIFIED"].set_label(time.strftime("%Y-%m-%d  %H:%M", time.localtime(st.st_mtime)))
+        except OSError:
+            v["SIZE"].set_label("—")
+            v["MODIFIED"].set_label("—")
+        ctype, _unsure = Gio.content_type_guess(path, None)
+        desc = Gio.content_type_get_description(ctype) if ctype else "—"
+        if pic is not None and pic.anim is not None:
+            desc += " (animated)"
+        v["TYPE"].set_label(desc)
+        if pic is not None and not pic.error:
+            dims = f"{pic.width} × {pic.height}"
+            v["DIMENSIONS"].set_label(dims)
+            self.dim_lbl.set_label(dims)
+        else:
+            v["DIMENSIONS"].set_label("—" if pic is not None else "…")
+            self.dim_lbl.set_label("")
+
+    def _view_changed(self):
+        pct = f"{self.view.zoom * 100:.0f}%" if self.view.has_image() else "—"
+        self.zoom_btn.set_label(pct)
+        self.info_vals["ZOOM"].set_label(pct + (" (fit)" if self.view.fit_mode and self.view.has_image()
+                                                else ""))
+
+    def _zoom_toggle(self):
+        if self.view.fit_mode and abs(self.view.zoom - 1.0) > 1e-6:
+            self.view.zoom_to(1.0)
+        else:
+            self.view.fit()
+
+    def _info_toggled(self, on):
+        self.info_rev.set_reveal_child(on)
+
+    def _update_chrome(self):
+        has = self.current is not None and not self.current.error
+        any_file = self.current is not None
+        for a in (self.a_copy, self.a_wall):
+            a.set_enabled(has)
+        for a in (self.a_trash, self.a_folder):
+            a.set_enabled(any_file and self.index >= 0)
+        fs = self.is_fullscreen()
+        self.a_leave.set_enabled(fs or self.slideshow)
+        self.a_pause.set_enabled(self.slideshow)
+        cdstyle.set_glyph(self.osd_play, G["pause"] if self.slideshow and not self.paused else G["play"])
+        self.tools.set_sensitive(has)
+        self._show_controls(self._controls_on())
+
+    # ---------------- fullscreen, overlay controls, cursor
+    def toggle_fullscreen(self):
+        if self.is_fullscreen():
+            self.leave()
+        else:
+            self.fullscreen()
+
+    def leave(self):
+        if self.slideshow:
+            self.stop_slideshow()
+        elif self.is_fullscreen():
+            self.unfullscreen()
+
+    def _fullscreen_changed(self):
+        fs = self.is_fullscreen()
+        self.tv.set_reveal_top_bars(not fs)
+        self.tv.set_reveal_bottom_bars(not fs)
+        self.view.black = fs
+        self.view.queue_draw()
+        if not fs and self.slideshow:
+            self.stop_slideshow()
+        self._update_chrome()
+        self._poke()
+
+    def _controls_on(self):
+        return getattr(self, "_ctl_on", False)
+
+    def _show_controls(self, on):
+        self._ctl_on = on
+        fs = self.is_fullscreen()
+        many = len(self.files) > 1 and self.stack.get_visible_child_name() != "empty"
+        self.prev_rev.set_reveal_child(on and many)
+        self.next_rev.set_reveal_child(on and many)
+        self.prev_rev.set_can_target(on and many)
+        self.next_rev.set_can_target(on and many)
+        self.osd_rev.set_reveal_child(on and fs and self.index >= 0)
+        self.osd_rev.set_can_target(on and fs)
+        self.view.hide_cursor = fs and not on
+        if fs and not on:
+            self.view.set_cursor_from_name("none")
+            self.stack.set_cursor_from_name("none")
+        else:
+            self.stack.set_cursor_from_name(None)
+            self.view.set_cursor_from_name("grab" if self.view.pannable() else None)
+
+    def _on_motion(self, _c, x, y):
+        if self._last_motion is not None and abs(self._last_motion[0] - x) < 1 \
+                and abs(self._last_motion[1] - y) < 1:
+            return
+        self._last_motion = (x, y)
+        self._poke()
+
+    def _poke(self):
+        """Show the overlay controls; hide them (and the cursor in fullscreen) after a while."""
+        if not self._controls_on():
+            self._show_controls(True)
+        if self._idle_timer:
+            GLib.source_remove(self._idle_timer)
+        self._idle_timer = GLib.timeout_add(IDLE_MS, self._idle)
+
+    def _idle(self):
+        self._idle_timer = 0
+        if self._osd_hover:
+            self._idle_timer = GLib.timeout_add(IDLE_MS, self._idle)
+        else:
+            self._show_controls(False)
+        return False
+
+    # ---------------- slideshow
+    def _interval_toggled(self, btn, sec):
+        if btn.get_active():
+            self.interval = sec
+            if self.slideshow and not self.paused:
+                self._restart_slide_timer()
+
+    def start_slideshow(self):
+        if not self.files:
+            self.toasts.add_toast(Adw.Toast(title="Open a picture first", timeout=2))
+            return
+        self.slideshow = True
+        self.paused = False
+        if not self.is_fullscreen():
+            self.fullscreen()
+        self.view.fit()
+        self._restart_slide_timer()
+        self._update_chrome()
+        self.toasts.add_toast(Adw.Toast(title=f"Slideshow: every {self.interval} s · Space pauses · "
+                                              f"Esc stops", timeout=2))
+
+    def stop_slideshow(self):
+        self.slideshow = False
+        self.paused = False
+        self._stop_slide_timer()
+        if self.is_fullscreen():
+            self.unfullscreen()
+        self._update_chrome()
+
+    def toggle_pause(self):
+        if not self.slideshow:
+            return
+        self.paused = not self.paused
+        if self.paused:
+            self._stop_slide_timer()
+        else:
+            self._restart_slide_timer()
+        self.toasts.add_toast(Adw.Toast(title="Slideshow paused" if self.paused else "Slideshow playing",
+                                        timeout=1))
+        self._update_chrome()
+
+    def _osd_play(self):
+        if self.slideshow:
+            self.toggle_pause()
+        else:
+            self.start_slideshow()
+
+    def _stop_slide_timer(self):
+        if self._slide_timer:
+            GLib.source_remove(self._slide_timer)
+            self._slide_timer = 0
+
+    def _restart_slide_timer(self):
+        self._stop_slide_timer()
+        self._slide_timer = GLib.timeout_add(self.interval * 1000, self._slide_tick)
+
+    def _slide_tick(self):
+        if not self.slideshow or self.paused:
+            self._slide_timer = 0
+            return False
+        self.go(1, wrap=True, fade=True)
+        return True
+
+    # ---------------- picture actions
+    def ask_trash(self):
+        if not (0 <= self.index < len(self.files)):
+            return
+        path = self.files[self.index]
+        cdstyle.confirm(self, "Move to trash?",
+                        f"“{os.path.basename(path)}” goes to the trash. You can restore it from there.",
+                        "Move to Trash", lambda: self._trash(path))
+
+    def _trash(self, path):
+        try:
+            Gio.File.new_for_path(path).trash(None)
+        except GLib.Error as e:
+            self.toasts.add_toast(Adw.Toast(title=f"Could not move it to the trash: {e.message}",
+                                            timeout=4))
+            return
+        if path in self.files:
+            i = self.files.index(path)
+            self.files.pop(i)
+            if self.files:
+                self.index = min(i, len(self.files) - 1)
+                self.show_current()
+            else:
+                self.index = -1
+                self._show_nothing("The folder has no more pictures")
+        t = Adw.Toast(title=f"Moved “{os.path.basename(path)}” to the trash", timeout=6,
+                      button_label="Undo")
+        t.connect("button-clicked", lambda *_a: self._undo_trash(path))
+        self.toasts.add_toast(t)
+
+    def _undo_trash(self, path):
+        err = restore_from_trash(path)
+        if err:
+            self.toasts.add_toast(Adw.Toast(title=f"Could not restore it: {err}", timeout=4))
+            return
+        self.open_path(path)
+        self.toasts.add_toast(Adw.Toast(title="Restored", timeout=2))
+
+    def _rotated_surface(self):
+        pic = self.current
+        src = self.view.surf
+        if pic is None or src is None:
+            return None
+        w, h = self.view.iw, self.view.ih
+        rot = self.view.rot
+        dw, dh = (h, w) if rot % 2 else (w, h)
+        s = cairo.ImageSurface(cairo.FORMAT_ARGB32, dw, dh)
+        c = cairo.Context(s)
+        c.translate(dw / 2, dh / 2)
+        c.rotate(rot * math.pi / 2)
+        c.translate(-w / 2, -h / 2)
+        c.set_source_surface(src, 0, 0)
+        c.get_source().set_filter(cairo.FILTER_FAST)
+        c.paint()
+        s.flush()
+        return s
+
+    def copy_image(self):
+        s = self._rotated_surface()
+        if s is None:
+            return
+        fmt = (Gdk.MemoryFormat.B8G8R8A8_PREMULTIPLIED if sys.byteorder == "little"
+               else Gdk.MemoryFormat.A8R8G8B8_PREMULTIPLIED)
+        tex = Gdk.MemoryTexture.new(s.get_width(), s.get_height(), fmt,
+                                    GLib.Bytes.new(bytes(s.get_data())), s.get_stride())
+        self.get_clipboard().set_texture(tex)
+        self.toasts.add_toast(Adw.Toast(title="Picture copied", timeout=2))
+
+    def open_folder(self):
+        if not (0 <= self.index < len(self.files)):
+            return
+        uri = Gio.File.new_for_path(os.path.dirname(self.files[self.index])).get_uri()
+        try:
+            Gio.AppInfo.launch_default_for_uri(uri, None)
+        except GLib.Error as e:
+            self.toasts.add_toast(Adw.Toast(title=f"Could not open the folder: {e.message}", timeout=4))
+
+    def set_wallpaper(self):
+        if self.current is None or self.current.error:
+            return
+        path = self.current.path
+        desktop = os.environ.get("XDG_CURRENT_DESKTOP", "").lower()
+        if "xfce" in desktop and shutil.which("cyberdeck-xfce-wallpaper"):
+            # the Lite session's script shows the saved wallpaper on every monitor
+            try:
+                os.makedirs(cdstyle.STATE, exist_ok=True)
+                with open(os.path.join(cdstyle.STATE, "wallpaper"), "w", encoding="utf-8") as f:
+                    f.write(path + "\n")
+            except OSError as e:
+                self.toasts.add_toast(Adw.Toast(title=f"Could not save it: {e.strerror}", timeout=4))
+                return
+            argv = ["cyberdeck-xfce-wallpaper"]
+        else:
+            argv = ["cyberdeck-wallpaper", path]
+        try:
+            proc = Gio.Subprocess.new(argv, Gio.SubprocessFlags.STDOUT_SILENCE
+                                      | Gio.SubprocessFlags.STDERR_SILENCE)
+        except GLib.Error as e:
+            self.toasts.add_toast(Adw.Toast(title=f"Could not set the wallpaper: {e.message}", timeout=4))
+            return
+        proc.wait_check_async(None, self._wallpaper_done)
+
+    def _wallpaper_done(self, proc, res):
+        try:
+            proc.wait_check_finish(res)
+            self.toasts.add_toast(Adw.Toast(title="Wallpaper set", timeout=2))
+        except GLib.Error:
+            self.toasts.add_toast(Adw.Toast(title="Could not set the wallpaper", timeout=4))
+
+    def _on_close(self, *_a):
+        self._stop_anim()
+        self._stop_slide_timer()
+        if self._dir_monitor is not None:
+            self._dir_monitor.cancel()
+        return False
+
+
+class PhotosApp(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_OPEN)
+        self.win = None
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        cdstyle.setup(APP_CSS)
+        for action, keys in {
+            "win.open": ["<Control>o"],
+            "win.next": ["Right", "Page_Down", "KP_Right"],
+            "win.prev": ["Left", "Page_Up", "KP_Left", "BackSpace"],
+            "win.first": ["Home"],
+            "win.last": ["End"],
+            "win.zoom-in": ["plus", "equal", "KP_Add", "<Control>plus", "<Control>equal"],
+            "win.zoom-out": ["minus", "KP_Subtract", "<Control>minus"],
+            "win.actual": ["1", "KP_1"],
+            "win.fit": ["f", "0", "KP_0"],
+            "win.rotate-left": ["bracketleft", "<Control>l"],
+            "win.rotate-right": ["bracketright", "<Control>r"],
+            "win.fullscreen": ["F11"],
+            "win.slideshow": ["F5"],
+            "win.pause": ["space"],
+            "win.leave": ["Escape"],
+            "win.info": ["i"],
+            "win.trash": ["Delete", "KP_Delete"],
+            "win.copy": ["<Control>c"],
+            "win.close": ["<Control>w", "<Control>q"],
+        }.items():
+            self.set_accels_for_action(action, keys)
+
+    def _window(self):
+        if self.win is None:
+            self.win = PhotosWindow(self)
+            self.win.connect("destroy", lambda *_a: setattr(self, "win", None))
+            self.win._show_nothing()
+        return self.win
+
+    def do_activate(self):
+        self._window().present()
+
+    def do_open(self, files, _n, _hint):
+        win = self._window()
+        for f in files:
+            if f.get_path():
+                win.open_path(f.get_path())
+                break
+        win.present()
+
+
+def main():
+    if any(a in ("-h", "--help") for a in sys.argv[1:]):
+        print(__doc__.strip())
+        return 0
+    return PhotosApp().run(sys.argv)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

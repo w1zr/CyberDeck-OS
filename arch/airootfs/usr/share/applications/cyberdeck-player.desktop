@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=CyberDeck Player
+GenericName=Media Player
+Comment=Play videos and music
+Exec=cyberdeck-player %F
+Icon=multimedia-video-player
+StartupWMClass=org.cyberdeck.Player
+Terminal=false
+Categories=AudioVideo;Video;Audio;Player;
+Keywords=video;movie;music;audio;player;media;mp4;mkv;mp3;flac;playlist;subtitles;
+MimeType=video/mp4;video/x-matroska;video/webm;video/quicktime;video/x-msvideo;video/mpeg;video/ogg;video/x-flv;video/3gpp;video/mp2t;video/x-ms-wmv;audio/mpeg;audio/mp3;audio/flac;audio/ogg;audio/x-vorbis+ogg;audio/opus;audio/wav;audio/x-wav;audio/aac;audio/mp4;audio/x-m4a;audio/webm;audio/x-matroska;application/ogg;
