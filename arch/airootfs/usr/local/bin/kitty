@@ -1,0 +1,9 @@
+#!/bin/sh
+# CyberDeck: starts Kitty (/usr/bin/kitty). In a virtual machine Kitty draws in software:
+# VirtualBox's graphics can't hand Kitty's GPU buffers to Hyprland, and Kitty closed straight
+# away ("invalid arguments for wl_surface.attach"). On real hardware nothing changes.
+v=$(systemd-detect-virt --vm 2>/dev/null)
+if [ -n "$v" ] && [ "$v" != none ]; then
+    export LIBGL_ALWAYS_SOFTWARE=1
+fi
+exec /usr/bin/kitty "$@"

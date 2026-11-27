@@ -2,8 +2,8 @@
 # Opens your terminal (CyberDeck Settings > Apps > Terminal): Kitty, foot or Alacritty.
 #   cyberdeck-terminal                         a new terminal window (Super+Enter)
 #   cyberdeck-terminal [-T TITLE] [-a APP_ID] [COMMAND ARGS...]
-# "Automatic" uses Kitty, except in virtual machines, whose graphics Kitty can't draw on; there
-# it uses foot. A terminal that isn't installed falls back to foot.
+# "Automatic" uses Kitty, except in virtual machines, where Kitty has to draw in software (see
+# /usr/local/bin/kitty) and foot is quicker. A terminal that isn't installed falls back to foot.
 set -u
 title= appid=
 while [ $# -gt 0 ]; do

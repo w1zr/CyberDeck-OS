@@ -78,11 +78,14 @@ cat > "$CFG/foot/colors.ini" <<EOF
 # CyberDeck theme: $NAME (written by cyberdeck-theme)
 [colors-dark]
 alpha=${TERM_ALPHA}
+# Apps that paint black cells (cmatrix and others): black is the background colour, and cells
+# with that colour are see-through like the rest, so no solid box shows inside the window
+alpha-mode=matching
 background=$(hex "$BG")
 foreground=$(hex "$FG")
 selection-background=$(hex "$ACCENT")
 selection-foreground=$(hex "$ACCENT_FG")
-regular0=$(hex "$BG_ALT")
+regular0=$(hex "$BG")
 bright0=$(hex "$FG_DIM")
 regular3=$(hex "$ACCENT")
 regular4=$(hex "$ACCENT")
@@ -107,6 +110,8 @@ cat > "$CFG/kitty/colors.conf" <<EOF
 # CyberDeck theme: $NAME (written by cyberdeck-theme)
 background_opacity ${TERM_ALPHA}
 background ${BG}
+# black is the background colour and see-through too (cmatrix paints its cells black)
+transparent_background_colors ${BG}@${TERM_ALPHA}
 foreground ${FG}
 cursor ${ACCENT}
 cursor_text_color ${ACCENT_FG}
@@ -118,7 +123,7 @@ active_tab_background ${ACCENT}
 active_tab_foreground ${ACCENT_FG}
 inactive_tab_background ${BG_ALT}
 inactive_tab_foreground ${FG_DIM}
-color0 ${BG_ALT}
+color0 ${BG}
 color8 ${FG_DIM}
 color3 ${ACCENT}
 color4 ${ACCENT}
@@ -131,6 +136,10 @@ cat > "$CFG/alacritty/colors.toml" <<EOF
 # CyberDeck theme: $NAME (written by cyberdeck-theme)
 [window]
 opacity = ${TERM_ALPHA}
+
+[colors]
+# cells that apps paint (cmatrix's black ones) are see-through too
+transparent_background_colors = true
 
 [colors.primary]
 background = "${BG}"
@@ -145,7 +154,7 @@ background = "${ACCENT}"
 text = "${ACCENT_FG}"
 
 [colors.normal]
-black = "${BG_ALT}"
+black = "${BG}"
 yellow = "${ACCENT}"
 blue = "${ACCENT}"
 white = "${FG}"

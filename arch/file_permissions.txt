@@ -29,4 +29,5 @@
   ["/usr/local/lib/cyberdeck/auto-timezone"]="0:0:755"
   ["/usr/local/lib/cyberdeck/terminal-hello"]="0:0:755"
   ["/usr/local/bin/cyberdeck-terminal"]="0:0:755"
+  ["/usr/local/bin/kitty"]="0:0:755"
   ["/usr/local/bin/cyberdeck-menu"]="0:0:755"
