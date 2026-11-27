@@ -11,6 +11,8 @@ SidePanel {
     open: Popups.bluetoothOpen
     onCloseRequested: { if (Bt.prompt) Bt.answer(false, ""); Popups.bluetoothOpen = false; }
     onEscapePressed: Bt.prompt ? Bt.answer(false, "") : Bt.expanded !== "" ? Bt.expanded = "" : Popups.bluetoothOpen = false
+    // Enter accepts a code to confirm or a device to allow
+    onReturnPressed: if (Bt.prompt && (Bt.prompt.kind === "confirm" || Bt.prompt.kind === "authorize")) Bt.answer(true, "")
     Connections {
         target: Bt
         function onExpandedChanged() { if (Bt.expanded === "") panel.focusCard(); }
@@ -55,8 +57,8 @@ SidePanel {
             spacing: 10
             Row {
                 spacing: 10
-                Text { anchors.verticalCenter: parent.verticalCenter; text: Bt.gKey; color: Theme.accent
-                       font.family: Theme.iconFont; font.pixelSize: 15 }
+                Glyph { anchors.verticalCenter: parent.verticalCenter; width: 22; height: 22
+                        text: Bt.gKey; size: 15; color: Theme.accent }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: promptCard.p ? "Pairing with " + promptCard.p.name : ""
@@ -243,12 +245,11 @@ SidePanel {
             hoverEnabled: true; cursorShape: Qt.PointingHandCursor
             onClicked: Bt.expanded = row.open ? "" : row.addr
         }
-        Text {
+        Glyph {
             id: icon
-            x: 16; y: 17; width: 22; horizontalAlignment: Text.AlignHCenter
-            text: Bt.glyph(row.dev)
+            x: 14; y: 14; width: 26; height: 26
+            text: Bt.glyph(row.dev); size: 16
             color: row.dev && row.dev.connected ? Theme.accent : Theme.fgDim
-            font.family: Theme.iconFont; font.pixelSize: 16
         }
         Column {
             anchors { left: icon.right; leftMargin: 14; right: battery.left; rightMargin: 8 }

@@ -15,6 +15,7 @@ PanelWindow {
     default property alias content: body.data
     signal closeRequested()
     signal escapePressed()
+    signal returnPressed()
     function focusCard() { card.forceActiveFocus(); }
 
     readonly property bool bottom: Config.barPosition === "bottom"
@@ -54,6 +55,8 @@ PanelWindow {
         clip: true
         focus: true
         Keys.onEscapePressed: side.escapePressed()
+        Keys.onReturnPressed: side.returnPressed()
+        Keys.onEnterPressed: side.returnPressed()
         MouseArea { anchors.fill: parent; onClicked: card.forceActiveFocus() }   // clicks inside don't close it
 
         transformOrigin: side.bottom ? Item.BottomRight : Item.TopRight

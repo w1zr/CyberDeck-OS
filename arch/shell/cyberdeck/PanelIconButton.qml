@@ -11,12 +11,11 @@ Rectangle {
     width: 40; height: 40; radius: Theme.r(14)
     color: im.containsMouse ? Theme.accent : Theme.hover
     Behavior on color { ColorAnimation { duration: Motion.ms(140) } }
-    Text {
+    Glyph {                                     // spins about its visible centre
         id: ig
-        anchors.centerIn: parent
-        text: ib.glyph
+        anchors.fill: parent
+        text: ib.glyph; size: 15
         color: im.containsMouse ? Theme.accentFg : Theme.fg
-        font.family: Theme.iconFont; font.pixelSize: 15
     }
     RotationAnimation {
         id: spin

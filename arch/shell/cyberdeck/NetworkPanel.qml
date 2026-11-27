@@ -71,12 +71,11 @@ SidePanel {
         color: up ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14) : Theme.hover
         border.color: up ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45) : "transparent"
         Behavior on color { ColorAnimation { duration: Motion.ms(160) } }
-        Text {
+        Glyph {
             id: wiredIcon
-            anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter }
-            width: 22; horizontalAlignment: Text.AlignHCenter
-            text: Net.gWired; color: wiredCard.up ? Theme.accent : Theme.fgDim
-            font.family: Theme.iconFont; font.pixelSize: 18
+            anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
+            width: 26; height: 26
+            text: Net.gWired; size: 18; color: wiredCard.up ? Theme.accent : Theme.fgDim
         }
         Column {
             anchors { left: wiredIcon.right; leftMargin: 12; right: wiredBtn.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
@@ -168,11 +167,10 @@ SidePanel {
                 if (hidden.open) ssidField.input.forceActiveFocus();
             }
         }
-        Text {
+        Glyph {
             id: hiddenIcon
-            x: 14; y: 12; width: 22; horizontalAlignment: Text.AlignHCenter
-            text: Net.gHidden; color: Theme.fgDim
-            font.family: Theme.iconFont; font.pixelSize: 15
+            x: 12; y: 10; width: 26; height: 24
+            text: Net.gHidden; size: 15; color: Theme.fgDim
         }
         Text {
             anchors { left: hiddenIcon.right; leftMargin: 12 }

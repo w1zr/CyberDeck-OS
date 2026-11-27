@@ -47,12 +47,7 @@ Item {
             anchors.fill: parent
             radius: Theme.r(22)
             color: Theme.accent
-            Text {
-                anchors.centerIn: parent
-                text: head.glyph
-                color: Theme.accentFg
-                font.family: Theme.iconFont; font.pixelSize: 19
-            }
+            Glyph { anchors.fill: parent; text: head.glyph; size: 19; color: Theme.accentFg }
         }
     }
     Column {

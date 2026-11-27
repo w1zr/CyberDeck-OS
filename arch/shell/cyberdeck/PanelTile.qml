@@ -14,12 +14,11 @@ Rectangle {
     border.color: on ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45) : "transparent"
     opacity: enabled ? 1 : 0.5
     Behavior on color { ColorAnimation { duration: Motion.ms(180) } }
-    Text {
+    Glyph {
         id: tg
-        anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
-        width: 20; horizontalAlignment: Text.AlignHCenter
-        text: tile.glyph; color: tile.on ? Theme.accent : Theme.fgDim
-        font.family: Theme.iconFont; font.pixelSize: 16
+        anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
+        width: 24; height: 24
+        text: tile.glyph; size: 16; color: tile.on ? Theme.accent : Theme.fgDim
         Behavior on color { ColorAnimation { duration: Motion.ms(180) } }
     }
     Column {

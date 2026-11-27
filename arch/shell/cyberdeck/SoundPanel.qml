@@ -115,11 +115,10 @@ SidePanel {
                 color: mm.containsMouse ? Theme.hover : dev.mute ? Qt.rgba(Theme.urgent.r, Theme.urgent.g, Theme.urgent.b, 0.16)
                                                                : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
                 Behavior on color { ColorAnimation { duration: Motion.ms(160) } }
-                Text {
-                    anchors.centerIn: parent
+                Glyph {
+                    anchors.fill: parent
                     text: dev.isIn ? (dev.mute ? Snd.gMicOff : Snd.gMic) : Snd.volGlyph(dev.node)
-                    color: dev.mute ? Theme.urgent : Theme.accent
-                    font.family: Theme.iconFont; font.pixelSize: 15
+                    size: 15; color: dev.mute ? Theme.urgent : Theme.accent
                 }
                 MouseArea { id: mm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: Snd.toggleMute(dev.node) }
@@ -187,13 +186,12 @@ SidePanel {
                     width: choices.width; height: 38; radius: Theme.r(12)
                     color: cur ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14) : cm.containsMouse ? Theme.hover : "transparent"
                     PanelStagger { order: choice.index; shift: 14 }
-                    Text {
+                    Glyph {
                         id: cg
-                        anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
-                        width: 18; horizontalAlignment: Text.AlignHCenter
+                        anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
+                        width: 22; height: 22
                         text: dev.isIn ? Snd.gMic : Snd.deviceGlyph(choice.modelData)
-                        color: choice.cur ? Theme.accent : Theme.fgDim
-                        font.family: Theme.iconFont; font.pixelSize: 13
+                        size: 13; color: choice.cur ? Theme.accent : Theme.fgDim
                     }
                     Text {
                         anchors { left: cg.right; leftMargin: 10; right: tick.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
