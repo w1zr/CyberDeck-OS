@@ -7,7 +7,7 @@ Rectangle {
     property string glyph: ""
     property string image: ""                // an icon file instead of a glyph
     signal clicked()
-    width: 36; height: 36; radius: 18
+    width: 36; height: 36; radius: Theme.r(18)
     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
     color: m.containsMouse ? Theme.hover : Theme.surfaceAlt
     IconImage {

@@ -11,7 +11,10 @@ Item {
     width: size
     height: size
 
-    onValueChanged: canvas.requestPaint()
+    // the arc glides to each new reading instead of jumping
+    property real shown: value
+    Behavior on shown { Anim { base: 600 } }
+    onShownChanged: canvas.requestPaint()
     Connections { target: Theme; function onAccentChanged() { canvas.requestPaint(); } }
 
     Canvas {
@@ -27,9 +30,9 @@ Item {
             c.beginPath();
             c.arc(ring.size / 2, ring.size / 2, r, 0, 2 * Math.PI);
             c.stroke();
-            c.strokeStyle = ring.value > 0.9 ? Theme.urgent : Theme.accent;
+            c.strokeStyle = ring.shown > 0.9 ? Theme.urgent : Theme.accent;
             c.beginPath();
-            c.arc(ring.size / 2, ring.size / 2, r, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.max(0.001, ring.value));
+            c.arc(ring.size / 2, ring.size / 2, r, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.max(0.001, ring.shown));
             c.stroke();
         }
     }

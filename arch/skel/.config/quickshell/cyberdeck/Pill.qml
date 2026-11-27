@@ -15,7 +15,7 @@ Rectangle {
     radius: !filled ? 0 : round ? height / 2 : Theme.radius
     color: filled ? Theme.surface : "transparent"
     border.width: filled ? 1 : 0
-    border.color: Theme.line
+    border.color: Theme.edge
 
 
     Rectangle {                         // hides the top rounding for the notch

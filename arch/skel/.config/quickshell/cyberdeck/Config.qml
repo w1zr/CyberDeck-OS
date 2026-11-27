@@ -26,8 +26,14 @@ Singleton {
     property bool animations: true
     property bool blurOn: true               // blur really on behind the shell (effects.json)
     property bool lightEffects: false
-    property string motionPreset: "smooth"   // snappy | smooth | bouncy | calm | off
+    property string motionPreset: "smooth"   // smooth | snappy | lively | bouncy | calm | minimal | off
     property real motionLength: 1.0          // 0.5 (quick) .. 2 (slow)
+    property string shellFont: "inter"       // inter | noto | mono
+    property int shellRadius: 18             // 0 square .. 30 round (Theme.r scales every corner)
+    property string shellOutline: "subtle"   // none | subtle | accent | glow
+    property string motionBounce: "style"    // style | none | little | springy | very
+    property string motionCurve: "style"     // style | glide | inout | expressive | linear
+    property real motionSpeedShell: 1.0      // Settings > Motion > Desktop speed (percent / 100)
     property bool motionShell: true          // bar, dock, popups and widgets animate
     property bool dock: false
     property string dockIcons: "original"    // original | tinted
@@ -82,8 +88,14 @@ Singleton {
                 config.clockStyle = ["split", "stacked", "classic"].includes(s.clock_style) ? s.clock_style : "split";
                 config.statsStyle = s.stats_style === "rings" ? "rings" : "bars";
                 config.animations = s.animations === undefined ? true : !!s.animations;
-                config.motionPreset = ["snappy", "smooth", "bouncy", "calm", "off"].includes(s.motion) ? s.motion : "smooth";
+                config.motionPreset = ["snappy", "smooth", "lively", "bouncy", "calm", "minimal", "off"].includes(s.motion) ? s.motion : "smooth";
                 config.motionLength = Math.max(0.5, Math.min(2, Number(s.motion_length) || 1));
+                config.shellFont = ["inter", "noto", "mono"].includes(s.shell_font) ? s.shell_font : "inter";
+                config.shellRadius = Math.max(0, Math.min(30, s.shell_radius === undefined ? 18 : Number(s.shell_radius)));
+                config.shellOutline = ["none", "subtle", "accent", "glow"].includes(s.shell_outline) ? s.shell_outline : "subtle";
+                config.motionBounce = ["none", "little", "springy", "very"].includes(s.motion_bounce) ? s.motion_bounce : "style";
+                config.motionCurve = ["glide", "inout", "expressive", "linear"].includes(s.motion_curve) ? s.motion_curve : "style";
+                config.motionSpeedShell = Math.max(0.3, Math.min(3, (Number(s.motion_speed_shell) || 100) / 100));
                 config.motionShell = s.motion_shell === undefined ? true : !!s.motion_shell;
                 config.dockIcons = s.dock_icons === "tinted" ? "tinted" : "original";
                 config.dockTint = s.dock_tint || "accent";

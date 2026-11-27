@@ -33,22 +33,77 @@ START_PAGE = "home"
 LIVE_CSS = """
 .live-badge { background: alpha(black, 0.65); color: white; border-radius: 6px;
               padding: 1px 6px; margin: 6px; font-size: 9pt; font-weight: 700; }
-.cd-rail-pane { background: alpha(@window_bg_color, 0.6); }
+/* the rail: CyberDeck mark on top, one symbol per page, the selected page lit in the accent */
+.cd-rail-pane { background: alpha(@window_bg_color, 0.72); }
 .cd-rail { background: transparent; padding: 4px 6px; }
-.cd-rail > row { border-radius: 14px; padding: 10px 2px; margin: 2px 0; }
-.cd-rail > row:selected { background: alpha(@accent_bg_color, 0.20); color: @accent_color; }
-.cd-rail > row label { font-size: 8.5pt; font-weight: 600; }
-.cd-rail > row image { -gtk-icon-size: 20px; }
-.cd-crumb { font-size: 8pt; font-weight: 700; letter-spacing: 1px; opacity: 0.55; }
-.cd-title { font-size: 22pt; font-weight: 800; }
-.cd-hero { padding: 22px 24px; border-radius: 20px;
+.cd-rail > row { border-radius: 4px 14px 4px 14px; padding: 9px 2px; margin: 3px 0; }
+.cd-rail > row:selected { background: alpha(@accent_bg_color, 0.18); color: @accent_color;
+                          box-shadow: inset 3px 0 0 @accent_bg_color; }
+.cd-rail-glyph { font-family: "JetBrainsMono Nerd Font"; font-size: 15pt; }
+.cd-rail-name { font-size: 8pt; font-weight: 700; }
+.cd-brand { font-family: "JetBrainsMono Nerd Font"; font-size: 7pt; font-weight: 800;
+            letter-spacing: 2px; color: @accent_color; }
+.cd-status { font-family: "JetBrainsMono Nerd Font"; font-size: 7pt; opacity: 0.45; }
+/* page heads: a cyberdeck:// path, a symbol and a big title, an accent rule */
+.cd-crumb { font-family: "JetBrainsMono Nerd Font"; font-size: 8.5pt; font-weight: 600;
+            color: @accent_color; opacity: 0.85; }
+.cd-title { font-size: 24pt; font-weight: 800; }
+.cd-title-glyph { font-family: "JetBrainsMono Nerd Font"; font-size: 20pt; color: @accent_color; }
+.cd-sub { opacity: 0.6; }
+.cd-rule { min-height: 2px; margin-top: 8px;
+           background: linear-gradient(90deg, @accent_bg_color 0px, @accent_bg_color 56px,
+                                       alpha(@window_fg_color, 0.08) 56px); }
+/* groups: mono headings, cards with cut corners and an accent edge, a symbol on every option */
+.cd-page preferencesgroup label.heading { font-family: "JetBrainsMono Nerd Font"; font-size: 8.5pt;
+                                          letter-spacing: 1px; color: @accent_color; }
+.cd-page .boxed-list { border-radius: 6px 18px 6px 18px; border: 1px solid alpha(@accent_bg_color, 0.16);
+                       background-color: alpha(@window_fg_color, 0.035); box-shadow: none; }
+.cd-page .boxed-list > row:first-child { border-top-left-radius: 6px; border-top-right-radius: 18px; }
+.cd-page .boxed-list > row:last-child { border-bottom-left-radius: 18px; border-bottom-right-radius: 6px; }
+.cd-glyph { font-family: "JetBrainsMono Nerd Font"; font-size: 12pt; color: @accent_color;
+            min-width: 32px; min-height: 32px; border-radius: 4px 10px 4px 10px;
+            background: alpha(@accent_bg_color, 0.12); }
+.cd-preview { border-radius: 6px 18px 6px 18px; border: 1px solid alpha(@accent_bg_color, 0.16);
+              background: alpha(@window_fg_color, 0.035); }
+.cd-hero { padding: 22px 24px; border-radius: 8px 24px 8px 24px;
+           border: 1px solid alpha(@accent_bg_color, 0.30);
            background: linear-gradient(135deg, alpha(@accent_bg_color, 0.30),
                                        alpha(@accent_bg_color, 0.06)); }
 .cd-greet { font-size: 20pt; font-weight: 800; }
 .cd-chip { background: alpha(@window_fg_color, 0.08); border-radius: 99px; padding: 3px 11px;
            font-size: 9pt; }
-.cd-tile { padding: 12px 14px; border-radius: 14px; }
+.cd-tile { padding: 12px 14px; border-radius: 6px 16px 6px 16px; }
 """
+
+# Nerd Font symbols for the rail, page titles and option rows
+GLYPH = {"home": "\uf015", "look": "\uf1fc", "motion": "\uf0e7", "windows": "\uf2d2", "bar": "\uf0c9",
+         "wallpaper": "\uf03e", "terminal": "\uf120", "apps": "\uf009", "system": "\uf2db"}
+# option rows: the first prefix that matches the setting's key
+ROW_GLYPHS = [
+    ("animations", "\uf008"), ("motion_speed", "\uf0e4"), ("motion_bounce", "\uf1ce"),
+    ("motion_curve", "\uf201"), ("motion_length", "\uf017"), ("motion_windows", "\uf2d0"),
+    ("motion_workspaces", "\uf07e"), ("motion", "\uf0e7"), ("theme", "\uf1fc"), ("effects", "\uf0d0"),
+    ("transparency", "\uf042"), ("blur", "\uf043"), ("shell_font", "\uf031"), ("shell_radius", "\uf096"),
+    ("shell_outline", "\uf0c8"), ("layout", "\uf247"), ("desktop_widgets", "\uf009"),
+    ("widgets", "\uf009"), ("clock", "\uf017"), ("stats", "\uf080"), ("window_", "\uf2d0"),
+    ("master_", "\uf2d0"), ("rounding", "\uf096"), ("gaps", "\uf07e"), ("border", "\uf0c8"),
+    ("dim", "\uf186"), ("focus", "\uf05b"), ("bar_", "\uf0c9"), ("taskbar", "\uf0c9"),
+    ("workspace", "\uf24d"), ("dock_icons", "\uf1fc"), ("dock_tint", "\uf043"), ("dock", "\uf13d"),
+    ("fetch", "\uf05a"), ("terminal", "\uf120"), ("login", "\uf2bd"), ("lock", "\uf023"),
+    ("mouse", "\uf245"), ("natural", "\uf245"), ("tap", "\uf25a"), ("kb_", "\uf11c"),
+    ("cursor", "\uf245"), ("scale", "\uf108"), ("wallpaper", "\uf03e"),
+]
+
+
+def row_glyph(key):
+    for prefix, g in ROW_GLYPHS:
+        if key and key.startswith(prefix):
+            return g
+    return "\uf013"
+
+
+ACCENT_RGB = (0.43, 0.66, 1.0)          # the theme accent (App.load_theme_colors sets it)
+
 
 
 def current_settings():
@@ -76,6 +131,17 @@ def read_theme_names():
                     label = line.split("=", 1)[1].strip().strip('"')
         names.append((tid, label))
     return names
+
+
+def os_version():
+    try:
+        with open("/etc/os-release", encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("VERSION_ID="):
+                    return "OS " + line.split("=", 1)[1].strip().strip('"')
+    except OSError:
+        pass
+    return ""
 
 
 def os_name():
@@ -126,21 +192,37 @@ class Settings(Adw.ApplicationWindow):
             ("system", "System", "computer-symbolic", "This computer, security and display",
              self.system_page),
         ):
-            self.stack.add_named(self.titled(title, sub, build()), name)
+            self.stack.add_named(self.titled(title, sub, build(), name), name)
             self.page_ids.append(name)
-            item = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-            item.append(Gtk.Image.new_from_icon_name(icon))
-            item.append(Gtk.Label(label=title, wrap=True, justify=Gtk.Justification.CENTER,
-                                  max_width_chars=9))
+            item = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+            glyph = Gtk.Label(label=GLYPH.get(name, "\uf013"))
+            glyph.add_css_class("cd-rail-glyph")
+            item.append(glyph)
+            label = Gtk.Label(label=title, wrap=True, justify=Gtk.Justification.CENTER, max_width_chars=9)
+            label.add_css_class("cd-rail-name")
+            item.append(label)
             self.rail.append(item)
         self.rail.connect("row-selected", self.page_chosen)
 
-        rail_box = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, width_request=96)
+        rail_box = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, width_request=96, vexpand=True)
         rail_box.set_child(self.rail)
+        rail_col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        brand = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin_top=2, margin_bottom=8)
+        mark = self.logo_picture(30)
+        if mark is not None:
+            brand.append(mark)
+        name = Gtk.Label(label="CYBERDECK")
+        name.add_css_class("cd-brand")
+        brand.append(name)
+        rail_col.append(brand)
+        rail_col.append(rail_box)
+        ver = Gtk.Label(label=os_version(), margin_bottom=10, margin_top=6)
+        ver.add_css_class("cd-status")
+        rail_col.append(ver)
         rail_view = Adw.ToolbarView()
         rail_view.add_css_class("cd-rail-pane")
         rail_view.add_top_bar(Adw.HeaderBar(show_end_title_buttons=False, show_title=False))
-        rail_view.set_content(rail_box)
+        rail_view.set_content(rail_col)
 
         content = Adw.ToolbarView()
         head = Adw.HeaderBar()
@@ -166,23 +248,64 @@ class Settings(Adw.ApplicationWindow):
         self.rail.select_row(self.rail.get_row_at_index(self.page_ids.index(start)))
         self.refresh()
 
-    def titled(self, title, sub, page):
-        """A page with the CyberDeck breadcrumb line and a big title above it."""
+    def titled(self, title, sub, page, name=""):
+        """A page with a cyberdeck:// path, a symbol and a big title, and an accent rule."""
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         head = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin_start=12,
                        margin_end=12, margin_top=4, margin_bottom=6)
-        crumb = Gtk.Label(label=("CyberDeck Settings  \u00b7  " + sub).upper(), xalign=0)
+        crumb = Gtk.Label(label=f"cyberdeck://settings/{name or title.lower()}", xalign=0)
         crumb.add_css_class("cd-crumb")
+        line = Gtk.Box(spacing=12)
+        glyph = Gtk.Label(label=GLYPH.get(name, "\uf013"))
+        glyph.add_css_class("cd-title-glyph")
         big = Gtk.Label(label=title, xalign=0)
         big.add_css_class("cd-title")
+        line.append(glyph)
+        line.append(big)
+        what = Gtk.Label(label=sub, xalign=0, wrap=True)
+        what.add_css_class("cd-sub")
+        rule = Gtk.Box()
+        rule.add_css_class("cd-rule")
         head.append(crumb)
-        head.append(big)
+        head.append(line)
+        head.append(what)
+        head.append(rule)
         clamp = Adw.Clamp(maximum_size=600, tightening_threshold=400)   # lines up with the rows
         clamp.set_child(head)
         box.append(clamp)
         page.set_vexpand(True)
+        page.add_css_class("cd-page")
+        self.style_groups(page)
         box.append(page)
         return box
+
+    @staticmethod
+    def style_groups(page):
+        """Group headings in capitals, like the rest of the CyberDeck labels."""
+        def walk(w):
+            while w is not None:
+                if isinstance(w, Adw.PreferencesGroup) and w.get_title():
+                    w.set_title("// " + w.get_title().upper())
+                walk(w.get_first_child())
+                w = w.get_next_sibling()
+        walk(page.get_first_child())
+
+    def logo_picture(self, size):
+        accent = ""
+        try:
+            with open(os.path.join(STATE, "colors.json"), encoding="utf-8") as f:
+                accent = json.load(f).get("accent", "").lstrip("#").lower()
+        except (OSError, ValueError):
+            pass
+        for path in (os.path.join(STATE, f"logo-{accent}.svg"),
+                     "/usr/share/icons/hicolor/scalable/apps/cyberdeck-mark.svg"):
+            if accent or not path.startswith(STATE):
+                if os.path.isfile(path):
+                    pic = Gtk.Image.new_from_file(path)      # a fixed size, unlike Gtk.Picture
+                    pic.set_pixel_size(size)
+                    pic.set_halign(Gtk.Align.CENTER)
+                    return pic
+        return None
 
     def index_rows(self):
         """Every option row on every page, for the search: (page, title, subtitle)."""
@@ -267,6 +390,7 @@ class Settings(Adw.ApplicationWindow):
     def combo(self, title, subtitle, options, key, on_change=None):
         """options: list of (value, label)"""
         row = Adw.ComboRow(title=title, subtitle=subtitle or "")
+        row.add_prefix(self.glyph(key))
         row.set_model(Gtk.StringList.new([label for _, label in options]))
         row._options = options
         row._key = key
@@ -282,8 +406,15 @@ class Settings(Adw.ApplicationWindow):
         row.connect("notify::selected", changed)
         return row
 
+    @staticmethod
+    def glyph(key):
+        g = Gtk.Label(label=row_glyph(key), valign=Gtk.Align.CENTER)
+        g.add_css_class("cd-glyph")
+        return g
+
     def switch(self, title, subtitle, key):
         row = Adw.SwitchRow(title=title, subtitle=subtitle or "")
+        row.add_prefix(self.glyph(key))
         row._key = key
 
         def changed(r, _p):
@@ -302,6 +433,7 @@ class Settings(Adw.ApplicationWindow):
     def slider(self, title, subtitle, key, lo, hi, step=1, factor=1):
         """factor: the setting is the shown value / factor (e.g. 100 for a percent of 1.0)"""
         row = Adw.ActionRow(title=title, subtitle=subtitle or "")
+        row.add_prefix(self.glyph(key))
         scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, lo, hi, step)
         scale.set_size_request(240, -1)
         scale.set_draw_value(True)
@@ -462,6 +594,20 @@ class Settings(Adw.ApplicationWindow):
         g.add(self.layout_row)
         page.add(g)
 
+        g = Adw.PreferencesGroup(title="Desktop style",
+                                 description="The bar, dock, cards and menus of the CyberDeck desktop")
+        for r in (
+            self.combo("Font", None, [("inter", "Inter - clean"), ("noto", "Noto Sans - friendly"),
+                                      ("mono", "JetBrains Mono - terminal look")], "shell_font"),
+            self.slider("Corner rounding", "0 = square corners", "shell_radius", 0, 30),
+            self.combo("Outline", "The edge around panels",
+                       [("subtle", "Subtle"), ("accent", "Theme colour"), ("glow", "Bright theme colour"),
+                        ("none", "None")], "shell_outline"),
+        ):
+            self.rows.append(r)
+            g.add(r)
+        page.add(g)
+
         g = Adw.PreferencesGroup(title="Colors")
         self.themes = read_theme_names()
         self.theme_row = self.combo("Theme", "Window borders, bar, launcher, notifications, terminal",
@@ -551,12 +697,37 @@ class Settings(Adw.ApplicationWindow):
         g = Adw.PreferencesGroup(title="Style")
         for r in (
             self.switch("Animations", "Off: everything appears at once", "animations"),
-            self.combo("Style", "Smooth eases things into place; Bouncy overshoots a little",
-                       [("smooth", "Smooth"), ("snappy", "Snappy - short and quick"),
-                        ("bouncy", "Bouncy - springy"), ("calm", "Calm - slow and soft"),
+            self.combo("Style", "A starting point; Bounce and Feel below fine-tune it",
+                       [("smooth", "Smooth - glides into place"), ("snappy", "Snappy - short and quick"),
+                        ("lively", "Lively - quick with a little spring"), ("bouncy", "Bouncy - springy"),
+                        ("calm", "Calm - slow and soft"), ("minimal", "Minimal - quick and plain"),
                         ("off", "Off")], "motion"),
+            self.combo("Bounce", "How much things overshoot as they arrive",
+                       [("style", "The style's own"), ("none", "None"), ("little", "A little"),
+                        ("springy", "Springy"), ("very", "Very springy")], "motion_bounce"),
+            self.combo("Feel", "The easing curve",
+                       [("style", "The style's own"), ("glide", "Glide - fast start, soft landing"),
+                        ("inout", "Ease in and out - soft at both ends"),
+                        ("expressive", "Expressive - quick, long settle"), ("linear", "Linear - even speed")],
+                       "motion_curve"),
             self.slider("Animation length", "100 = normal; lower is quicker, higher is slower",
                         "motion_length", 50, 200, 10, factor=100),
+        ):
+            self.rows.append(r)
+            g.add(r)
+        page.add(g)
+
+        g = Adw.PreferencesGroup(title="Preview", description="The curve things arrive on, and a panel "
+                                                                "moving with it. It follows your changes")
+        g.add(self.motion_preview())
+        page.add(g)
+
+        g = Adw.PreferencesGroup(title="Speed of each part",
+                                 description="Percent of the animation length: lower is quicker")
+        for r in (
+            self.slider("Windows", "Opening, closing and moving", "motion_speed_windows", 40, 200, 10),
+            self.slider("Workspaces", "Switching workspaces", "motion_speed_workspaces", 40, 200, 10),
+            self.slider("Desktop", "Bar, dock, cards, menus and popups", "motion_speed_shell", 40, 200, 10),
         ):
             self.rows.append(r)
             g.add(r)
@@ -582,6 +753,126 @@ class Settings(Adw.ApplicationWindow):
                         "stays smooth; choose Full there for every animation.")
         page.add(g)
         return page
+
+    # Motion preview: the same curves as the desktop (Motion.qml) and lengths (ms)
+    MOTION_CURVES = {"glide": (0.05, 0.7, 0.1, 1), "inout": (0.65, 0, 0.35, 1),
+                     "expressive": (0.16, 1, 0.3, 1), "linear": (0, 0, 1, 1),
+                     "calm": (0.4, 0, 0.2, 1), "standard": (0.2, 0, 0, 1)}
+    MOTION_BOUNCES = {"little": (0.34, 1.22, 0.64, 1), "springy": (0.34, 1.45, 0.64, 1),
+                      "very": (0.3, 1.9, 0.5, 1)}
+
+    def motion_curve_now(self):
+        s = self.s
+        preset = s.get("motion", "smooth")
+        bounce = s.get("motion_bounce", "style")
+        if bounce == "style":
+            bounce = {"bouncy": "springy", "lively": "little"}.get(preset, "none")
+        feel = s.get("motion_curve", "style")
+        if feel == "style":
+            feel = {"calm": "calm", "minimal": "standard"}.get(preset, "glide")
+        pts = self.MOTION_BOUNCES.get(bounce) or self.MOTION_CURVES.get(feel, self.MOTION_CURVES["glide"])
+        length = float(s.get("motion_length", 1.0) or 1.0) * float(s.get("motion_speed_shell", 100) or 100) / 100 \
+            * {"snappy": 0.7, "calm": 1.5, "minimal": 0.6, "lively": 0.85}.get(preset, 1.0)
+        on = s.get("animations", True) and preset != "off"
+        return pts, (420 * length if on else 0)
+
+    @staticmethod
+    def bezier_y(pts, t):
+        """y of a CSS-style cubic bezier (0,0)-(x1,y1)-(x2,y2)-(1,1) at time t (0..1)"""
+        x1, y1, x2, y2 = pts
+
+        def bx(u):
+            return 3 * x1 * u * (1 - u) ** 2 + 3 * x2 * u * u * (1 - u) + u ** 3
+
+        lo, hi = 0.0, 1.0
+        for _ in range(28):                       # solve x(u) = t
+            mid = (lo + hi) / 2
+            if bx(mid) < t:
+                lo = mid
+            else:
+                hi = mid
+        u = (lo + hi) / 2
+        return 3 * y1 * u * (1 - u) ** 2 + 3 * y2 * u * u * (1 - u) + u ** 3
+
+    def motion_preview(self):
+        area = Gtk.DrawingArea(content_height=190, hexpand=True)
+        area.add_css_class("cd-preview")
+        state = {"start": None}
+
+        def tick(widget, clock):
+            widget.queue_draw()
+            return GLib.SOURCE_CONTINUE
+
+        def draw(_a, cr, w, h):
+            pts, dur = self.motion_curve_now()
+            now = GLib.get_monotonic_time() / 1000.0
+            if state["start"] is None:
+                state["start"] = now
+            cr.rectangle(0, 0, w, h)                       # nothing draws outside the box
+            cr.clip()
+            cycle = max(dur, 1) + 900                       # play, then hold a moment
+            t = ((now - state["start"]) % cycle) / max(dur, 1)
+            t = min(1.0, t)
+            acc = ACCENT_RGB
+            fg = (0.85, 0.87, 0.9)
+            # graph on the left
+            gx, gy, gw, gh = 22, 26, min(240, w * 0.42), h - 60     # inside, with room for the dot
+            cr.set_source_rgba(*fg, 0.10)
+            cr.set_line_width(1)
+            for i in range(5):
+                y = gy + gh * i / 4
+                cr.move_to(gx, y); cr.line_to(gx + gw, y)
+            cr.stroke()
+            ys = [self.bezier_y(pts, i / 60) for i in range(61)]
+            top, low = max(1.0, max(ys)), min(0.0, min(ys))
+
+            def gy_of(v):                                   # graph height covers any overshoot
+                return gy + gh * (top - v) / (top - low)
+            cr.set_source_rgba(*fg, 0.25)                   # where things come to rest
+            cr.move_to(gx, gy_of(1)); cr.line_to(gx + gw, gy_of(1))
+            cr.stroke()
+            cr.set_source_rgba(*acc, 1)
+            cr.set_line_width(2.5)
+            for i in range(61):
+                x = i / 60
+                y = ys[i]
+                px, py = gx + gw * x, gy_of(y)
+                cr.line_to(px, py) if i else cr.move_to(px, py)
+            cr.stroke()
+            y = self.bezier_y(pts, t)
+            cr.arc(gx + gw * t, gy_of(y), 6, 0, 6.2832)
+            cr.fill()
+            cr.set_source_rgba(*fg, 0.55)
+            cr.select_font_face("JetBrainsMono Nerd Font")
+            cr.set_font_size(11)
+            cr.move_to(gx, h - 10)
+            cr.show_text(f"TIME  {int(dur)} MS" if dur else "ANIMATIONS OFF")
+            # a panel sliding in on the right
+            lx = gx + gw + 40
+            lw = w - lx - 24
+            if lw > 80:
+                cr.set_source_rgba(*fg, 0.08)
+                self.rounded(cr, lx, gy, lw, gh, 14)
+                cr.fill()
+                pw = min(120, lw * 0.4)
+                px = lx + 10 + (lw - pw - 20) * min(1.12, y) / 1.12
+                cr.set_source_rgba(*acc, 0.9)
+                self.rounded(cr, px, gy + gh / 2 - 26, pw, 52, 14)
+                cr.fill()
+
+        area.set_draw_func(draw)
+        area.add_tick_callback(tick)
+        return area
+
+    @staticmethod
+    def rounded(cr, x, y, w, h, r):
+        r = min(r, w / 2, h / 2)
+        cr.new_sub_path()
+        cr.arc(x + w - r, y + r, r, -1.5708, 0)
+        cr.arc(x + w - r, y + h - r, r, 0, 1.5708)
+        cr.arc(x + r, y + h - r, r, 1.5708, 3.1416)
+        cr.arc(x + r, y + r, r, 3.1416, 4.7124)
+        cr.close_path()
 
     def windows_page(self):
         page = Adw.PreferencesPage()
@@ -678,7 +969,6 @@ class Settings(Adw.ApplicationWindow):
         self.tint_button.connect("notify::rgba", self.tint_picked)
         tint.add_suffix(self.tint_button)
         g.add(tint)
-        page.add(g)
         g = Adw.PreferencesGroup(title="Show in the bar")
         for key, title, sub in (
             ("workspaces", "Workspaces", None), ("media", "Now playing", "Music and video controls"),
@@ -1373,6 +1663,12 @@ class App(Adw.Application):
         if "accent" not in colors:
             return
         a, afg = colors["accent"], colors.get("accent-fg", "#000000")
+        global ACCENT_RGB
+        try:
+            h = a.lstrip("#")
+            ACCENT_RGB = tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+        except ValueError:
+            pass
         css = (f"@define-color accent_bg_color {a}; @define-color accent_color {a}; "
                f"@define-color accent_fg_color {afg}; "
                f":root {{ --accent-bg-color: {a}; --accent-color: {a}; --accent-fg-color: {afg}; }}")

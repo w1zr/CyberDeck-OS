@@ -31,8 +31,16 @@ DEFAULTS = {
     "rounding": 14,               # window corner radius, px
     "gaps": 14,                   # space around windows, px
     "animations": True,
-    "motion": "smooth",           # snappy | smooth | bouncy | calm | off (Settings > Motion)
+    "motion": "smooth",           # smooth | snappy | lively | bouncy | calm | minimal | off (Settings > Motion)
     "motion_length": 1.0,         # 0.5 quick .. 2.0 slow
+    "shell_font": "inter",        # inter | noto | mono (bar, dock, cards, menus)
+    "shell_radius": 18,           # corner rounding of the bar, dock, cards and menus (0..30)
+    "shell_outline": "subtle",    # none | subtle | accent | glow (edge of the bar, dock and cards)
+    "motion_bounce": "style",     # style | none | little | springy | very (overshoot as things arrive)
+    "motion_curve": "style",      # style | glide | inout | expressive | linear (the easing)
+    "motion_speed_windows": 100,  # percent of the animation length: lower is quicker
+    "motion_speed_workspaces": 100,
+    "motion_speed_shell": 100,    # bar, dock, cards, menus of the CyberDeck desktop
     "motion_workspaces": "slide", # slide | slidevert | slidefade | fade | none
     "motion_windows": "popin",    # popin | slide | fade | none (windows opening and closing)
     "motion_popups": True,        # launcher, notifications and menus animate
@@ -540,7 +548,14 @@ MOTION = {
     "smooth": [(4.0, "md_decel"), (2.4, "md_accel"), (3.0, "md_std"), (3.4, "md_decel"), (4.4, "md_decel")],
     "bouncy": [(5.0, "@bounce"), (2.4, "md_accel"), (3.0, "md_std"), (4.0, "@pop"), (5.0, "@pop")],
     "calm": [(6.5, "calm"), (4.0, "calm"), (5.0, "calm"), (5.0, "calm"), (7.0, "calm")],
+    "lively": [(3.4, "@pop"), (2.0, "md_accel"), (2.4, "md_std"), (3.0, "@pop"), (3.8, "md_decel")],
+    "minimal": [(2.0, "md_std"), (1.4, "md_std"), (1.6, "md_std"), (1.6, "md_std"), (2.2, "md_std")],
 }
+# Settings > Motion > Bounce and Feel replace the style's own curves (springs and beziers are
+# defined in hyprland.lua)
+MOTION_BOUNCE = {"none": None, "little": "@cd_soft", "springy": "@bounce", "very": "@cd_very"}
+MOTION_CURVE_IN = {"glide": "md_decel", "inout": "cd_inout", "expressive": "cd_expr", "linear": "cd_linear"}
+MOTION_CURVE_OUT = {"glide": "md_accel", "inout": "cd_inout", "expressive": "md_accel", "linear": "cd_linear"}
 
 
 def motion_lua(s):
@@ -551,8 +566,28 @@ def motion_lua(s):
     light = light_effects(s)
     if light:
         preset = "snappy"
-    rows = MOTION.get(preset, MOTION["smooth"])
+    rows = list(MOTION.get(preset, MOTION["smooth"]))
     ln = max(0.5, min(2.0, float(s.get("motion_length", 1.0))))
+
+    # Feel (easing) and Bounce: arriving motion is rows 0 (windows), 3 (popups) and 4 (workspaces)
+    curve = s.get("motion_curve", "style")
+    if curve in MOTION_CURVE_IN:
+        rows = [(sp, MOTION_CURVE_IN[curve]) if i in (0, 3, 4) and not cv.startswith("@") else
+                (sp, MOTION_CURVE_OUT[curve]) if i == 1 else (sp, cv)
+                for i, (sp, cv) in enumerate(rows)]
+    bounce = s.get("motion_bounce", "style")
+    if bounce in MOTION_BOUNCE:
+        spring = MOTION_BOUNCE[bounce]
+        plain = MOTION_CURVE_IN.get(curve, "md_decel")
+        rows = [(sp, spring or (plain if cv.startswith("@") else cv)) if i in (0, 3) else
+                (sp, plain) if cv.startswith("@") else (sp, cv)
+                for i, (sp, cv) in enumerate(rows)]
+
+    def pct(key):
+        return max(0.3, min(3.0, float(s.get(key, 100) or 100) / 100))
+    # per-area speed: windows (rows 0, 1), workspaces (row 4)
+    w, k = pct("motion_speed_windows"), pct("motion_speed_workspaces")
+    rows = [(round(sp * (w if i in (0, 1) else k if i == 4 else 1), 2), cv) for i, (sp, cv) in enumerate(rows)]
 
     def anim(leaf, row, style=None, on=True):
         speed, curve = row

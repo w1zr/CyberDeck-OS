@@ -66,8 +66,8 @@ PanelWindow {
 
         Rectangle {                                // search
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 420; height: 44; radius: 22
-            color: Theme.panel; border.color: Theme.line
+            width: 420; height: 44; radius: Theme.r(22)
+            color: Theme.panel; border.color: Theme.edge
             Row {
                 anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 16
                 spacing: 10
@@ -113,7 +113,7 @@ PanelWindow {
                     readonly property int wid: index + 1
                     readonly property var wins: { Hyprland.toplevels.values.length; return ov.windowsOn(wid); }
                     readonly property bool hit: ov.query !== "" && wins.some(w => ov.matches(w))
-                    width: 220; height: 130; radius: 18
+                    width: 220; height: 130; radius: Theme.r(18)
                     color: wid === ov.activeId ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
                                                : Theme.surface
                     border.width: wid === ov.activeId || hit ? 2 : 1
@@ -147,7 +147,7 @@ PanelWindow {
                             Rectangle {
                                 id: chip
                                 required property var modelData
-                                width: 44; height: 44; radius: 12
+                                width: 44; height: 44; radius: Theme.r(12)
                                 color: cm.containsMouse ? Theme.hover : "transparent"
                                 border.color: ov.query !== "" && ov.matches(modelData) ? Theme.accent : "transparent"
                                 IconImage {

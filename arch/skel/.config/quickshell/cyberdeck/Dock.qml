@@ -33,8 +33,15 @@ PanelWindow {
     // (no gap to the screen edge while hiding, so the pointer can reach the reveal strip)
     margins { bottom: atTop || Config.dockAutoHide ? 0 : 8; top: atTop ? Theme.barHeight + 16 : 0 }
     exclusiveZone: Config.dockAutoHide ? 0 : base + 24
+    // The window keeps one size while icons grow (resizing it on every frame made the dock
+    // jitter): the resting width plus room for the grown icons.
+    readonly property bool hasMedia: Config.dockMedia && player !== null && player.trackTitle !== ""
+    readonly property int restWidth: {
+        const items = 3 + apps.length + (hasMedia ? 2 : 0);        // menu, line, apps, (line, media), overview
+        return (2 + apps.length) * base + 1 + (hasMedia ? 1 + 130 + 8 + base : 0) + 8 * (items - 1) + 24;
+    }
     // hidden: the reveal strip reaches 140 px past each end of the dock, so it's easy to find
-    implicitWidth: box.width + (Config.dockAutoHide ? 280 : 40)
+    implicitWidth: restWidth + grow * 3 + (Config.dockAutoHide ? 280 : 40)
     implicitHeight: base + grow + 30 + (Config.dockAutoHide ? 8 : 0)
     HoverHandler {
         id: dockHover
@@ -144,9 +151,9 @@ PanelWindow {
         anchors.topMargin: -dock.hideT * (height + 24)
         width: row.width + 24
         height: dock.base + 20                 // fixed: hovered icons grow up past the top edge
-        radius: 22
+        radius: Theme.r(22)
         color: Theme.surface
-        border.color: Theme.line
+        border.color: Theme.edge
         border.width: 1
 
         HoverHandler { id: hover }

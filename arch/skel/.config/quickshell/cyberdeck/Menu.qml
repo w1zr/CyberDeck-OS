@@ -184,9 +184,9 @@ PanelWindow {
         anchors.centerIn: parent
         width: Math.min(parent.width - 80, 940)
         height: Math.min(parent.height - 120, 640)
-        radius: 26
+        radius: Theme.r(26)
         color: Theme.panel
-        border.color: Theme.line
+        border.color: Theme.edge
         MouseArea { anchors.fill: parent }          // clicks inside don't close it
         Reveal { active: menu.visible; rise: 18; from: 0.95; base: 400 }
 
@@ -199,7 +199,7 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 12
                 Rectangle {
-                    width: 44; height: 44; radius: 22; color: Theme.accent; clip: true
+                    width: 44; height: 44; radius: Theme.r(22); color: Theme.accent; clip: true
                     Text { anchors.centerIn: parent; visible: face.status !== Image.Ready
                            text: (menu.fullName || Quickshell.env("USER")).charAt(0).toUpperCase()
                            color: Theme.accentFg; font.family: Theme.font; font.pixelSize: 19; font.weight: Font.Bold }
@@ -221,7 +221,7 @@ PanelWindow {
             Rectangle {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(420, parent.width - 340); height: 44; radius: 22
+                width: Math.min(420, parent.width - 340); height: 44; radius: Theme.r(22)
                 color: Theme.hover
                 border.color: search.activeFocus ? Theme.accent : "transparent"
                 Behavior on border.color { ColorAnimation { duration: Motion.ms(160) } }
@@ -296,7 +296,7 @@ PanelWindow {
                 Rectangle {
                     required property var modelData
                     readonly property bool on: menu.query === "" && menu.category === modelData.id
-                    width: side.width; height: 33; radius: 11
+                    width: side.width; height: 33; radius: Theme.r(11)
                     color: on ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
                               : ca.containsMouse ? Theme.hover : "transparent"
                     Behavior on color { ColorAnimation { duration: Motion.ms(140) } }
@@ -371,7 +371,7 @@ PanelWindow {
                     Rectangle {
                         required property var modelData
                         required property int index
-                        width: extrasCol.width; height: 44; radius: 12
+                        width: extrasCol.width; height: 44; radius: Theme.r(12)
                         color: ea.containsMouse || (menu.apps.length === 0 && index === 0) ? Theme.hover : "transparent"
                         Row {
                             anchors.verticalCenter: parent.verticalCenter
@@ -416,7 +416,7 @@ PanelWindow {
                     width: grid.cellWidth; height: grid.cellHeight
                     Rectangle {
                         anchors.fill: parent; anchors.margins: 4
-                        radius: 16
+                        radius: Theme.r(16)
                         color: cell.current ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.20)
                                             : am.containsMouse ? Theme.hover : "transparent"
                         border.color: cell.current ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55) : "transparent"

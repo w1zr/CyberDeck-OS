@@ -2,8 +2,8 @@
 import QtQuick
 
 Rectangle {
-    radius: 20
+    radius: Theme.r(20)
     color: Theme.surface
-    border.color: Theme.line
+    border.color: Theme.edge
     border.width: 1
 }

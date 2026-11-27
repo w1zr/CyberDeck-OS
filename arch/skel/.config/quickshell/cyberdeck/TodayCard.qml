@@ -30,9 +30,9 @@ PanelWindow {
 
     Rectangle {
         anchors.fill: parent
-        radius: 20
+        radius: Theme.r(20)
         color: Theme.surface
-        border.color: Theme.line
+        border.color: Theme.edge
         focus: true
         Keys.onEscapePressed: Popups.todayOpen = false
         Reveal { active: card.visible; rise: Config.barPosition === "bottom" ? 14 : -14; from: 0.94 }
@@ -87,7 +87,7 @@ PanelWindow {
                             readonly property bool inMonth: day >= 1 && day <= days
                             readonly property bool today: inMonth && day === Sys.now.getDate()
                                 && card.shownMonth === Sys.now.getMonth() && card.shownYear === Sys.now.getFullYear()
-                            width: 36; height: 30; radius: 9
+                            width: 36; height: 30; radius: Theme.r(9)
                             color: today ? Theme.accent : "transparent"
                             Text {
                                 anchors.centerIn: parent

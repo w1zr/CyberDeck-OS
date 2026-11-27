@@ -72,7 +72,7 @@ PanelWindow {
             spacing: 10
 
             Rectangle {
-                width: 280; height: 40; radius: 20
+                width: 280; height: 40; radius: Theme.r(20)
                 color: Theme.panel; border.color: search.activeFocus ? Theme.accent : Theme.line
                 Row {
                     anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
@@ -102,7 +102,7 @@ PanelWindow {
                 Rectangle {
                     required property var modelData
                     readonly property bool on: wp.filter === modelData.id
-                    width: chipLabel.implicitWidth + 28; height: 40; radius: 20
+                    width: chipLabel.implicitWidth + 28; height: 40; radius: Theme.r(20)
                     color: on ? Theme.accent : Theme.surface
                     border.color: on ? Theme.accent : Theme.line
                     Behavior on color { ColorAnimation { duration: Motion.ms(160) } }
@@ -116,7 +116,7 @@ PanelWindow {
             Rectangle {                              // colours from the wallpaper (on/off)
                 id: matchChip
                 property bool on: false
-                width: matchText.implicitWidth + 28; height: 40; radius: 20
+                width: matchText.implicitWidth + 28; height: 40; radius: Theme.r(20)
                 color: on ? Theme.accent : Theme.panel
                 border.color: on ? Theme.accent : Theme.line
                 Text { id: matchText; anchors.centerIn: parent; text: "\uf53f  Match colours"
@@ -133,7 +133,7 @@ PanelWindow {
                 }
             }
             Rectangle {                              // shuffle
-                width: 40; height: 40; radius: 20
+                width: 40; height: 40; radius: Theme.r(20)
                 color: Theme.panel; border.color: Theme.line
                 Text { anchors.centerIn: parent; text: ""; color: Theme.fg
                        font.family: Theme.iconFont; font.pixelSize: 14 }
@@ -141,7 +141,7 @@ PanelWindow {
                             onClicked: if (wp.shown.length) wp.apply(wp.shown[Math.floor(Math.random() * wp.shown.length)]) }
             }
             Rectangle {                              // close
-                width: 40; height: 40; radius: 20
+                width: 40; height: 40; radius: Theme.r(20)
                 color: Theme.panel; border.color: Theme.line
                 Text { anchors.centerIn: parent; text: ""; color: Theme.fg
                        font.family: Theme.iconFont; font.pixelSize: 14 }
@@ -188,7 +188,7 @@ PanelWindow {
                     anchors.centerIn: parent
                     width: parent.width
                     height: card.isCurrent ? 400 : 330
-                    radius: 22
+                    radius: Theme.r(22)
                     color: Theme.surfaceAlt
                     border.width: card.isCurrent ? 2 : 0
                     border.color: Theme.accent
@@ -215,7 +215,7 @@ PanelWindow {
                     Rectangle {                       // "Live" badge
                         visible: card.modelData.kind === "live"
                         anchors.top: parent.top; anchors.left: parent.left; anchors.margins: 12
-                        width: liveText.implicitWidth + 18; height: 24; radius: 12
+                        width: liveText.implicitWidth + 18; height: 24; radius: Theme.r(12)
                         color: Qt.rgba(0, 0, 0, 0.55)
                         Text { id: liveText; anchors.centerIn: parent; text: "  Live"; color: "white"
                                font.family: Theme.iconFont; font.pixelSize: 11 }
@@ -223,7 +223,7 @@ PanelWindow {
                     Rectangle {                       // "Current" badge
                         visible: card.modelData.current
                         anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 12
-                        width: 24; height: 24; radius: 12
+                        width: 24; height: 24; radius: Theme.r(12)
                         color: Theme.accent
                         Text { anchors.centerIn: parent; text: ""; color: Theme.accentFg
                                font.family: Theme.iconFont; font.pixelSize: 11 }
@@ -278,7 +278,7 @@ PanelWindow {
                     Rectangle {
                         required property var modelData
                         readonly property color col: modelData === "theme" ? Theme.accent : modelData
-                        width: 22; height: 22; radius: 11
+                        width: 22; height: 22; radius: Theme.r(11)
                         color: col
                         border.width: dm.containsMouse ? 3 : 1
                         border.color: dm.containsMouse ? Theme.fg : Theme.line
@@ -300,7 +300,7 @@ PanelWindow {
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: parent.cur !== null
-                width: setText.implicitWidth + 36; height: 40; radius: 20
+                width: setText.implicitWidth + 36; height: 40; radius: Theme.r(20)
                 color: setArea.containsMouse ? Qt.lighter(Theme.accent, 1.1) : Theme.accent
                 Text { id: setText; anchors.centerIn: parent; text: "Set as wallpaper"; color: Theme.accentFg
                        font.family: Theme.font; font.pixelSize: 14; font.weight: Font.Bold }

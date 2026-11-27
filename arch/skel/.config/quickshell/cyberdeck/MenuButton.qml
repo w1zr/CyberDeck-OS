@@ -7,7 +7,7 @@ Rectangle {
     property string tip: ""
     property bool danger: false
     signal clicked()
-    width: 42; height: 42; radius: 14
+    width: 42; height: 42; radius: Theme.r(14)
     color: m.containsMouse ? (danger ? Theme.urgent : Theme.accent) : Theme.hover
     Behavior on color { ColorAnimation { duration: Motion.ms(140) } }
     Text {
@@ -20,7 +20,7 @@ Rectangle {
         visible: m.containsMouse && b.tip !== ""
         anchors.bottom: parent.top; anchors.bottomMargin: 6
         anchors.horizontalCenter: parent.horizontalCenter
-        width: tipText.implicitWidth + 14; height: 22; radius: 8
+        width: tipText.implicitWidth + 14; height: 22; radius: Theme.r(8)
         color: Theme.bgAlt
         border.color: Theme.line
         Text { id: tipText; anchors.centerIn: parent; text: b.tip; color: Theme.fg

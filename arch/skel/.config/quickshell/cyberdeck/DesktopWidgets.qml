@@ -118,7 +118,7 @@ Scope {
                         anchors.fill: parent; anchors.margins: 14
                         spacing: 12
                         Rectangle {
-                            width: 68; height: 68; radius: 14; clip: true
+                            width: 68; height: 68; radius: Theme.r(14); clip: true
                             color: Theme.hover
                             anchors.verticalCenter: parent.verticalCenter
                             Image { anchors.fill: parent; source: root.player ? root.player.trackArtUrl : ""
@@ -227,7 +227,7 @@ Scope {
                             spacing: 10
                             width: tcol.width
                             Rectangle {               // tick box: click to mark done
-                                width: 18; height: 18; radius: 9
+                                width: 18; height: 18; radius: Theme.r(9)
                                 anchors.verticalCenter: parent.verticalCenter
                                 color: task.modelData.done ? Theme.accent : "transparent"
                                 border.color: task.modelData.done ? Theme.accent : Theme.fgDim
@@ -261,7 +261,7 @@ Scope {
                         }
                     }
                     Rectangle {
-                        width: tcol.width; height: 32; radius: 10
+                        width: tcol.width; height: 32; radius: Theme.r(10)
                         color: Theme.hover
                         TextInput {
                             id: entry

@@ -111,6 +111,12 @@ hl.curve("calm", { type = "bezier", points = { {0.4, 0}, {0.2, 1} } })
 hl.curve("smooth", { type = "bezier", points = { {0.25, 1}, {0.5, 1} } })
 hl.curve("pop", { type = "spring", mass = 1, stiffness = 260, damping = 22 })
 hl.curve("bounce", { type = "spring", mass = 1, stiffness = 190, damping = 13 })
+-- Settings > Motion > Feel and Bounce
+hl.curve("cd_inout", { type = "bezier", points = { {0.65, 0}, {0.35, 1} } })
+hl.curve("cd_expr", { type = "bezier", points = { {0.16, 1}, {0.3, 1} } })
+hl.curve("cd_linear", { type = "bezier", points = { {0, 0}, {1, 1} } })
+hl.curve("cd_soft", { type = "spring", mass = 1, stiffness = 230, damping = 19 })
+hl.curve("cd_very", { type = "spring", mass = 1, stiffness = 170, damping = 9 })
 if type(look.motion) == "table" then
     for _, a in ipairs(look.motion) do hl.animation(a) end
 elseif look.quick_motion then
@@ -137,6 +143,10 @@ for _, ns in ipairs({ "waybar", "rofi", "swaync-control-center", "swaync-notific
     hl.layer_rule({ name = "glass-" .. ns, match = { namespace = "^" .. ns .. "$" },
                     blur = look.blur, ignore_alpha = 0.0 })
 end
+
+-- CyberDeck's bar, dock, cards and popups animate themselves (Settings > Motion); Hyprland's
+-- own layer slide on top of that made them jump twice
+hl.layer_rule({ name = "cyberdeck-own-motion", match = { namespace = "^cyberdeck-.*$" }, no_anim = true })
 
 ---------------- window rules ----------------
 hl.window_rule({ name = "popup", match = { class = "^(cyberdeck-popup)$" },

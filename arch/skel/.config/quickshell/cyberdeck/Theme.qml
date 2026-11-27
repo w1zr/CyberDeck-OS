@@ -25,7 +25,16 @@ Singleton {
     readonly property color line: Qt.rgba(fg.r, fg.g, fg.b, 0.08)
     readonly property color hover: Qt.rgba(fg.r, fg.g, fg.b, 0.10)
 
-    readonly property string font: "Inter"
+    // Settings > Look > Desktop style
+    readonly property string font: Config.shellFont === "noto" ? "Noto Sans"
+                                   : Config.shellFont === "mono" ? "JetBrainsMono Nerd Font" : "Inter"
+    // every corner of the bar, dock, cards and menus: its design size scaled by Corner rounding
+    function r(n) { return Math.round(n * Config.shellRadius / 18); }
+    // the edge of the bar, dock, cards and menus
+    readonly property color edge: Config.shellOutline === "none" ? "transparent"
+                                  : Config.shellOutline === "accent" ? Qt.rgba(accent.r, accent.g, accent.b, 0.45)
+                                  : Config.shellOutline === "glow" ? Qt.rgba(accent.r, accent.g, accent.b, 0.8)
+                                  : line
     // the CyberDeck logo in the theme's accent (cyberdeck-theme writes it); the stock one until then
     readonly property string logo: logoFile.ok
         ? "file://" + logoFile.path : "file:///usr/share/icons/hicolor/scalable/apps/cyberdeck-mark.svg"
@@ -43,7 +52,7 @@ Singleton {
     readonly property string iconFont: "JetBrainsMono Nerd Font"
     readonly property int barHeight: Config.barSize === "compact" ? 30 : Config.barSize === "large" ? 42 : 36
     readonly property int fontSize: Config.barSize === "compact" ? 12 : Config.barSize === "large" ? 14 : 13
-    readonly property int radius: Config.barSize === "compact" ? 10 : 13
+    readonly property int radius: r(Config.barSize === "compact" ? 10 : 13)
     readonly property int gap: 8
 
     FileView {
