@@ -18,19 +18,36 @@ PanelWindow {
     // Settings > Bar and dock: size, how much icons grow, auto-hide
     readonly property int base: Config.dockSize === "small" ? 36 : Config.dockSize === "large" ? 54 : 44
     readonly property int grow: ({ off: 0, subtle: 10, normal: 20, big: 34 })[Config.dockMagnify]
-    readonly property bool shown: !Config.dockAutoHide || dockHover.hovered || Popups.menuOpen
+    // Hide the dock (Settings): it waits just below the screen edge; touching the edge slides it
+    // up, and it slides away again a moment after the pointer leaves it
+    property bool hold: false
+    readonly property bool shown: !Config.dockAutoHide || hold || Popups.menuOpen
+    property real hideT: shown ? 0 : 1                       // 0 = in place, 1 = tucked away
+    Behavior on hideT { Anim { base: 380; kind: dock.shown ? "enter" : "exit" } }
+    Timer { id: hideTimer; interval: 500; onTriggered: dock.hold = false }
     readonly property var player: Mpris.players.values.length > 0 ? Mpris.players.values[0] : null
 
     WlrLayershell.namespace: "cyberdeck-dock"
     WlrLayershell.layer: WlrLayer.Top
     anchors { bottom: !atTop; top: atTop }
-    margins { bottom: atTop ? 0 : 8; top: atTop ? Theme.barHeight + 16 : 0 }
+    // (no gap to the screen edge while hiding, so the pointer can reach the reveal strip)
+    margins { bottom: atTop || Config.dockAutoHide ? 0 : 8; top: atTop ? Theme.barHeight + 16 : 0 }
     exclusiveZone: Config.dockAutoHide ? 0 : base + 24
     implicitWidth: box.width + 40
-    implicitHeight: shown ? base + grow + 30 : 6
-    HoverHandler { id: dockHover }
+    implicitHeight: base + grow + 30 + (Config.dockAutoHide ? 8 : 0)
+    HoverHandler {
+        id: dockHover
+        onHoveredChanged: {
+            if (hovered) { hideTimer.stop(); dock.hold = true; }
+            else hideTimer.restart();
+        }
+    }
     color: "transparent"
-    mask: Region { item: dock.shown ? box : edgeStrip }
+    // where the pointer counts: the strip along the edge, plus the dock itself while it's out
+    mask: Region {
+        item: edgeStrip
+        Region { item: dock.hideT < 0.99 ? box : edgeStrip }
+    }
     Item { id: edgeStrip; anchors.left: parent.left; anchors.right: parent.right; height: 6
            anchors.bottom: dock.atTop ? undefined : parent.bottom; anchors.top: dock.atTop ? parent.top : undefined }
 
@@ -112,11 +129,13 @@ PanelWindow {
 
     Rectangle {
         id: box
-        visible: dock.shown
+        visible: dock.hideT < 0.999
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: dock.atTop ? undefined : parent.bottom
         anchors.top: dock.atTop ? parent.top : undefined
-        anchors.bottomMargin: 6
+        // sliding: the panel moves past the screen edge as hideT goes from 0 to 1
+        anchors.bottomMargin: (Config.dockAutoHide ? 14 : 6) - dock.hideT * (height + 24)
+        anchors.topMargin: -dock.hideT * (height + 24)
         width: row.width + 24
         height: dock.base + 20                 // fixed: hovered icons grow up past the top edge
         radius: 22
