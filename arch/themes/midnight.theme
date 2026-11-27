@@ -1,0 +1,12 @@
+# CyberDeck Rice theme: Midnight (neutral near-black graphite with an electric blue accent)
+NAME="Midnight"
+BG="#0e1014"
+BG_ALT="#181b22"
+FG="#e8eaf0"
+FG_DIM="#7c8494"
+ACCENT="#6ea8ff"
+ACCENT_FG="#0b1020"
+URGENT="#ff6b81"
+ALPHA="d9"
+TERM_ALPHA="0.80"
+MATRIX="blue"        # cmatrix color in the showcase
