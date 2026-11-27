@@ -1,4 +1,4 @@
-// CyberDeck Shell bar. Styles (Settings > Bar > Style):
+// CyberDeck OS desktop bar. Styles (Settings > Bar > Style):
 //   island  - one floating pill in the middle: workspaces, clock, status
 //   islands - three floating pills: left, centre, right
 //   pills   - every module in its own floating pill

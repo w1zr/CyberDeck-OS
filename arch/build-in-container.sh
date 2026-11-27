@@ -76,6 +76,9 @@ ln -sf /usr/lib/systemd/system/sddm.service "$S/display-manager.service"
 ln -sf /usr/lib/systemd/system/NetworkManager.service "$S/multi-user.target.wants/NetworkManager.service"
 ln -sf /usr/lib/systemd/system/bluetooth.service "$S/bluetooth.target.wants/bluetooth.service"
 ln -sf /usr/lib/systemd/system/vboxservice.service "$S/multi-user.target.wants/vboxservice.service"
+# Sets the time zone from the network while /etc/cyberdeck/auto-timezone exists (live: always;
+# installed: only if turned on in Settings, since the installer asks for the time zone)
+ln -sf /etc/systemd/system/cyberdeck-auto-timezone.service "$S/multi-user.target.wants/cyberdeck-auto-timezone.service"
 # Identity: CyberDeck on an Arch base.
 # (/usr/lib/os-release belongs to Arch's filesystem package, so the image can't ship it; on the
 # installed system postinstall copies this file there and stops pacman from reverting either.)

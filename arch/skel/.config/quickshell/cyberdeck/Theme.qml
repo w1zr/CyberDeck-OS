@@ -1,4 +1,4 @@
-// CyberDeck Shell colours and sizes. Colours come from the active CyberDeck theme
+// CyberDeck OS desktop colours and sizes. Colours come from the active CyberDeck theme
 // (cyberdeck-theme writes ~/.config/cyberdeck/colors.json); transparency from Settings.
 pragma Singleton
 import QtQuick

@@ -1,4 +1,4 @@
-// CyberDeck Shell: what is open right now.
+// CyberDeck OS desktop: what is open right now.
 pragma Singleton
 import QtQuick
 import Quickshell

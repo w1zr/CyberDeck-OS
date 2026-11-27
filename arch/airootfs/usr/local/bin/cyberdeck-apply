@@ -36,7 +36,7 @@ DEFAULTS = {
     "motion_workspaces": "slide", # slide | slidevert | slidefade | fade | none
     "motion_windows": "popin",    # popin | slide | fade | none (windows opening and closing)
     "motion_popups": True,        # launcher, notifications and menus animate
-    "motion_shell": True,         # CyberDeck Shell: bar, dock, popups and widgets animate
+    "motion_shell": True,         # CyberDeck OS desktop: bar, dock, popups and widgets animate
     "effects": "auto",            # auto | full | light (light: no blur or shadows, quick motion)
     "terminal_fetch": False,      # system info (fastfetch) when a terminal window opens
     "fetch_title": "",            # the line above the details ("" = you@computer)
@@ -45,11 +45,11 @@ DEFAULTS = {
                     "wm": True, "terminal": False, "cpu": False, "gpu": False, "memory": True,
                     "disk": False, "colors": True},
     "scale": 1.0,                 # display scale
-    "bar_engine": "cyberdeck",    # cyberdeck (CyberDeck Shell, Quickshell) | waybar
-    "bar_position": "top",        # top | bottom (CyberDeck Shell); Waybar also left | right
+    "bar_engine": "cyberdeck",    # cyberdeck (CyberDeck OS desktop, Quickshell) | waybar
+    "bar_position": "top",        # top | bottom (CyberDeck OS desktop); Waybar also left | right
     "bar_style": "island",        # island | islands | pills | panel (flat) | notch
-    "bar_autohide": False,        # CyberDeck Shell: slide away until the mouse touches the edge
-    "desktop_widgets": True,      # CyberDeck Shell: clock, weather, usage, music, calendar, to-do
+    "bar_autohide": False,        # CyberDeck OS desktop: slide away until the mouse touches the edge
+    "desktop_widgets": True,      # CyberDeck OS desktop: clock, weather, usage, music, calendar, to-do
     "widgets_autohide": True,     # hide the widgets while windows are open on the workspace
     "widgets": {"clock": True, "weather": True, "stats": True, "music": True, "calendar": True,
                 "todo": True},
@@ -383,7 +383,7 @@ def bar_config(s):
         dock["group/dock"]["modules"].append("wlr/taskbar")
         bars.append(dock)
     if shell_engine(s):
-        bars = []                           # CyberDeck Shell draws the bar and the dock
+        bars = []                           # CyberDeck OS desktop draws the bar and the dock
     return bars
 
 
@@ -709,7 +709,7 @@ def sh(*cmd):
 
 
 def start_waybar(s=None):
-    """Start the bar: CyberDeck Shell (bar, dock, widgets) or Waybar."""
+    """Start the bar: CyberDeck OS desktop (bar, dock, widgets) or Waybar."""
     s = s or load()
     sh("pkill", "-x", "waybar")
     if shell_engine(s):
@@ -719,7 +719,7 @@ def start_waybar(s=None):
         except OSError:
             s = dict(s, bar_engine="waybar")
         if shell_engine(s):
-            return                          # CyberDeck Shell draws the bar and the dock
+            return                          # CyberDeck OS desktop draws the bar and the dock
     else:
         sh("cyberdeck-shell", "--stop")
     try:
@@ -750,7 +750,7 @@ def apply(s, start=False):
     write(os.path.join(CFG, "fastfetch", "terminal.jsonc"), fastfetch_config(s, s.get("fetch_logo", "small")))
     write(os.path.join(CFG, "fastfetch", "config.jsonc"),
           fastfetch_config(s, "none" if s.get("fetch_logo") == "none" else "big"))
-    # what is really on (Light effects turn blur off in VMs): CyberDeck Shell reads this
+    # what is really on (Light effects turn blur off in VMs): CyberDeck OS desktop reads this
     write(os.path.join(STATE, "effects.json"), json.dumps(
         {"blur": s["blur"] != "off" and not light_effects(s), "light": light_effects(s)}) + chr(10))
     write(os.path.join(STATE, "terminal"), str(s.get("terminal", "auto")) + chr(10))   # cyberdeck-terminal
@@ -925,7 +925,7 @@ def main(argv):
                 return 2
         save(s)
         after = (s.get("bar_engine"), s.get("dock"), s.get("bar_position"), s.get("pinned"))
-        # CyberDeck Shell follows settings.json live; it only restarts when the engine changes
+        # CyberDeck OS desktop follows settings.json live; it only restarts when the engine changes
         apply.restart_bar = before[0] != after[0] or (not shell_engine(s) and before != after)
         apply(s)
         return 0

@@ -519,7 +519,7 @@ class Settings(Adw.ApplicationWindow):
         page.add(g)
 
         g = Adw.PreferencesGroup(title="Desktop widgets",
-                                 description="On the desktop, under your windows (CyberDeck Shell)")
+                                 description="On the desktop, under your windows")
         for r in (self.switch("Show desktop widgets", None, "desktop_widgets"),
                   self.switch("Hide widgets behind windows",
                               "They show on an empty workspace and step aside when you open a window",
@@ -572,7 +572,7 @@ class Settings(Adw.ApplicationWindow):
                         ("slidefade", "Slide and fade"), ("fade", "Fade"),
                         ("none", "No animation")], "motion_workspaces"),
             self.switch("Launcher, menus and notifications", None, "motion_popups"),
-            self.switch("Bar, dock, cards and widgets", "CyberDeck Shell", "motion_shell"),
+            self.switch("Bar, dock, cards and widgets", None, "motion_shell"),
         ):
             self.rows.append(r)
             g.add(r)
@@ -626,8 +626,8 @@ class Settings(Adw.ApplicationWindow):
         page = Adw.PreferencesPage()
         g = Adw.PreferencesGroup(title="Bar")
         for r in (
-            self.combo("Bar", "CyberDeck Shell has the island styles, Today card and widgets",
-                       [("cyberdeck", "CyberDeck Shell"), ("waybar", "Waybar (classic)")],
+            self.combo("Bar", "CyberDeck OS's own bar has the island styles, Today card and widgets",
+                       [("cyberdeck", "CyberDeck OS"), ("waybar", "Waybar (classic)")],
                        "bar_engine"),
             self.combo("Position", "Left and right: Waybar only",
                        [("top", "Top"), ("bottom", "Bottom"), ("left", "Left"), ("right", "Right")],
@@ -638,8 +638,8 @@ class Settings(Adw.ApplicationWindow):
                         ("pills", "Pills - every item apart"),
                         ("panel", "Flat - solid strip"),
                         ("notch", "Notch - centre joined to the edge")], "bar_style"),
-            self.switch("Hide until the mouse touches the edge", "CyberDeck Shell", "bar_autohide"),
-            self.combo("Workspaces", "CyberDeck Shell",
+            self.switch("Hide until the mouse touches the edge", "CyberDeck OS bar only", "bar_autohide"),
+            self.combo("Workspaces", "CyberDeck OS bar only",
                        [("dots", "Dots - the current one is a pill"), ("numbers", "Numbers")],
                        "workspace_style"),
             self.combo("Size", None, [("compact", "Compact"), ("normal", "Normal"),
@@ -904,6 +904,29 @@ class Settings(Adw.ApplicationWindow):
         g.add(about)
         page.add(g)
 
+        g = Adw.PreferencesGroup(title="Date and time",
+                                 description="The clock, greetings and calendar follow your time zone")
+        self.tz_auto = Adw.SwitchRow(title="Set the time zone automatically",
+                                     subtitle="From your network location (KDE's GeoIP service sees your IP "
+                                              "address); checked at start-up")
+        self.tz_auto.set_active(os.path.exists("/etc/cyberdeck/auto-timezone"))
+        self.tz_auto.connect("notify::active", self.set_tz_auto)
+        g.add(self.tz_auto)
+        self.tz_row = Adw.ComboRow(title="Time zone", enable_search=True)
+        try:
+            zones = subprocess.run(["timedatectl", "list-timezones"], capture_output=True, text=True,
+                                   timeout=5).stdout.split()
+        except (OSError, subprocess.SubprocessError):
+            zones = []
+        self.tz_zones = zones or ["UTC"]
+        self.tz_row.set_model(Gtk.StringList.new([z.replace("_", " ") for z in self.tz_zones]))
+        self.tz_row.set_expression(Gtk.PropertyExpression.new(Gtk.StringObject, None, "string"))
+        self.tz_select(self.current_tz())
+        self.tz_row.set_sensitive(not self.tz_auto.get_active())
+        self.tz_row.connect("notify::selected", self.set_tz)
+        g.add(self.tz_row)
+        page.add(g)
+
         g = Adw.PreferencesGroup(title="Security")
         r = self.combo("Lock the screen after", "Unlocking asks for your password",
                        [(5, "5 minutes"), (10, "10 minutes"), (15, "15 minutes"),
@@ -1143,6 +1166,70 @@ class Settings(Adw.ApplicationWindow):
         if self.timer:
             GLib.source_remove(self.timer)
         self.timer = GLib.timeout_add(450, self.flush)
+
+    @staticmethod
+    def current_tz():
+        try:
+            return subprocess.run(["timedatectl", "show", "-p", "Timezone", "--value"], capture_output=True,
+                                  text=True, timeout=5).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            return ""
+
+    def tz_select(self, tz):
+        self.tz_quiet = True                       # moving the selection here isn't a user choice
+        if tz in self.tz_zones:
+            self.tz_row.set_selected(self.tz_zones.index(tz))
+        self.tz_quiet = False
+
+    def set_tz(self, row, _pspec):
+        if getattr(self, "tz_quiet", False):
+            return
+        tz = self.tz_zones[row.get_selected()]
+        if tz == self.current_tz():
+            return
+        # systemd-timedated asks for your password through the desktop's polkit agent
+        proc = Gio.Subprocess.new(["timedatectl", "set-timezone", tz], Gio.SubprocessFlags.STDERR_PIPE)
+
+        def done(p, res):
+            try:
+                p.communicate_utf8_finish(res)
+            except GLib.Error:
+                pass
+            if p.get_successful():
+                self.toast(f"Time zone: {tz.replace('_', ' ')}")
+            else:
+                self.toast("The time zone wasn't changed")
+                self.tz_select(self.current_tz())
+        proc.communicate_utf8_async(None, None, done)
+
+    def set_tz_auto(self, row, _pspec):
+        on = row.get_active()
+        if on == os.path.exists("/etc/cyberdeck/auto-timezone"):
+            return
+        self.tz_row.set_sensitive(not on)
+        if on:
+            self.toast("Finding your time zone...")
+        proc = Gio.Subprocess.new(["pkexec", "/usr/local/lib/cyberdeck/auto-timezone", "--on" if on else "--off"],
+                                  Gio.SubprocessFlags.STDOUT_PIPE)
+
+        def done(p, res):
+            try:
+                _ok, out, _err = p.communicate_utf8_finish(res)
+            except GLib.Error:
+                out = ""
+            now = os.path.exists("/etc/cyberdeck/auto-timezone")
+            if now != on:                          # cancelled or failed: put the switch back
+                row.set_active(now)
+                self.tz_row.set_sensitive(not now)
+                self.toast("Not changed")
+                return
+            self.tz_select(self.current_tz())
+            if on:
+                last = (out or "").strip().splitlines()
+                self.toast(last[-1][0].upper() + last[-1][1:] if last else "Automatic time zone: on")
+            else:
+                self.toast("Automatic time zone: off")
+        proc.communicate_utf8_async(None, None, done)
 
     def set_hostname(self, row):
         name = row.get_text().strip()

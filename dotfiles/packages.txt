@@ -13,7 +13,7 @@ polkit-gnome
 qt5-wayland
 qt6-wayland
 
-# CyberDeck Shell and the rice
+# CyberDeck OS desktop and the rice
 quickshell
 waybar
 rofi

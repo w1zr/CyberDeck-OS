@@ -1,0 +1,15 @@
+[Unit]
+Description=CyberDeck: set the time zone from your network location
+Documentation=file:///usr/local/lib/cyberdeck/auto-timezone
+# Only while automatic time zone is on (the live system; Settings > System > Date and time)
+ConditionPathExists=/etc/cyberdeck/auto-timezone
+Wants=network-online.target
+After=network-online.target NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/cyberdeck/auto-timezone
+TimeoutStartSec=90
+
+[Install]
+WantedBy=multi-user.target

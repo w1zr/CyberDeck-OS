@@ -43,7 +43,7 @@ cat > "$STATE/colors.css" <<EOF
 @define-color urgent ${URGENT};
 EOF
 
-# CyberDeck Shell (Quickshell) reads JSON
+# CyberDeck OS desktop (Quickshell) reads JSON
 cat > "$STATE/colors.json" <<EOF
 {"name": "$NAME", "bg": "$BG", "bg_alt": "$BG_ALT", "fg": "$FG", "fg_dim": "$FG_DIM",
  "accent": "$ACCENT", "accent_fg": "$ACCENT_FG", "urgent": "$URGENT"}

@@ -84,7 +84,7 @@ case "${1:-}" in
         [ -f "$f" ] || f="$DEFAULT"
         show "$f" ;;
     --list)
-        # for the CyberDeck Shell picker: kind<TAB>name<TAB>file<TAB>thumbnail (current one first: *)
+        # for the CyberDeck OS desktop picker: kind<TAB>name<TAB>file<TAB>thumbnail (current one first: *)
         cur=$(cat "$SAVED" 2>/dev/null || true)
         for f in "$SYS"/*.png "$USR"/*.png "$USR"/*.jpg "$USR"/*.jpeg "$USR"/*.webp; do
             [ -f "$f" ] || continue
@@ -100,7 +100,7 @@ case "${1:-}" in
         done
         exit 0 ;;
     --pick)
-        # the CyberDeck Shell carousel when the shell is running, else rofi
+        # the CyberDeck OS desktop carousel when the shell is running, else rofi
         qs -c cyberdeck ipc call wallpapers toggle >/dev/null 2>&1 && exit 0
         # rofi with thumbnails: "name\0icon\x1f/path" (videos show their still or a film icon)
         choice=$( {

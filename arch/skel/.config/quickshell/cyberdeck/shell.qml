@@ -1,4 +1,4 @@
-// CyberDeck Shell: the CyberDeck bar, dock, Today card and desktop widgets (Quickshell).
+// CyberDeck OS desktop: the CyberDeck bar, dock, Today card and desktop widgets (Quickshell).
 // Started by cyberdeck-shell; settings come from CyberDeck Settings (Super+I).
 import QtQuick
 import Quickshell

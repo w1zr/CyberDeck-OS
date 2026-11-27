@@ -58,6 +58,9 @@ EOF
     rm -f /etc/systemd/system/pacman-init.service /etc/systemd/system/choose-mirror.service \
           /etc/systemd/system/livecd-*.service /etc/systemd/system/etc-pacman.d-gnupg.mount
     rm -rf /etc/systemd/system/getty@tty1.service.d
+    # the time zone you picked in the installer stays; automatic time zone can be turned on in
+    # Settings > System > Date and time
+    rm -f /etc/cyberdeck/auto-timezone
     rm -f /usr/local/bin/choose-mirror /usr/local/bin/Installation_guide /usr/local/bin/livecd-sound
 
     log "CyberDeck boot menu (GRUB theme, 3-second menu)"

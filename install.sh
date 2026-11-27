@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # CyberDeck OS dotfiles: the CyberDeck desktop on an Arch Linux system you already have.
-# Hyprland, CyberDeck Shell (bar, dock, widgets), themes, wallpapers, CyberDeck Settings, the
+# Hyprland, CyberDeck OS desktop (bar, dock, widgets), themes, wallpapers, CyberDeck Settings, the
 # terminal and shell setup - the same files the CyberDeck OS ISO installs.
 #
 #   ./install.sh                 install (shows the plan and asks first)

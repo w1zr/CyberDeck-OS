@@ -1,0 +1,43 @@
+#!/bin/sh
+# CyberDeck: set the time zone from your network location.
+# The location comes from KDE's GeoIP service (the one installers such as Calamares use); it
+# only sees your IP address. Runs at start-up (cyberdeck-auto-timezone.service) while
+# /etc/cyberdeck/auto-timezone exists: on the live system, or when you turn it on in
+# Settings > System > Date and time.
+#   auto-timezone          look up the time zone now and set it
+#   auto-timezone --on     turn automatic time zone on (and look it up now)
+#   auto-timezone --off    turn it off; the time zone stays as it is
+set -eu
+FLAG=/etc/cyberdeck/auto-timezone
+
+case "${1:-}" in
+    --on)  mkdir -p /etc/cyberdeck; : > "$FLAG" ;;
+    --off) rm -f "$FLAG"; echo "automatic time zone: off"; exit 0 ;;
+    "")    ;;
+    *)     echo "usage: auto-timezone [--on|--off]" >&2; exit 2 ;;
+esac
+
+# The network may still be coming up at start-up: try for about a minute.
+tz=""
+i=0
+while [ $i -lt 15 ]; do
+    tz=$(curl -sf --max-time 6 https://geoip.kde.org/v1/calamares 2>/dev/null \
+         | sed -n 's/.*"time_zone"[[:space:]]*:[[:space:]]*"\([A-Za-z0-9_+/-]*\)".*/\1/p') || tz=""
+    [ -n "$tz" ] && break
+    i=$((i + 1))
+    sleep 4
+done
+if [ -z "$tz" ]; then
+    echo "no network answer: the time zone stays $(timedatectl show -p Timezone --value)"
+    exit 0
+fi
+# only real zone names (no "..", must exist in tzdata)
+case "$tz" in *..*|/*) echo "ignored odd answer: $tz" >&2; exit 1 ;; esac
+if [ ! -f "/usr/share/zoneinfo/$tz" ]; then
+    echo "unknown time zone: $tz" >&2
+    exit 1
+fi
+if [ "$(timedatectl show -p Timezone --value)" != "$tz" ]; then
+    timedatectl set-timezone "$tz"
+fi
+echo "time zone: $tz"

@@ -1,7 +1,7 @@
 # CyberDeck OS
 
-A dark, very customisable desktop built on **Arch Linux** and **Hyprland**, with its own shell
-(CyberDeck Shell, made with Quickshell) and one Settings app for all of it.
+A dark, very customisable desktop built on **Arch Linux** and **Hyprland**, with its own
+bar, dock and widgets (made with Quickshell) and one Settings app for all of it.
 
 Two ways to get it:
 
@@ -22,7 +22,7 @@ Two ways to get it:
 
 ## What you get
 
-- **CyberDeck Shell**: a floating island bar (logo, music, workspaces, date and time, status,
+- **Bar, dock and widgets**: a floating island bar (logo, music, workspaces, date and time, status,
   weather) in five styles, a dock whose icons grow under the pointer (original or tinted icons),
   a Today card, and desktop widgets: big clock, weather, usage, music, calendar, to-do.
 - **Motion**: Smooth, Snappy, Bouncy or Calm animations with adjustable length, for windows,

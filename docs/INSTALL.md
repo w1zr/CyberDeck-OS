@@ -95,7 +95,7 @@ existing Arch system (packages from Arch's official repos, your configs backed u
   (https://github.com/ValveSoftware/steam-for-linux/issues/13893), seen on many distributions.
   Close every Steam process and start Steam again; on laptops with NVIDIA graphics, starting it
   on the built-in graphics has helped others.
-- **CyberDeck Shell** (Quickshell): the island bar in the middle (logo, music, workspace dots,
+- **Bar, dock and widgets** (Quickshell): the island bar in the middle (logo, music, workspace dots,
   date, time, status, weather); other styles: Islands, Pills, Flat, Notch. Click the time for the
   Today card. The **dock** along the bottom: pinned and open apps, icons grow under the pointer,
   dots show open windows; click switches to an app, middle-click opens another window,

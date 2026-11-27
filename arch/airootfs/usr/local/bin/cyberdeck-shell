@@ -1,5 +1,5 @@
 #!/bin/sh
-# CyberDeck Shell (Quickshell): the bar, dock, Today card and desktop widgets.
+# CyberDeck OS desktop (Quickshell): the bar, dock, Today card and desktop widgets.
 #   cyberdeck-shell           start (replaces a running one)
 #   cyberdeck-shell --stop
 # Virtual machines use Qt's software renderer: their graphics reject GPU buffers from Qt Quick

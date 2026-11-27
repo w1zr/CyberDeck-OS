@@ -1,4 +1,4 @@
-// CyberDeck Shell motion (Settings > Motion). Curves follow Material 3's motion tokens:
+// CyberDeck OS desktop motion (Settings > Motion). Curves follow Material 3's motion tokens:
 // things arriving decelerate into place (emphasized decelerate), things leaving speed up
 // (emphasized accelerate). "Bouncy" overshoots a little; "Calm" is slower and softer.
 // Durations scale with Settings > Motion > Animation length; Off makes them 0.

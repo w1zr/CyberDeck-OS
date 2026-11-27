@@ -27,7 +27,7 @@ qt6-wayland
 waybar                      # floating pill bar
 rofi                        # app launcher, wallpaper and power menus
 swaync                      # notifications and quick-settings center
-quickshell                  # CyberDeck Shell: bar, Today card, desktop widgets
+quickshell                  # CyberDeck OS desktop: bar, Today card, desktop widgets
 foot                        # light see-through terminal; used in virtual machines (kitty needs real 3D)
 kitty                       # the default terminal on real hardware (GPU, images, ligatures)
 fastfetch                   # system info with the CyberDeck logo

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- CyberDeck Settings > System > Date and time: turning automatic time zone on or off asks for
+     an administrator's password (it changes a system-wide setting). -->
+<policyconfig>
+  <vendor>CyberDeck OS</vendor>
+  <action id="org.cyberdeck.auto-timezone">
+    <description>Set the time zone automatically</description>
+    <message>CyberDeck Settings wants to change how the time zone is set</message>
+    <icon_name>preferences-system-time</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/lib/cyberdeck/auto-timezone</annotate>
+  </action>
+</policyconfig>
