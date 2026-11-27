@@ -17,6 +17,10 @@ ShellRoot {
         model: Quickshell.screens
         Dock {}
     }
+    Variants {
+        model: Quickshell.screens
+        Island {}
+    }
     TodayCard {}
     Overview {}
     WallpaperPicker {}
@@ -36,6 +40,10 @@ ShellRoot {
     IpcHandler {
         target: "wallpapers"                     // Super+W (cyberdeck-wallpaper --pick)
         function toggle(): void { Popups.wallpapersOpen = !Popups.wallpapersOpen; }
+    }
+    IpcHandler {
+        target: "island"                         // qs -c cyberdeck ipc call island open music
+        function open(what: string): void { Popups.islandRequest = what; }
     }
     IpcHandler {
         target: "today"

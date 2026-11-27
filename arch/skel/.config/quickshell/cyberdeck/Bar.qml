@@ -146,7 +146,9 @@ PanelWindow {
                 visible: bar.style === "island" && bar.player !== null && Config.item("media")
                 icon: true; dim: !(bar.player && bar.player.isPlaying)
                 text: ""
-                onClicked: bar.player.togglePlaying()
+                // the island opens with the song and its controls; right-click plays or pauses
+                onClicked: mouse => mouse.button === Qt.RightButton || !Config.islandMusic
+                    ? bar.player.togglePlaying() : (Popups.islandRequest = "music")
                 onScrolled: delta => delta > 0 ? bar.player.next() : bar.player.previous()
             }
             Workspaces { visible: bar.style === "island" && Config.item("workspaces") }

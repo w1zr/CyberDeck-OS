@@ -87,7 +87,11 @@ ROW_GLYPHS = [
     ("shell_outline", "\uf0c8"), ("layout", "\uf247"), ("desktop_widgets", "\uf009"),
     ("widgets", "\uf009"), ("clock", "\uf017"), ("stats", "\uf080"), ("window_", "\uf2d0"),
     ("master_", "\uf2d0"), ("rounding", "\uf096"), ("gaps", "\uf07e"), ("border", "\uf0c8"),
-    ("dim", "\uf186"), ("focus", "\uf05b"), ("bar_", "\uf0c9"), ("taskbar", "\uf0c9"),
+    ("dim", "\uf186"), ("focus", "\uf05b"),
+    ("bar_position", "\uf07d"), ("bar_style", "\uf248"), ("bar_autohide", "\uf070"), ("bar_size", "\uf065"),
+    ("bar_date", "\uf073"), ("bar_menu_button", "\uf00a"), ("bar_engine", "\uf0c9"), ("bar_", "\uf0c9"),
+    ("taskbar", "\uf0db"), ("dock_size", "\uf065"), ("dock_magnify", "\uf00e"), ("dock_autohide", "\uf070"),
+    ("dock_media", "\uf001"), ("island_volume", "\uf028"), ("island_music", "\uf001"),("clock_seconds", "\uf254"), ("clock_date", "\uf073"), ("clock_style", "\uf017"),
     ("workspace", "\uf24d"), ("dock_icons", "\uf1fc"), ("dock_tint", "\uf043"), ("dock", "\uf13d"),
     ("fetch", "\uf05a"), ("terminal", "\uf120"), ("login", "\uf2bd"), ("lock", "\uf023"),
     ("mouse", "\uf245"), ("natural", "\uf245"), ("tap", "\uf25a"), ("kb_", "\uf11c"),
@@ -969,6 +973,16 @@ class Settings(Adw.ApplicationWindow):
         self.tint_button.connect("notify::rgba", self.tint_picked)
         tint.add_suffix(self.tint_button)
         g.add(tint)
+        g = Adw.PreferencesGroup(title="Dynamic island",
+                                 description="The middle of the bar grows into a card when something happens")
+        for r in (
+            self.switch("Volume", "Shows the level while you change it", "island_volume"),
+            self.switch("Music", "Shows the song, cover and controls when the track changes. "
+                                 "Click the music note in the bar to open it", "island_music"),
+        ):
+            self.rows.append(r)
+            g.add(r)
+        page.add(g)
         g = Adw.PreferencesGroup(title="Show in the bar")
         for key, title, sub in (
             ("workspaces", "Workspaces", None), ("media", "Now playing", "Music and video controls"),

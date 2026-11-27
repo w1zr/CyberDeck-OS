@@ -82,6 +82,7 @@ file-roller
 mousepad
 ristretto
 mpv                         # video player
+mpv-mpris                   # lets the bar, dock and island show and control what mpv plays
 pavucontrol
 network-manager-applet
 blueman

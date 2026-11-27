@@ -35,6 +35,8 @@ Singleton {
     property string motionCurve: "style"     // style | glide | inout | expressive | linear
     property real motionSpeedShell: 1.0      // Settings > Motion > Desktop speed (percent / 100)
     property bool motionShell: true          // bar, dock, popups and widgets animate
+    property bool islandVolume: true         // Settings > Bar and dock > Dynamic island
+    property bool islandMusic: true
     property bool dock: false
     property string dockIcons: "original"    // original | tinted
     property string dockTint: "accent"        // accent | #rrggbb
@@ -97,6 +99,8 @@ Singleton {
                 config.motionCurve = ["glide", "inout", "expressive", "linear"].includes(s.motion_curve) ? s.motion_curve : "style";
                 config.motionSpeedShell = Math.max(0.3, Math.min(3, (Number(s.motion_speed_shell) || 100) / 100));
                 config.motionShell = s.motion_shell === undefined ? true : !!s.motion_shell;
+                config.islandVolume = s.island_volume === undefined ? true : !!s.island_volume;
+                config.islandMusic = s.island_music === undefined ? true : !!s.island_music;
                 config.dockIcons = s.dock_icons === "tinted" ? "tinted" : "original";
                 config.dockTint = s.dock_tint || "accent";
                 config.dockSize = ["small", "normal", "large"].includes(s.dock_size) ? s.dock_size : "normal";
