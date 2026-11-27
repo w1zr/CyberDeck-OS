@@ -93,8 +93,8 @@ Item {
                     width: 20; height: 20; radius: Theme.r(6)
                     color: Qt.rgba(card.mark.r, card.mark.g, card.mark.b, 0.18)
                     IconImage { anchors.fill: parent; anchors.margins: 1; source: card.icon; visible: card.icon !== "" }
-                    Text { anchors.centerIn: parent; visible: card.icon === ""; text: card.critical ? "󰀦" : "󰂚"
-                           color: card.mark; font.family: Theme.iconFont; font.pixelSize: 11 }
+                    Glyph { anchors.fill: parent; visible: card.icon === ""; text: card.critical ? "󰀦" : "󰂚"
+                            color: card.mark; size: 11 }
                 }
                 Text {
                     anchors { left: appBadge.right; leftMargin: 8; verticalCenter: parent.verticalCenter
@@ -204,7 +204,7 @@ Item {
         opacity: shown ? 1 : 0
         enabled: shown
         Behavior on opacity { Anim { base: 140 } }
-        Text { anchors.centerIn: parent; text: "󰅖"; color: Theme.fgDim; font.family: Theme.iconFont; font.pixelSize: 12 }
+        Glyph { anchors.fill: parent; text: "󰅖"; color: Theme.fgDim; size: 12 }
         MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     onClicked: parent.clicked() }
     }

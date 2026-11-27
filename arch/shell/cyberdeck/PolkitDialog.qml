@@ -131,8 +131,8 @@ Scope {
                             source: root.iconSrc
                             visible: root.iconSrc !== ""
                         }
-                        Text { anchors.centerIn: parent; visible: !appIcon.visible; text: "󰦝"
-                               color: Theme.accent; font.family: Theme.iconFont; font.pixelSize: 22 }
+                        Glyph { anchors.fill: parent; visible: !appIcon.visible; text: "󰦝"
+                                color: Theme.accent; size: 22 }
                     }
                     Column {
                         width: parent.width - 66

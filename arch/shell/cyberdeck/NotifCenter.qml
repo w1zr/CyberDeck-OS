@@ -211,8 +211,8 @@ PanelWindow {
                         Image { id: cover; anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true
                                 source: center.player && center.player.trackArtUrl ? center.player.trackArtUrl : ""
                                 visible: status === Image.Ready }
-                        Text { anchors.centerIn: parent; visible: cover.status !== Image.Ready; text: "󰎆"
-                               color: Theme.accent; font.family: Theme.iconFont; font.pixelSize: 22 }
+                        Glyph { anchors.fill: parent; visible: cover.status !== Image.Ready; text: "󰎆"
+                                color: Theme.accent; size: 22 }
                     }
                     Column {
                         anchors { left: art.right; leftMargin: 12; right: ctl.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
@@ -236,9 +236,9 @@ PanelWindow {
                                 required property var modelData
                                 width: 32; height: 32; radius: 16
                                 color: modelData.act === "toggle" ? Theme.accent : pm.containsMouse ? Theme.hover : "transparent"
-                                Text { anchors.centerIn: parent; text: parent.modelData.glyph
-                                       color: parent.modelData.act === "toggle" ? Theme.accentFg : Theme.fg
-                                       font.family: Theme.iconFont; font.pixelSize: 15 }
+                                Glyph { anchors.fill: parent; text: parent.modelData.glyph
+                                        color: parent.modelData.act === "toggle" ? Theme.accentFg : Theme.fg
+                                        size: 15; nudgeX: parent.modelData.act === "toggle" && text === "󰐊" ? 1 : 0 }
                                 MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                     onClicked: { const p = center.player; if (!p) return;
                                                  if (parent.modelData.act === "toggle") p.togglePlaying();
@@ -338,11 +338,12 @@ PanelWindow {
         Behavior on color { ColorAnimation { duration: Motion.ms(180) } }
         MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     onClicked: tg.toggled() }
-        Text {
+        Glyph {
             id: tgGlyph
-            x: 14; anchors.verticalCenter: parent.verticalCenter
+            x: 12; anchors.verticalCenter: parent.verticalCenter
+            width: 24; height: 24
             text: tg.glyph; color: tg.on ? Theme.accentFg : Theme.fg
-            font.family: Theme.iconFont; font.pixelSize: 18
+            size: 18
         }
         Column {
             anchors { left: tgGlyph.right; leftMargin: 12; right: moreBtn.visible ? moreBtn.left : parent.right
@@ -359,8 +360,7 @@ PanelWindow {
             anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
             width: 28; height: 28; radius: 14
             color: mm.containsMouse ? (tg.on ? Qt.rgba(0, 0, 0, 0.18) : Theme.hover) : "transparent"
-            Text { anchors.centerIn: parent; text: "󰅂"; color: tg.on ? Theme.accentFg : Theme.fgDim
-                   font.family: Theme.iconFont; font.pixelSize: 11 }
+            Glyph { anchors.fill: parent; text: "󰅂"; color: tg.on ? Theme.accentFg : Theme.fgDim; size: 13 }
             MouseArea { id: mm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onClicked: tg.openMore() }
         }
@@ -379,7 +379,7 @@ PanelWindow {
             id: slGlyph
             width: 36; height: 36; radius: 18
             color: gm.containsMouse ? Theme.hover : "transparent"
-            Text { anchors.centerIn: parent; text: sl.glyph; color: Theme.accent; font.family: Theme.iconFont; font.pixelSize: 17 }
+            Glyph { anchors.fill: parent; text: sl.glyph; color: Theme.accent; size: 17 }
             MouseArea { id: gm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onClicked: sl.glyphClicked() }
         }
