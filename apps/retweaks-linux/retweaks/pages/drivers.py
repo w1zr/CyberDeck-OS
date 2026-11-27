@@ -1,6 +1,7 @@
 import re
 
 from .. import ui
+from ..core import distro
 from ..util import have, log_activity, root, run
 
 VENDORS = {"NVIDIA": "https://www.nvidia.com/en-us/drivers/unix/", "AMD": "https://www.amd.com/en/support/linux-drivers",
@@ -27,7 +28,7 @@ def devices():
 class Drivers(ui.Page):
     title = "Drivers"
     subtitle = ("On Linux most drivers come with the kernel. This page shows which driver each device uses and "
-                "offers the proprietary drivers Ubuntu recommends for your hardware (ubuntu-drivers).")
+                "shows what your GPU needs: on Ubuntu the drivers ubuntu-drivers recommends, on Arch the ArchWiki advice.")
     keywords = "driver nvidia amd intel gpu wifi firmware kernel ubuntu-drivers"
 
     def build(self):
@@ -61,9 +62,14 @@ class Drivers(ui.Page):
         ui.bg(devices, done)
 
     def recommend(self):
+        if distro.family() == "arch":
+            ui.bg(arch_advice, lambda r: self.rec.set_text(r if isinstance(r, str) else r[1]))
+            self.install_btn.set_sensitive(False)
+            return
+
         def work():
             if not have("ubuntu-drivers"):
-                ok, msg = root("apt-install", "ubuntu-drivers-common")
+                ok, msg = root("pkg-install", "ubuntu-drivers-common")
                 if not ok:
                     return ("error", "ubuntu-drivers isn't installed and couldn't be installed: " + msg)
             rc, out, err = run(["ubuntu-drivers", "list"], timeout=120)
@@ -84,3 +90,27 @@ class Drivers(ui.Page):
                       "Ubuntu archive). Restart afterwards."):
             log_activity("Installing recommended drivers")
             self.run_root(root, "drivers-install", busy="Installing drivers...")
+
+
+def arch_advice():
+    """Arch has no driver installer; give the official ArchWiki advice for the GPUs that are present."""
+    devs = devices()
+    gpus = [d for d in devs if re.search(r"VGA|3D|Display", d["kind"])]
+    lines = []
+    for g in gpus:
+        n, drv = g["name"], g["driver"] or "none"
+        if "NVIDIA" in n.upper():
+            lines.append(f"{n}: driver in use '{drv}'. For gaming install the NVIDIA driver from Arch's repositories: "
+                         "'nvidia-open' for RTX 20 series and newer (with linux-headers if you use another kernel). "
+                         "See wiki.archlinux.org/title/NVIDIA before installing; it needs a restart.")
+        elif re.search(r"AMD|ATI|Radeon", n, re.I):
+            lines.append(f"{n}: driver in use '{drv}'. AMD cards are fully supported by the kernel (amdgpu) and Mesa: "
+                         "nothing extra is needed. For Vulkan games make sure 'vulkan-radeon' is installed.")
+        elif "Intel" in n:
+            lines.append(f"{n}: driver in use '{drv}'. Intel graphics work with the kernel and Mesa; for Vulkan games "
+                         "install 'vulkan-intel'.")
+        else:
+            lines.append(f"{n}: driver in use '{drv}'.")
+    lines.append("ReTweaks doesn't install GPU drivers on Arch automatically: a wrong driver can stop the desktop "
+                 "from starting.")
+    return (chr(10) * 2).join(lines)

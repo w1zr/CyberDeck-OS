@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 
 APP_ID = "retweaks"
-VERSION = "1.0.0-linux"
+VERSION = "1.1.0"
 BRAND = "ReTweaks"
 HELPER = "/usr/libexec/retweaks/retweaks-helper"
 

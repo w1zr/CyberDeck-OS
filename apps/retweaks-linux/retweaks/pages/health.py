@@ -5,9 +5,12 @@ import re
 import time
 from pathlib import Path
 
+import shutil
+
 import psutil
 
 from .. import ui
+from .ai import help_button
 from ..core import system, tweaks
 from ..util import human_bytes, log_activity, read, root, run, write_json_atomic
 
@@ -73,8 +76,10 @@ def checks():
     free = 100 * du.free / du.total
     out.append(("Free space on /", "bad" if free < 5 else "warn" if free < 15 else "good",
                 f"{free:.0f} % free ({human_bytes(du.free)}).", "storage" if free < 15 else None))
-    # 6 pending restart
-    rr = os.path.exists("/var/run/reboot-required")
+    # 6 pending restart (Ubuntu: reboot-required file; Arch: the running kernel's modules were replaced)
+    import platform
+    rr = os.path.exists("/var/run/reboot-required") or (
+        os.path.isdir("/usr/lib/modules") and not os.path.isdir(f"/usr/lib/modules/{platform.release()}"))
     pk = (read("/var/run/reboot-required.pkgs") or "").split()
     out.append(("Pending restart", "warn" if rr else "good",
                 ("A restart is needed to finish updates" + (f" ({', '.join(pk[:4])})" if pk else "") + ".")
@@ -82,12 +87,25 @@ def checks():
     # 7 updates
     stamps = [p for p in ("/var/lib/apt/periodic/update-success-stamp", "/var/lib/apt/lists/partial")
               if os.path.exists(p)]
-    lists = glob.glob("/var/lib/apt/lists/*_InRelease")
-    age = None
-    if lists:
-        age = (time.time() - max(os.path.getmtime(p) for p in lists)) / 86400
-    rc, txt, _ = run(["apt-get", "-s", "-o", "Debug::NoLocking=1", "upgrade"], timeout=60)
-    n_up = len(re.findall(r"(?m)^Inst ", txt)) if rc == 0 else None
+    from ..core import distro
+    age, n_up = None, None
+    if distro.family() == "arch":
+        lists = glob.glob("/var/lib/pacman/sync/*.db")
+        if lists:
+            age = (time.time() - max(os.path.getmtime(p) for p in lists)) / 86400
+        if shutil.which("checkupdates"):          # pacman-contrib: checks without touching the real database
+            rc, txt, _ = run(["checkupdates"], timeout=120)
+            if rc in (0, 2):
+                n_up, age = len([l for l in txt.splitlines() if l.strip()]), 0
+        else:
+            rc, txt, _ = run(["pacman", "-Qu"], timeout=60)
+            n_up = len([l for l in txt.splitlines() if l.strip()])
+    else:
+        lists = glob.glob("/var/lib/apt/lists/*_InRelease")
+        if lists:
+            age = (time.time() - max(os.path.getmtime(p) for p in lists)) / 86400
+        rc, txt, _ = run(["apt-get", "-s", "-o", "Debug::NoLocking=1", "upgrade"], timeout=60)
+        n_up = len(re.findall(r"(?m)^Inst ", txt)) if rc == 0 else None
     if age is None:
         out.append(("Updates", "warn", "The package lists have never been downloaded.", "updates"))
     else:
@@ -100,8 +118,9 @@ def checks():
                 else "Off. Turn it on from the Dashboard while gaming.", None))
     # 9 refresh rate
     try:
-        from .display import query
-        outs, _ = query()
+        from .display import hypr_query, query
+        from ..core import distro
+        outs, _ = hypr_query() if distro.compositor() == "hyprland" else query()
         low = [o for o in outs or [] if o["current"] and o["modes"].get(o["current"]) and
                max(o["modes"][o["current"]]) - (o["refresh"] or 0) > 0.5]
         out.append(("Refresh rate", "warn" if low else "good",
@@ -128,7 +147,8 @@ class Health(ui.Page):
     keywords = "health check fix updates repair restore verify backup export import"
 
     def build(self):
-        self.body.pack_start(ui.button("Run Health Check", self.run_checks, "rt-primary"), False, False, 0)
+        self.body.pack_start(ui.hbox(ui.button("Run Health Check", self.run_checks, "rt-primary"), help_button(
+            self, "Explain my Health Check results and tell me what to fix first.")), False, False, 0)
         self.box = ui.vbox(spacing=6)
         self.card("Results").add(self.box)
         c = self.card("Backups and fixes",
@@ -136,7 +156,7 @@ class Health(ui.Page):
                       "and can be undone on the Tweaks page.")
         c.add(ui.hbox(ui.button("Install updates", self.updates),
                       ui.button("Verify system files", self.verify,
-                                tooltip="dpkg --verify: compares installed files with their packages"),
+                                tooltip="Compares installed files with their packages (dpkg --verify / pacman -Qkk)"),
                       ui.button("Repair packages", lambda: self.run_root(root, "pkg-repair"))))
         c.add(ui.hbox(ui.button("Export tweak profile", self.export_profile),
                       ui.button("Import tweak profile", self.import_profile)))
@@ -174,7 +194,7 @@ class Health(ui.Page):
     def updates(self):
         if ui.confirm(self.app, "Install updates?", "Downloads and installs all available updates from the Ubuntu "
                       "archive. This can take a while."):
-            self.run_root(root, "apt-upgrade", busy="Installing updates...", then=lambda ok, m: self.run_checks())
+            self.run_root(root, "pkg-upgrade", busy="Installing updates...", then=lambda ok, m: self.run_checks())
 
     def verify(self):
         self.say("Verifying installed files (this takes a minute)...")
@@ -183,7 +203,7 @@ class Health(ui.Page):
             ok, msg = res if res[0] != "error" else (False, res[1])
             ui.set_text(self.out, msg)
             self.say(msg.splitlines()[0] if msg else "", ok)
-        ui.bg(root, done, "dpkg-verify")
+        ui.bg(root, done, "pkg-verify")
 
     def export_profile(self):
         path = ui.choose_file(self.app, "Export tweak profile", save=True, name="retweaks-profile.json")

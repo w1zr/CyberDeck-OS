@@ -18,6 +18,7 @@ def hook(t, v, tb):
 
 sys.excepthook = hook
 
+sys.path.insert(0, "/usr/lib/retweaks")
 import gi  # noqa: E402
 
 gi.require_version("Gtk", "3.0")
