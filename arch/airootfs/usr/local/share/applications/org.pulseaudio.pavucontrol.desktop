@@ -1,0 +1,9 @@
+# CyberDeck OS: hidden from app menus. The sound panel (the bar's volume) replaces it; Advanced… there opens it.
+# (This file shadows /usr/share/applications/org.pulseaudio.pavucontrol.desktop; the app itself stays installed.)
+[Desktop Entry]
+Type=Application
+Name=Volume Control
+Exec=pavucontrol
+Icon=org.pulseaudio.pavucontrol
+Terminal=false
+NoDisplay=true

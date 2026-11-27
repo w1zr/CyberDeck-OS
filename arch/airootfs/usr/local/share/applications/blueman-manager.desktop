@@ -1,0 +1,9 @@
+# CyberDeck OS: hidden from app menus. The Bluetooth panel (the bar's Bluetooth icon) replaces it; Advanced… there opens it.
+# (This file shadows /usr/share/applications/blueman-manager.desktop; the app itself stays installed.)
+[Desktop Entry]
+Type=Application
+Name=Bluetooth Manager
+Exec=blueman-manager
+Icon=blueman
+Terminal=false
+NoDisplay=true

@@ -115,7 +115,7 @@
                 ]
             },
             "tooltip-format": "Volume {volume}%",
-            "on-click": "pavucontrol",
+            "on-click": "cyberdeck-sound",
             "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
         },
         "network": {
@@ -131,7 +131,7 @@
             "format": "",
             "format-connected": "\uf293 {device_alias}",
             "format-disabled": "",
-            "on-click": "blueman-manager"
+            "on-click": "cyberdeck-bluetooth"
         },
         "battery": {
             "states": {

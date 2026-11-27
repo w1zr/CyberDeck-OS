@@ -21,6 +21,7 @@ PanelWindow {
     readonly property bool bottom: Config.barPosition === "bottom"
     readonly property int edge: flat || style === "notch" ? 0 : Theme.gap
     readonly property bool shown: !Config.autoHide || hover.containsMouse || Popups.todayOpen || Popups.networkOpen
+                                 || Popups.bluetoothOpen || Popups.soundOpen
     readonly property var player: Mpris.players.values.length > 0 ? Mpris.players.values[0] : null
 
     WlrLayershell.namespace: "cyberdeck-shell"

@@ -333,7 +333,7 @@ def bar_config(s):
             "format": "{icon}" + (" {volume}%" if not vertical else ""),
             "format-muted": I["mute"], "format-icons": {"default": I["vol"]},
             "tooltip-format": "Volume {volume}%",
-            "on-click": "pavucontrol", "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+            "on-click": "cyberdeck-sound", "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
         },
         "network": {
             "format-wifi": I["wifi"] + (" {signalStrength}%" if not vertical else ""),
@@ -344,7 +344,7 @@ def bar_config(s):
             "on-click": "cyberdeck-network",
         },
         "bluetooth": {"format": "", "format-connected": I["bt"] + (" {device_alias}" if not vertical else ""),
-                      "format-disabled": "", "on-click": "blueman-manager"},
+                      "format-disabled": "", "on-click": "cyberdeck-bluetooth"},
         "battery": {
             "states": {"warning": 25, "critical": 12},
             "format": "{icon}" + (" {capacity}%" if not vertical else ""),
