@@ -1186,14 +1186,12 @@ class Pane(Gtk.Box):
         gf.connect("setup", self.grid_setup)
         gf.connect("bind", self.grid_bind)
         gf.connect("unbind", self.grid_unbind)
-        self.grid = Gtk.GridView(model=self.sel, factory=gf, enable_rubberband=True, max_columns=64,
-                                 min_columns=1)
+        self.grid = Gtk.GridView(factory=gf, enable_rubberband=True, max_columns=8, min_columns=1)
         self.grid.add_css_class("cd-view")
         self.grid.connect("activate", self.activated)
 
         # the list
-        self.list = Gtk.ColumnView(model=self.sel, enable_rubberband=True, show_row_separators=False,
-                                   reorderable=False)
+        self.list = Gtk.ColumnView(enable_rubberband=True, show_row_separators=False, reorderable=False)
         self.list.add_css_class("cd-view")
         self.list.connect("activate", self.activated)
         self.columns = {}
@@ -1214,6 +1212,7 @@ class Pane(Gtk.Box):
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, vexpand=True,
                                transition_duration=Motion.ms(160))
         self.grid_scroll = Gtk.ScrolledWindow(child=self.grid, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        self.grid_scroll.get_hadjustment().connect("changed", lambda *_: self.fit_columns())
         self.list_scroll = Gtk.ScrolledWindow(child=self.list)
         self.stack.add_named(self.grid_scroll, "grid")
         self.stack.add_named(self.list_scroll, "list")
@@ -1399,6 +1398,26 @@ class Pane(Gtk.Box):
 
     def refilter(self, scroll_top=False):
         """Rebuild what is shown: hidden files, the search and the order."""
+        view = self.win.state["view"]
+        if self.stack.get_visible_child_name() != view and any(self.shows(i) for i in self.items):
+            # Fill the list only once its view is on screen and knows its size: a hidden grid
+            # builds an item for thousands of files instead of the few that fit (6 s for 5,000).
+            self.stack.set_visible_child_name(view)
+            self.attach_view()
+            if not getattr(self, "refill_id", 0):
+                shown = self.grid_scroll if view == "grid" else self.list_scroll
+
+                def later(_w, _clock):
+                    if shown.get_width() <= 0 and self.refill_tries < 30:
+                        self.refill_tries += 1
+                        return True                       # not laid out yet: next frame
+                    self.refill_id = 0
+                    self.fit_columns()
+                    self.refilter(scroll_top)
+                    return False
+                self.refill_tries = 0
+                self.refill_id = shown.add_tick_callback(later)
+            return
         keep = self.select_after | {i.name for i in self.selected()}
         self.select_after = set()
         vis = [i for i in self.items if self.shows(i)]
@@ -1448,6 +1467,25 @@ class Pane(Gtk.Box):
             self.stack.set_visible_child_name("empty")
         else:
             self.stack.set_visible_child_name(self.win.state["view"])
+            self.attach_view()
+
+    def fit_columns(self):
+        """As many columns as fit. (GTK makes max_columns x 32 items before it knows the size,
+        so a loose maximum means hundreds of items built for nothing in a big folder.)"""
+        width = self.grid_scroll.get_width()
+        if width <= 0:
+            return
+        cols = max(1, min(24, (width - 20) // (self.win.state["zoom"] + 44 + 14)))
+        if self.grid.get_max_columns() != cols:       # (a minimum would stop the window shrinking)
+            self.grid.set_max_columns(cols)
+
+    def attach_view(self):
+        """Only the view on screen has the files (a hidden view would build items for all)."""
+        grid = self.win.state["view"] == "grid"
+        if (self.grid.get_model() is not None) != grid:
+            self.grid.set_model(self.sel if grid else None)
+        if (self.list.get_model() is not None) == grid:
+            self.list.set_model(None if grid else self.sel)
 
     def set_query(self, text):
         self.query = text.strip().casefold()
@@ -1616,6 +1654,12 @@ class Pane(Gtk.Box):
         box.append(label)
         box.cd = {"icon": icon, "pic": pic, "holder": holder, "label": label, "emblem": emblem,
                   "li": li, "item": None, "hid": 0}
+        # the real size from the start: the grid counts how many items fit from empty ones
+        z = self.win.state["zoom"]
+        holder.set_size_request(z, z)
+        box.set_size_request(z + 44, -1)
+        label.set_lines(2)
+        label.set_label(" " + chr(10) + " ")             # two lines tall, like a named item
         self.item_controllers(box, li)
         li.set_child(box)
 
@@ -2683,6 +2727,7 @@ class Window(Adw.ApplicationWindow):
             return
         self.state["zoom"] = ZOOMS[i]
         for pane in self.panes():
+            pane.fit_columns()
             pane.rebind()                            # at the new size
         save_state(self.state)
 
