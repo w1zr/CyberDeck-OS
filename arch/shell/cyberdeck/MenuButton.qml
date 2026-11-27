@@ -10,11 +10,11 @@ Rectangle {
     width: 42; height: 42; radius: Theme.r(14)
     color: m.containsMouse ? (danger ? Theme.urgent : Theme.accent) : Theme.hover
     Behavior on color { ColorAnimation { duration: Motion.ms(140) } }
-    Text {
-        anchors.centerIn: parent
+    Glyph {
+        anchors.fill: parent
         text: b.glyph
         color: m.containsMouse ? Theme.accentFg : Theme.fg
-        font.family: Theme.iconFont; font.pixelSize: 15
+        size: 15
     }
     Rectangle {                                   // label above on hover
         visible: m.containsMouse && b.tip !== ""

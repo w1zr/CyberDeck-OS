@@ -1,7 +1,18 @@
 # CyberDeck OS installer: optional apps to install with the system (all unticked by default).
-# Every package comes from Arch Linux's official repositories (core, extra, multilib). They are
-# downloaded during installation, so this page needs an internet connection; without one the
-# installer skips them and you can add apps later in CyberDeck Settings > Apps.
+# Every package comes from Arch Linux's official repositories (core, extra, multilib) or from
+# CyberDeck's own signed repository ([cyberdeck], for CyberDeck's apps). They are downloaded
+# during installation, so this page needs an internet connection; without one the installer
+# skips them and you can add apps later in CyberDeck Settings > Apps.
+
+- name: "CyberDeck apps"
+  description: "Made for CyberDeck OS"
+  selected: false
+  expanded: true
+  subgroups:
+    - name: "ReTweaks"
+      description: "PC optimizer: monitor, tune and tidy up this PC, crosshair overlay, game presets, local AI helper"
+      selected: false
+      packages: [retweaks]
 
 - name: "Everyday apps"
   description: "Office, mail, notes, passwords, downloads"

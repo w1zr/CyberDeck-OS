@@ -91,7 +91,7 @@ class Storage(ui.Page):
         sw, self.fview, self.files = ui.make_list(["Name", "Type", "Size", "Modified"])
         self.fview.connect("row-activated", self._open_row)
         b.add(sw)
-        b.add(ui.hbox(ui.button("Show in file manager", lambda: ui.launch(["thunar", self._selected_path()])),
+        b.add(ui.hbox(ui.button("Show in file manager", lambda: ui.open_folder(self._selected_path())),
                       ui.button("Copy path", lambda: (ui.copy_to_clipboard(self._selected_path()),
                                                       self.say("Path copied.")))))
         self.browse(str(HOME))
@@ -107,7 +107,7 @@ class Storage(ui.Page):
             c.add(row)
             self.clean_rows[name] = lbl
         c.add(ui.hbox(ui.button("Preview sizes", self.preview, "rt-primary"),
-                      ui.button("Clean package cache (admin)", lambda: self.run_root(root, "apt-clean")),
+                      ui.button("Clean package cache (admin)", lambda: self.run_root(root, "pkg-clean")),
                       ui.button("Trim system log to 100 MB (admin)", lambda: self.run_root(root, "journal-vacuum"))))
 
         u = self.card("Disk usage breakdown")

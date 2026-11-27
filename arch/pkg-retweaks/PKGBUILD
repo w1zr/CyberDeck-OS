@@ -1,0 +1,32 @@
+# ReTweaks for Linux: PC optimizer (port of the owner's RETWEAKS), an optional CyberDeck app.
+# Built from this repository's apps/retweaks-linux by arch/build-retweaks-pkg.sh (inside the ISO
+# build), which stages the files in $RT_STAGE with the app's own install.sh and sets the version
+# in $RT_PKGVER. It lands in the local [cyberdeck] repo and, when published, in the signed GitHub
+# repository, so installed systems get updates with pacman -Syu.
+pkgname=retweaks
+pkgver=${RT_PKGVER:-1.1.0}
+pkgrel=1
+pkgdesc="ReTweaks: monitor, tune and tidy up your PC (tweaks with exact undo, games, crosshair, local AI)"
+arch=(any)
+url="https://github.com/w1zr/CyberDeck-OS"
+license=(GPL-3.0-only)
+# GTK 3 UI in Python; psutil/pillow/cairo for readings, graphs and images; cryptography for encrypted
+# file transfers; libpulse (pactl) for the audio mixer; iputils (ping), pciutils (lspci), mesa-utils
+# (glxinfo), glib2 (gdbus for disk health); polkit (pkexec) for admin actions; gtk-layer-shell for
+# the Wayland crosshair overlay; python-xlib for X11/XWayland hotkeys and auto-clicker clicks.
+depends=(python python-gobject gtk3 python-cairo python-psutil python-pillow python-cryptography
+         python-xlib libpulse iputils pciutils mesa-utils glib2 polkit gtk-layer-shell)
+optdepends=('networkmanager: DNS settings per connection'
+            'pacman-contrib: update check without touching the package database (checkupdates)'
+            'xorg-xrandr: display modes on X11 desktops'
+            'xorg-xwayland: X11 apps and games on Wayland (hotkeys inside them)'
+            'grim: colour picker on Wayland'
+            'mangohud: FPS overlay and FPS test (ReTweaks can install it)'
+            'tesseract: image to text (ReTweaks can install it)'
+            'ollama: local AI assistant (ReTweaks can install it)'
+            'webkit2gtk-4.1: render benchmark in its own window (ReTweaks can install it)')
+
+package() {
+    [ -n "${RT_STAGE:-}" ] && [ -d "$RT_STAGE" ] || { echo "RT_STAGE is not set" >&2; return 1; }
+    cp -a "$RT_STAGE/." "$pkgdir/"
+}

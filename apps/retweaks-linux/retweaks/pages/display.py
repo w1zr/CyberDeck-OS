@@ -58,6 +58,41 @@ def query():
     return outs, ""
 
 
+def hypr_query():
+    """Same structure as query(), from `hyprctl -j monitors` (Hyprland / Wayland)."""
+    import json
+    rc, txt, err = run(["hyprctl", "-j", "monitors"], timeout=10)
+    if rc != 0:
+        return None, err.strip() or "hyprctl failed."
+    outs = []
+    for m in json.loads(txt):
+        modes = {}
+        for s_ in m.get("availableModes", []):
+            mm = re.match(r"(\d+)x(\d+)@([\d.]+)Hz", s_)
+            if mm:
+                modes.setdefault((int(mm.group(1)), int(mm.group(2))), []).append(round(float(mm.group(3)), 2))
+        cur = (m["width"], m["height"])
+        av = m.get("availableModes") or []
+        native = None
+        if av:
+            mm = re.match(r"(\d+)x(\d+)", av[0])
+            native = (int(mm.group(1)), int(mm.group(2)))
+        outs.append({"output": m["name"], "primary": m.get("focused", False), "fb": cur, "modes": modes,
+                     "native": native, "current": cur, "refresh": round(m.get("refreshRate", 0), 2), "scaled": False,
+                     "scale": m.get("scale", 1), "hypr": True})
+    return outs, ""
+
+
+def hypr_set(o, w, h, rate):
+    """Changes a monitor's mode for this session through Hyprland's Lua API (hyprctl eval)."""
+    lua = (f'hl.monitor({{ output = "{o["output"]}", mode = "{w}x{h}@{rate}", position = "auto", '
+           f'scale = {o.get("scale", 1)} }})')
+    rc, out, err = run(["hyprctl", "eval", lua], timeout=15)
+    if rc != 0 or (out.strip() and out.strip() != "ok"):
+        return False, (err or out).strip() or "Hyprland refused that mode."
+    return True, ""
+
+
 def stretch_choices(native):
     w, h = native
     out = []
@@ -81,7 +116,7 @@ class Display(ui.Page):
 
     def build(self):
         self.body.pack_start(ui.hbox(ui.button("Refresh", self.refresh),
-                                     ui.button("Open display settings", lambda: ui.launch(["xfce4-display-settings"]))),
+                                     ui.button("Open display settings", self.open_settings)),
                              False, False, 0)
         self.box = ui.vbox(spacing=14)
         self.body.pack_start(self.box, False, False, 0)
@@ -90,7 +125,23 @@ class Display(ui.Page):
         self.drv.add(self.drv_label)
         self.refresh()
 
+    def open_settings(self):
+        for cmd in (["xfce4-display-settings"], ["cyberdeck-settings"], ["nwg-displays"], ["gnome-control-center", "display"]):
+            if have(cmd[0]):
+                ok, msg = ui.launch(cmd)
+                self.say(msg, ok)
+                return
+        self.say("No display settings app was found.", False)
+
     def refresh(self):
+        from ..core import distro
+        if distro.compositor() == "hyprland":
+            ui.bg(lambda: (hypr_query(), system.gpus(), run(["glxinfo", "-B"], timeout=10)), self._show)
+            return
+        if distro.session() == "wayland":
+            self.say("On this Wayland desktop, change the resolution in its own display settings (ReTweaks can "
+                     "read and change modes on X11 desktops and on Hyprland).", False)
+            return
         if not have("xrandr") or not os.environ.get("DISPLAY"):
             self.say("xrandr or an X display isn't available.", False)
             return
@@ -133,14 +184,23 @@ class Display(ui.Page):
         row = ui.hbox()
         if cur and mx:
             row.pack_start(ui.button(f"Set {mx} Hz", lambda: self.trial(o, ["--mode", f"{cur[0]}x{cur[1]}",
-                                                                              "--rate", str(mx)])), False, False, 0)
+                                                                              "--rate", str(mx)],
+                                                                         hypr=(cur[0], cur[1], mx))),
+                           False, False, 0)
         modes = sorted(o["modes"], key=lambda m: -m[0] * m[1])
         res_combo = ui.combo([f"{w}x{h}" for (w, h) in modes], modes.index(cur) if cur in modes else 0)
         row.pack_start(res_combo, False, False, 0)
-        row.pack_start(ui.button("Set resolution", lambda: self.trial(
-            o, ["--mode", res_combo.get_active_text(), "--scale", "1x1"])), False, False, 0)
+        def set_res():
+            w, h = map(int, res_combo.get_active_text().split("x"))
+            self.trial(o, ["--mode", res_combo.get_active_text(), "--scale", "1x1"],
+                       hypr=(w, h, max(o["modes"].get((w, h), [60]))))
+        row.pack_start(ui.button("Set resolution", set_res), False, False, 0)
         c.add(row)
-        if native:
+        if o.get("hypr"):
+            c.add(ui.label("Hyprland: changes last until you sign out. To keep one, set it in your Hyprland config "
+                           "(CyberDeck: ~/.config/hypr/user.lua, hl.monitor). Stretched resolution needs X11: Hyprland "
+                           "only scales evenly.", "rt-muted"))
+        elif native:
             ch = stretch_choices(native)
             c.add(ui.label("Stretched resolution: the whole desktop is drawn at a narrower size and stretched to "
                            "fill the screen (like 4:3 stretched in competitive games).", "rt-sub"))
@@ -151,7 +211,9 @@ class Display(ui.Page):
                     o, ["--mode", f"{native[0]}x{native[1]}", "--scale", "1x1"], native=True))))
         return c
 
-    def trial(self, o, args, persist=False, native=False):
+    def trial(self, o, args, persist=False, native=False, hypr=None):
+        if o.get("hypr"):
+            return self.hypr_trial(o, *hypr)
         prev = ["--mode", f"{o['current'][0]}x{o['current'][1]}"] if o["current"] else ["--auto"]
         if o["refresh"]:
             prev += ["--rate", str(o["refresh"])]
@@ -176,6 +238,19 @@ class Display(ui.Page):
                 self.say("Kept.")
         else:
             run(["xrandr", "--output", o["output"], *prev], timeout=15)
+            self.say("Not kept: the previous mode is back.")
+        GLib.timeout_add(800, lambda: (self.refresh(), False)[1])
+
+    def hypr_trial(self, o, w, h, rate):
+        ok, err = hypr_set(o, w, h, rate)
+        if not ok:
+            self.say(f"Hyprland refused that mode: {err}", False)
+            return
+        if self._keep_dialog():
+            log_activity(f"Display (Hyprland): {o['output']} {w}x{h}@{rate}")
+            self.say("Kept for this session.")
+        else:
+            hypr_set(o, o["current"][0], o["current"][1], o["refresh"])
             self.say("Not kept: the previous mode is back.")
         GLib.timeout_add(800, lambda: (self.refresh(), False)[1])
 

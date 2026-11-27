@@ -1,0 +1,36 @@
+#!/bin/sh
+# cyberdeck-dmenu: pick a line from stdin in the CyberDeck chooser (a drop-in for
+# `rofi -dmenu`). Prints the chosen line and exits 0, or exits 1 when you cancel.
+#   printf 'a\nb\n' | cyberdeck-dmenu -p "Title" [-mesg "message"] [-markup-rows] [-show-icons]
+# Other rofi options are accepted and ignored. Without the CyberDeck desktop running (Waybar,
+# the Xfce Lite session) it falls back to rofi with the same options.
+
+# no CyberDeck desktop: rofi, exactly as asked
+if ! qs -c cyberdeck ipc show >/dev/null 2>&1; then
+    exec rofi -dmenu "$@"
+fi
+
+title="" mesg="" flags=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -p) title=$2; shift 2 ;;
+        -mesg) mesg=$2; shift 2 ;;
+        -markup-rows) flags="$flags markup"; shift ;;
+        -show-icons) flags="$flags icons"; shift ;;
+        -theme-str|-theme|-matching|-format|-sep|-l|-lines|-selected-row) shift 2 ;;
+        *) shift ;;
+    esac
+done
+
+dir=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/cyberdeck-dmenu.XXXXXX") || exit 2
+trap 'rm -rf "$dir"' EXIT INT TERM
+# rofi's "text\0icon\x1fpath": the \0 becomes \x1e (a file with NUL bytes doesn't read well)
+tr '\000' '\036' > "$dir/in"
+printf '%s\n%s\n%s\n' "$title" "$mesg" "$flags" > "$dir/meta"
+mkfifo "$dir/out"
+qs -c cyberdeck ipc call picker open "$dir" >/dev/null 2>&1 || exit 2
+answer=$(timeout 600 cat "$dir/out")
+case "$answer" in
+    OK"	"*) printf '%s\n' "${answer#OK	}"; exit 0 ;;
+    *) exit 1 ;;
+esac

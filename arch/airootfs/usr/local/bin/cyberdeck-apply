@@ -39,6 +39,7 @@ DEFAULTS = {
     "shell_font": "inter",        # inter | noto | mono (bar, dock, cards, menus)
     "shell_radius": 18,           # corner rounding of the bar, dock, cards and menus (0..30)
     "shell_outline": "subtle",    # none | subtle | accent | glow (edge of the bar, dock and cards)
+    "infinite_desktop": False,    # an endless desktop on the "canvas" workspace (Super+C)
     "window_wobble": False,       # windows wobble like jelly while you move them (Settings > Motion)
     "wobble_style": "normal",     # subtle | normal | jelly
     "motion_bounce": "style",     # style | none | little | springy | very (overshoot as things arrive)
@@ -290,7 +291,7 @@ def bar_config(s):
         "custom/logo": {
             "format": I["logo"],
             "tooltip-format": "Apps (Super+Space) - right-click: CyberDeck Settings",
-            "on-click": "rofi -show drun",
+            "on-click": "cyberdeck-menu",
             "on-click-right": "cyberdeck-settings",
         },
         "custom/install": {
@@ -573,7 +574,8 @@ def motion_lua(s):
     if not s["animations"] or preset == "off":
         return "{}"
     light = light_effects(s)
-    if light:
+    # Light (chosen by hand) keeps motion short; Automatic in a VM keeps your motion style
+    if s.get("effects") == "light":
         preset = "snappy"
     rows = list(MOTION.get(preset, MOTION["smooth"]))
     ln = max(0.5, min(2.0, float(s.get("motion_length", 1.0))))
@@ -677,8 +679,10 @@ def hypr_look(s):
     inactive = round(1.0 - 0.32 * t / 100, 2)
     blur = {"off": (False, 4, 1), "soft": (True, 5, 2), "strong": (True, 8, 3)}[s["blur"]]
     light = light_effects(s)
-    if light:
+    if s.get("effects") == "light":
         blur = (False, 4, 1)
+    elif light and blur[0]:
+        blur = (True, 4, 1)          # Automatic in a VM: a light, single-pass blur
     gaps = clamp(int(s["gaps"]), 0, 40)
     gin = int(s.get("gaps_inner", -1))
     gin = max(0, gaps // 2 - 1) if gin < 0 else clamp(gin, 0, 40)
@@ -703,6 +707,7 @@ return {{
     quick_motion = {str(light).lower()},     -- shorter, simpler animations
     motion = {motion_lua(s)},
     wobble = {str(bool(s.get("window_wobble"))).lower()},
+    infinite_desktop = {str(bool(s.get("infinite_desktop"))).lower()},
     wobble_intensity = {WOBBLE.get(s.get("wobble_style"), WOBBLE["normal"])[0]},
     wobble_stiffness = {WOBBLE.get(s.get("wobble_style"), WOBBLE["normal"])[1]},
     wobble_damping = {WOBBLE.get(s.get("wobble_style"), WOBBLE["normal"])[2]},
@@ -800,7 +805,7 @@ def apply(s, start=False):
           fastfetch_config(s, "none" if s.get("fetch_logo") == "none" else "big"))
     # what is really on (Light effects turn blur off in VMs): CyberDeck OS desktop reads this
     write(os.path.join(STATE, "effects.json"), json.dumps(
-        {"blur": s["blur"] != "off" and not light_effects(s), "light": light_effects(s)}) + chr(10))
+        {"blur": s["blur"] != "off" and s.get("effects") != "light", "light": light_effects(s)}) + chr(10))
     write(os.path.join(STATE, "terminal"), str(s.get("terminal", "auto")) + chr(10))   # cyberdeck-terminal
     marker = os.path.join(STATE, "no-terminal-fetch")
     if s.get("terminal_fetch", True):

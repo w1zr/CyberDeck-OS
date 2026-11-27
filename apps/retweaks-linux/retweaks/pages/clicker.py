@@ -54,14 +54,24 @@ class Clicker(ui.Page):
         self.stop_evt = threading.Event()
         self.running = False
         self._apply(settings().get("autoclicker") or {})
+        from ..core import hotkeys
         if X is None:
             self.say("python3-xlib isn't installed, so the auto clicker can't click.", False)
+        elif hotkeys.mode() == "hyprland":
+            hotkeys.set_bind("clicker", "F6", "retweaks --clicker")
+            hotkeys.set_bind("clickerstop", "F8", "retweaks --clicker-stop")
+        elif hotkeys.mode() == "manual":
+            self.say("Wayland: add shortcuts that run 'retweaks --clicker' (start/stop) and 'retweaks --clicker-stop'.")
         else:
             lst = x11keys.listener()
             ok1, m1 = lst.grab("F6", self.toggle)
             ok2, m2 = lst.grab("F8", self.stop)
             if not (ok1 and ok2):
                 self.say(f"Hotkeys: {m1} {m2}", False)
+        if hotkeys.mode() != "x11":
+            a.add(ui.label("Wayland: clicks come from a virtual mouse (Linux uinput), so they reach every window. "
+                           "Starting it asks for your password; it's removed as soon as clicking stops." +
+                           ("" if hotkeys.mode() == "hyprland" else " Fixed positions need Hyprland."), "rt-sub"))
 
         m = self.card("Mouse tests")
         self.area = Gtk.EventBox()
@@ -128,7 +138,11 @@ class Clicker(ui.Page):
         self.say("Move the mouse to the spot; reading it in 3 s...")
 
         def read():
-            _, x, y, _ = Gdk.Display.get_default().get_default_seat().get_pointer().get_position()
+            pos = ui.pointer_position()
+            if pos is None:
+                self.say("Couldn't read the pointer position.", False)
+                return False
+            x, y = pos
             self.px.set_value(x)
             self.py.set_value(y)
             self.fixed.set_active(True)
@@ -144,14 +158,17 @@ class Clicker(ui.Page):
             self.start()
 
     def start(self):
-        if X is None or self.running:
+        from ..core import hotkeys
+        if self.running or (X is None and hotkeys.mode() == "x11"):
             return
         c = self._cfg()
         settings().set("autoclicker", c)
         self.stop_evt.clear()
         self.running = True
         self.start_btn.set_label("Stop (F6)")
-        x11keys.listener().grab("Escape", self.stop)
+        from ..core import hotkeys
+        if hotkeys.mode() == "x11":
+            x11keys.listener().grab("Escape", self.stop)
         threading.Thread(target=self._run, args=(c,), daemon=True).start()
         log_activity("Auto clicker started")
 
@@ -160,9 +177,13 @@ class Clicker(ui.Page):
             self.stop_evt.set()
 
     def _run(self, c):
-        d = xdisplay.Display()
+        from ..core import hotkeys
+        try:
+            dev = UinputClicker(c["button"]) if hotkeys.mode() != "x11" else XTestClicker(c["button"])
+        except Exception as e:
+            GLib.idle_add(self._stopped, f"Couldn't start clicking: {e}")
+            return
         n, t0 = 0, time.monotonic()
-        btn = BUTTONS[c["button"]]
         gap = c["interval_ms"] / 1000 if c["mode"] == 0 else 1 / max(c["cps"], 0.1)
         msg = "Stopped."
         if c["delay_s"] and self.stop_evt.wait(c["delay_s"]):
@@ -170,12 +191,11 @@ class Clicker(ui.Page):
         else:
             nxt = time.monotonic()
             while not self.stop_evt.is_set():
-                if c["fixed"]:
-                    xtest.fake_input(d, X.MotionNotify, x=c["x"], y=c["y"])
-                for _ in range(2 if c["double"] else 1):
-                    xtest.fake_input(d, X.ButtonPress, btn)
-                    xtest.fake_input(d, X.ButtonRelease, btn)
-                d.sync()
+                if c["fixed"] and (n == 0 or gap >= 0.1):
+                    dev.move(c["x"], c["y"])
+                if not dev.click(c["double"]):
+                    msg = "The virtual mouse stopped."
+                    break
                 n += 1
                 if c["cycles"] and n >= c["cycles"]:
                     msg = f"Done: {n} clicks."
@@ -191,12 +211,14 @@ class Clicker(ui.Page):
                     break
                 if wait < -1:
                     nxt = time.monotonic()
-        d.close()
+        dev.close()
         GLib.idle_add(self._stopped, f"{msg} ({n} clicks)" if "clicks" not in msg else msg)
 
     def _stopped(self, msg):
         self.running = False
-        x11keys.listener().ungrab("Escape")
+        from ..core import hotkeys
+        if hotkeys.mode() == "x11":
+            x11keys.listener().ungrab("Escape")
         self.start_btn.set_label("Start (F6)")
         self.state.set_text(msg)
         log_activity(f"Auto clicker: {msg}")
@@ -265,3 +287,68 @@ class Clicker(ui.Page):
                 self.area_lbl.set_text(f"Average {avg:.0f} ms over 5 tries (best try {self.react.best_ms():.0f} ms)"
                                        + (" · new best!" if newb else ""))
                 self.react = None
+
+
+class XTestClicker:
+    """X11 sessions: clicks through the X server's XTest extension."""
+
+    def __init__(self, button):
+        if X is None:
+            raise RuntimeError("python-xlib isn't installed")
+        self.d = xdisplay.Display()
+        self.btn = BUTTONS[button]
+
+    def move(self, x, y):
+        xtest.fake_input(self.d, X.MotionNotify, x=x, y=y)
+
+    def click(self, double):
+        for _ in range(2 if double else 1):
+            xtest.fake_input(self.d, X.ButtonPress, self.btn)
+            xtest.fake_input(self.d, X.ButtonRelease, self.btn)
+        self.d.sync()
+        return True
+
+    def close(self):
+        self.d.close()
+
+
+class UinputClicker:
+    """Wayland: a kernel virtual mouse made by the root helper (pkexec). It clicks when told over stdin and is
+    removed when stdin closes. The pointer is moved through Hyprland when a fixed position is set."""
+
+    def __init__(self, button):
+        import os
+        import subprocess
+        from ..util import HELPER
+        cmd = [HELPER, "uinput-click", button.lower()]
+        if os.geteuid() != 0:
+            cmd = ["pkexec"] + cmd
+        self.p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                  text=True, bufsize=1)
+        line = self.p.stdout.readline().strip()
+        if line != "ready":
+            err = (self.p.stderr.read() or "").strip()
+            self.p.wait(timeout=5)
+            raise RuntimeError(err or "administrator permission was not given")
+
+    def move(self, x, y):
+        import os
+        import subprocess
+        if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+            subprocess.run(["hyprctl", "dispatch", f"hl.dsp.cursor.move({{ x = {int(x)}, y = {int(y)} }})"],
+                           capture_output=True, timeout=5)
+
+    def click(self, double):
+        try:
+            self.p.stdin.write("d\n" if double else "c\n")
+            self.p.stdin.flush()
+            return True
+        except (BrokenPipeError, OSError):
+            return False
+
+    def close(self):
+        try:
+            self.p.stdin.close()
+            self.p.wait(timeout=5)
+        except Exception:
+            self.p.kill()

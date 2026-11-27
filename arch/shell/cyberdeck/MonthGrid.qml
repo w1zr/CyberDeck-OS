@@ -54,12 +54,13 @@ Column {
                     width: parent.height; height: parent.height; radius: height / 2
                     color: parent.today ? Theme.accent : "transparent"
                 }
-                Text {
+                Glyph {                                  // centred in the round "today" mark
                     anchors.centerIn: parent
-                    text: parent.inMonth ? parent.day : ""
+                    width: parent.height; height: parent.height
+                    text: parent.inMonth ? String(parent.day) : ""
                     color: parent.today ? Theme.accentFg : Theme.fg
-                    font.family: Theme.font; font.pixelSize: 12
-                    font.weight: parent.today ? Font.Bold : Font.Normal
+                    family: Theme.font; size: 12
+                    bold: parent.today
                 }
             }
         }

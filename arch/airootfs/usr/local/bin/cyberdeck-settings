@@ -15,7 +15,8 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
+gi.require_version("PangoCairo", "1.0")
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango, PangoCairo  # noqa: E402
 
 HOME = os.path.expanduser("~")
 CFG = os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config"))
@@ -83,7 +84,7 @@ GLYPH = {"home": "\uf015", "look": "\uf1fc", "motion": "\uf0e7", "windows": "\uf
 ROW_GLYPHS = [
     ("animations", "\uf008"), ("motion_speed", "\uf0e4"), ("motion_bounce", "\uf1ce"),
     ("motion_curve", "\uf201"), ("motion_length", "\uf017"), ("motion_windows", "\uf2d0"),
-    ("motion_workspaces", "\uf07e"), ("window_wobble", "\uf1ce"), ("wobble", "\uf1ce"), ("motion", "\uf0e7"), ("theme", "\uf1fc"), ("effects", "\uf0d0"),
+    ("motion_workspaces", "\uf07e"), ("window_wobble", "\uf1ce"), ("infinite_desktop", "\uf0b2"), ("wobble", "\uf1ce"), ("motion", "\uf0e7"), ("theme", "\uf1fc"), ("effects", "\uf0d0"),
     ("transparency", "\uf042"), ("blur", "\uf043"), ("shell_font", "\uf031"), ("shell_radius", "\uf096"),
     ("shell_outline", "\uf0c8"), ("layout", "\uf247"), ("desktop_widgets", "\uf009"),
     ("widgets", "\uf009"), ("clock", "\uf017"), ("stats", "\uf080"), ("window_", "\uf2d0"),
@@ -98,6 +99,29 @@ ROW_GLYPHS = [
     ("mouse", "\uf245"), ("natural", "\uf245"), ("tap", "\uf25a"), ("kb_", "\uf11c"),
     ("cursor", "\uf245"), ("scale", "\uf108"), ("wallpaper", "\uf03e"), ("update", "\uf021"),
 ]
+
+
+class GlyphIcon(Gtk.DrawingArea):
+    """A Nerd Font symbol drawn optically centred: each symbol sits off-centre in its own text
+    box (side bearings, baseline), so a centred label looks pushed left, right, up or down inside
+    its tile. This centres the symbol's visible shape. Its colour comes from CSS (`color:`)."""
+
+    def __init__(self, text, px=16, box=32, css=None):
+        super().__init__(content_width=box, content_height=box, valign=Gtk.Align.CENTER,
+                         halign=Gtk.Align.CENTER)
+        self.text, self.px = text, px
+        if css:
+            self.add_css_class(css)
+        self.set_draw_func(self._draw)
+
+    def _draw(self, _area, cr, w, h):
+        layout = self.create_pango_layout(self.text)
+        layout.set_font_description(Pango.FontDescription.from_string(f"JetBrainsMono Nerd Font {self.px}px"))
+        ink, _logical = layout.get_pixel_extents()
+        c = self.get_color()
+        cr.set_source_rgba(c.red, c.green, c.blue, c.alpha)
+        cr.move_to(round((w - ink.width) / 2 - ink.x), round((h - ink.height) / 2 - ink.y))
+        PangoCairo.show_layout(cr, layout)
 
 
 def row_glyph(key):
@@ -202,8 +226,7 @@ class Settings(Adw.ApplicationWindow):
             self.stack.add_named(self.titled(title, sub, build(), name), name)
             self.page_ids.append(name)
             item = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
-            glyph = Gtk.Label(label=GLYPH.get(name, "\uf013"))
-            glyph.add_css_class("cd-rail-glyph")
+            glyph = GlyphIcon(GLYPH.get(name, "\uf013"), px=20, box=26, css="cd-rail-glyph")
             item.append(glyph)
             label = Gtk.Label(label=title, wrap=True, justify=Gtk.Justification.CENTER, max_width_chars=9)
             label.add_css_class("cd-rail-name")
@@ -263,8 +286,7 @@ class Settings(Adw.ApplicationWindow):
         crumb = Gtk.Label(label=f"cyberdeck://settings/{name or title.lower()}", xalign=0)
         crumb.add_css_class("cd-crumb")
         line = Gtk.Box(spacing=12)
-        glyph = Gtk.Label(label=GLYPH.get(name, "\uf013"))
-        glyph.add_css_class("cd-title-glyph")
+        glyph = GlyphIcon(GLYPH.get(name, "\uf013"), px=27, box=34, css="cd-title-glyph")
         big = Gtk.Label(label=title, xalign=0)
         big.add_css_class("cd-title")
         line.append(glyph)
@@ -415,9 +437,7 @@ class Settings(Adw.ApplicationWindow):
 
     @staticmethod
     def glyph(key):
-        g = Gtk.Label(label=row_glyph(key), valign=Gtk.Align.CENTER)
-        g.add_css_class("cd-glyph")
-        return g
+        return GlyphIcon(row_glyph(key), px=16, box=32, css="cd-glyph")
 
     def switch(self, title, subtitle, key):
         row = Adw.SwitchRow(title=title, subtitle=subtitle or "")
@@ -903,6 +923,18 @@ class Settings(Adw.ApplicationWindow):
             self.rows.append(r)
             g.add(r)
         page.add(g)
+        g = Adw.PreferencesGroup(title="Infinite desktop",
+                                 description="An endless desktop where windows float and you move the view "
+                                             "around them")
+        for r in (
+            self.switch("Infinite desktop", "Super+C opens it (Super+Shift+C sends a window there). Drag or "
+                        "scroll an empty spot, or Super+Ctrl+arrows, to move around; Super+Ctrl+Home goes back "
+                        "to the start", "infinite_desktop"),
+        ):
+            self.rows.append(r)
+            g.add(r)
+        page.add(g)
+
         g = Adw.PreferencesGroup(title="Look")
         for r in (
             self.slider("Corner rounding", None, "rounding", 0, 30),

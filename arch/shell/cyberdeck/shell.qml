@@ -21,6 +21,11 @@ ShellRoot {
         model: Quickshell.screens
         Island {}
     }
+    Variants {
+        model: Quickshell.screens
+        InfiniteDesktop {}
+    }
+    Picker {}                                    // the CyberDeck chooser (cyberdeck-dmenu)
     TodayCard {}
     Overview {}
     WallpaperPicker {}

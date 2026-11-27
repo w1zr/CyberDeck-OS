@@ -74,6 +74,8 @@ STONE = hexc('#26282d')    # shapes
 ASH = hexc('#5b5f68')      # quiet detail
 SNOW = hexc('#f5f5f5')     # highlights
 CYAN = hexc('#22d3ee')     # the one accent (render.py --accent changes it)
+BLUE = hexc('#6ea8ff')     # CyberDeck's own blue (the Midnight theme): the CyberDeck wallpaper's accent
+ACCENT_SET = False         # True when --accent recolours everything
 LINE = SNOW                # Glass Waves' bright top edge (--accent changes it too)
 
 
@@ -666,8 +668,327 @@ class DuskClouds:
         vignette(ctx, w, h, 0.3)
 
 
-SCENES = [StillLake, RainGlass, Snowfall, DuskClouds, GlassWaves, Aurora, BlockWorld, NightCity]
-STILL_T = {'glass-waves': 3.0, 'block-world': 5.0, 'night-city': 2.0, 'aurora': 6.0,
+# ---------------------------------------------------------------- CyberDeck's own (2026-11-27)
+def deck_accent():
+    """The CyberDeck wallpaper's colour: CyberDeck blue, or the colour picked with --accent."""
+    return CYAN if ACCENT_SET else BLUE
+
+
+# the CyberDeck mark: two nested chamfered "C" traces (branding/logo-mark.svg, 256-unit box)
+MARK_PATHS = [[(204, 44), (100, 44), (56, 88), (56, 168), (100, 212), (204, 212)],
+              [(176, 96), (126, 96), (106, 116), (106, 140), (126, 160), (176, 160)]]
+
+
+def path_len(pts):
+    return sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
+
+
+def point_on(pts, d):
+    for a, b in zip(pts, pts[1:]):
+        L = math.dist(a, b)
+        if d <= L and L > 0:
+            f = d / L
+            return a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f
+        d -= L
+    return pts[-1]
+
+
+class Deck:
+    """The CyberDeck mark drawn as circuit traces on a dark board: a dot grid, solder pads,
+    HUD corner marks and light pulses running along the traces."""
+    name, title = 'cyberdeck', 'CyberDeck'
+
+    def __init__(s, w, h):
+        s.w, s.h = w, h
+        acc = deck_accent()
+        r = random.Random(42)
+        G = s.G = max(10, round(h / 36))
+        sc = h * 0.0032                                   # the mark: ~0.82 of the height
+        ox, oy = w * 0.66 - 130 * sc, h * 0.5 - 128 * sc
+        s.paths = [[(ox + x * sc, oy + y * sc) for x, y in p] for p in MARK_PATHS]
+        # traces leaving the mark's open ends to the right edge, like a board's bus lines
+        s.bus = []
+        for p in s.paths:
+            for end in (p[0], p[-1]):
+                x, y = end
+                pts = [(x, y)]
+                while x < w + G:
+                    x += G * r.randint(3, 7)
+                    pts.append((x, y))
+                    if r.random() < 0.5:
+                        dy = G * r.choice([-2, -1, 1, 2])
+                        x += abs(dy)
+                        y += dy
+                        pts.append((x, y))
+                s.bus.append(pts)
+        # a few quiet traces elsewhere on the board
+        s.misc, boxes = [], []
+        for _ in range(60):
+            if len(s.misc) >= 9:
+                break
+            x, y = r.randrange(w // G) * G, r.randrange(h // G) * G
+            if abs(x - w * 0.66) < h * 0.5 and abs(y - h * 0.5) < h * 0.45:
+                continue                                  # keep the mark clear
+            pts = [(x, y)]
+            step = r.choice([-1, 1])                      # one diagonal direction per trace
+            for _ in range(r.randint(2, 4)):
+                if r.random() < 0.6:
+                    x += G * r.randint(3, 8)
+                else:
+                    d = G * r.randint(2, 4)
+                    x += d
+                    y += d * step
+                pts.append((x, y))
+            xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+            box = (min(xs) - G * 2, min(ys) - G * 2, max(xs) + G * 2, max(ys) + G * 2)
+            if any(box[0] < b[2] and b[0] < box[2] and box[1] < b[3] and b[1] < box[3] for b in boxes):
+                continue                                  # traces never cross or touch
+            boxes.append(box)
+            s.misc.append(pts)
+        # the still part, drawn once
+        s.static = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
+        c = cairo.Context(s.static)
+        fill_vgrad(c, w, h, [(0, mix(INK, acc, 0.06)), (0.6, mix(INK, acc, 0.025)), (1, INK)])
+        glow(c, w * 0.66, h * 0.5, h * 0.62, acc, 0.10)
+        c.set_source_rgba(1, 1, 1, 0.055)                 # dot grid
+        for gx in range(0, w, G):
+            for gy in range(0, h, G):
+                c.rectangle(gx, gy, 1.5, 1.5)
+        c.fill()
+        c.set_line_join(cairo.LINE_JOIN_MITER)
+        c.set_line_cap(cairo.LINE_CAP_SQUARE)
+        for pts in s.misc + s.bus:                        # board traces
+            c.set_source_rgba(1, 1, 1, 0.07)
+            c.set_line_width(max(1.5, G / 9))
+            c.move_to(*pts[0])
+            for p in pts[1:]:
+                c.line_to(*p)
+            c.stroke()
+            ex, ey = pts[-1]
+            c.set_source_rgba(1, 1, 1, 0.16)
+            c.arc(ex, ey, G / 5, 0, TAU)
+            c.fill()
+        for i, p in enumerate(s.paths):                   # the mark: a wide soft trace + a bright core
+            for width, alpha in ((G * 1.3, 0.06), (G * 0.55, 0.16), (max(2.0, G / 6), 0.9)):
+                c.set_source_rgba(acc[0], acc[1], acc[2], alpha * (1.0 if i == 0 else 0.75))
+                c.set_line_width(width)
+                c.move_to(*p[0])
+                for q in p[1:]:
+                    c.line_to(*q)
+                c.stroke()
+            for end in (p[0], p[-1]):                     # solder pads at the open ends
+                c.set_source_rgba(acc[0], acc[1], acc[2], 0.95)
+                c.arc(end[0], end[1], G * 0.42, 0, TAU)
+                c.fill()
+                c.set_source_rgba(*INK[:3], 1)
+                c.arc(end[0], end[1], G * 0.18, 0, TAU)
+                c.fill()
+        m, L = h * 0.045, h * 0.05                        # HUD corner marks
+        c.set_source_rgba(1, 1, 1, 0.22)
+        c.set_line_width(max(1.5, h / 720))
+        for cx, cy, dx, dy in ((m, m, 1, 1), (w - m, m, -1, 1), (m, h - m, 1, -1), (w - m, h - m, -1, -1)):
+            c.move_to(cx, cy + dy * L)
+            c.line_to(cx, cy)
+            c.line_to(cx + dx * L, cy)
+            c.stroke()
+        vignette(c, w, h, 0.5)
+        s.lens = [path_len(p) for p in s.paths]
+        s.blens = [path_len(p) for p in s.bus]
+
+    def pulse(s, ctx, pts, total, pos, col, width, a):
+        trail = s.G * 4
+        prev = point_on(pts, max(0.0, pos - trail))
+        for i in range(1, 9):
+            cur = point_on(pts, max(0.0, pos - trail + trail * i / 8))
+            ctx.set_source_rgba(col[0], col[1], col[2], a * i / 8)
+            ctx.set_line_width(width)
+            ctx.move_to(*prev)
+            ctx.line_to(*cur)
+            ctx.stroke()
+            prev = cur
+        glow(ctx, prev[0], prev[1], s.G * 1.1, col, 0.35 * a)
+
+    def draw(s, ctx, t):
+        ctx.set_source_surface(s.static)
+        ctx.paint()
+        acc = deck_accent()
+        ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+        for i, (p, L) in enumerate(zip(s.paths, s.lens)):        # pulses round the mark
+            for k in range(2):
+                pos = ((t / LOOP) * (1 + i) + k * 0.5) % 1.0 * L
+                s.pulse(ctx, p, L, pos, SNOW, max(2.5, s.G / 4), 0.85)
+        for j, (p, L) in enumerate(zip(s.bus, s.blens)):          # and out along the bus lines
+            pos = ((t / LOOP) * (1 + j % 2) + j * 0.23) % 1.0 * L
+            s.pulse(ctx, p, L, pos, acc, max(2.0, s.G / 6), 0.6)
+
+
+class Black:
+    """Plain black."""
+    name, title = 'black', 'Black'
+    live = False
+
+    def __init__(s, w, h):
+        s.w, s.h = w, h
+
+    def draw(s, ctx, t):
+        ctx.set_source_rgba(0, 0, 0, 1)
+        ctx.rectangle(0, 0, s.w, s.h)
+        ctx.fill()
+
+
+class Horizon:
+    """A grid floor running to a glowing horizon; in the live version it flows towards you."""
+    name, title = 'horizon', 'Horizon'
+
+    def __init__(s, w, h):
+        s.w, s.h = w, h
+
+    def draw(s, ctx, t):
+        w, h = s.w, s.h
+        acc = CYAN if ACCENT_SET else BLUE
+        hz = h * 0.56
+        fill_vgrad(ctx, w, h, [(0, INK), (0.56, mix(INK, acc, 0.10)), (0.57, mix(INK, acc, 0.05)), (1, INK)])
+        glow(ctx, w / 2, hz, h * 0.5, acc, 0.16)
+        ctx.set_source_rgba(acc[0], acc[1], acc[2], 0.9)       # the horizon
+        ctx.set_line_width(max(1.5, h / 600))
+        ctx.move_to(0, hz)
+        ctx.line_to(w, hz)
+        ctx.stroke()
+        vx = w / 2                                              # lines to the vanishing point
+        n = 28
+        for i in range(-n, n + 1):
+            x = vx + i * w / 12
+            a = 0.55 * (1 - abs(i) / (n + 1))
+            g = cairo.LinearGradient(0, hz, 0, h)
+            g.add_color_stop_rgba(0, acc[0], acc[1], acc[2], 0)
+            g.add_color_stop_rgba(1, acc[0], acc[1], acc[2], a)
+            ctx.set_source(g)
+            ctx.set_line_width(max(1.0, h / 900))
+            ctx.move_to(vx, hz)
+            ctx.line_to(x, h)
+            ctx.stroke()
+        rows = 14                                               # rows flowing towards you
+        off = (t / LOOP * 6) % 1.0                              # 6 whole rows per loop
+        for k in range(rows + 1):
+            z = (k + off) / rows                                # 0 at the horizon .. 1 at the bottom
+            y = hz + (h - hz) * z ** 2.2
+            ctx.set_source_rgba(acc[0], acc[1], acc[2], 0.08 + 0.5 * z)
+            ctx.set_line_width(max(1.0, h / 900 * (0.5 + z)))
+            ctx.move_to(0, y)
+            ctx.line_to(w, y)
+            ctx.stroke()
+        vignette(ctx, w, h, 0.5)
+
+
+class HexMesh:
+    """A faint honeycomb; a few cells glow softly in turn."""
+    name, title = 'hex-mesh', 'Hex Mesh'
+
+    def __init__(s, w, h):
+        s.w, s.h = w, h
+        r = random.Random(9)
+        R = s.R = h / 14
+        s.cells = []
+        dx, dy = R * math.sqrt(3), R * 1.5
+        row = 0
+        y = -R
+        while y < h + R:
+            x = -R + (dx / 2 if row % 2 else 0)
+            while x < w + R:
+                s.cells.append((x, y, r.random() < 0.08, r.random(), r.choice([1, 2])))
+                x += dx
+            y += dy
+            row += 1
+        s.static = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
+        c = cairo.Context(s.static)
+        fill_vgrad(c, w, h, [(0, COAL), (1, INK)])
+        c.set_line_width(max(1.0, h / 900))
+        c.set_source_rgba(1, 1, 1, 0.06)
+        for x, y, *_ in s.cells:
+            s.hexagon(c, x, y, R * 0.96)
+            c.stroke()
+
+    @staticmethod
+    def hexagon(c, x, y, R):
+        for i in range(6):
+            a = TAU * (i / 6 + 1 / 12)
+            px, py = x + R * math.cos(a), y + R * math.sin(a)
+            c.line_to(px, py) if i else c.move_to(px, py)
+        c.close_path()
+
+    def draw(s, ctx, t):
+        ctx.set_source_surface(s.static)
+        ctx.paint()
+        acc = CYAN if ACCENT_SET else BLUE
+        for x, y, lit, p, k in s.cells:
+            if not lit:
+                continue
+            f = 0.5 + 0.5 * math.sin(ph(t, k, p))
+            s.hexagon(ctx, x, y, s.R * 0.9)
+            ctx.set_source_rgba(acc[0], acc[1], acc[2], 0.05 + 0.16 * f)
+            ctx.fill_preserve()
+            ctx.set_source_rgba(acc[0], acc[1], acc[2], 0.25 + 0.5 * f)
+            ctx.set_line_width(max(1.0, s.h / 700))
+            ctx.stroke()
+        vignette(ctx, s.w, s.h, 0.55)
+
+
+class Contours:
+    """A topographic map: quiet grey contour lines, one in the accent colour."""
+    name, title = 'contours', 'Contours'
+    live = False
+
+    def __init__(s, w, h):
+        s.w, s.h = w, h
+
+    def draw(s, ctx, t):
+        w, h = s.w, s.h
+        acc = CYAN if ACCENT_SET else BLUE
+        fill_vgrad(ctx, w, h, [(0, COAL), (1, INK)])
+        r = random.Random(5)
+        bumps = [(r.uniform(0, w), r.uniform(0, h), r.uniform(h * 0.15, h * 0.45), r.uniform(-1, 1))
+                 for _ in range(9)]
+        cell = max(6, h // 160)
+        nx, ny = w // cell + 2, h // cell + 2
+        field = [[sum(a * math.exp(-((i * cell - bx) ** 2 + (j * cell - by) ** 2) / (2 * sg * sg))
+                      for bx, by, sg, a in bumps) for i in range(nx)] for j in range(ny)]
+        lo = min(min(rw) for rw in field)
+        hi = max(max(rw) for rw in field)
+        levels = 22
+        ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+        for li in range(1, levels):
+            v = lo + (hi - lo) * li / levels
+            hot = li == levels // 2
+            col = acc if hot else SNOW
+            ctx.set_source_rgba(col[0], col[1], col[2], 0.75 if hot else 0.09)
+            ctx.set_line_width(max(1.0, h / (500 if hot else 900)))
+            for j in range(ny - 1):                     # marching squares
+                for i in range(nx - 1):
+                    a, b = field[j][i], field[j][i + 1]
+                    c2, d = field[j + 1][i + 1], field[j + 1][i]
+                    pts = []
+                    for (p1, v1), (p2, v2) in (((0, a), (1, b)), ((1, b), (2, c2)),
+                                               ((2, c2), (3, d)), ((3, d), (0, a))):
+                        if (v1 < v) != (v2 < v):
+                            f = (v - v1) / (v2 - v1)
+                            corners = ((0, 0), (1, 0), (1, 1), (0, 1))
+                            x1, y1 = corners[p1]
+                            x2, y2 = corners[p2]
+                            pts.append(((i + x1 + (x2 - x1) * f) * cell, (j + y1 + (y2 - y1) * f) * cell))
+                    if len(pts) >= 2:
+                        ctx.move_to(*pts[0])
+                        ctx.line_to(*pts[1])
+                        if len(pts) == 4:
+                            ctx.move_to(*pts[2])
+                            ctx.line_to(*pts[3])
+            ctx.stroke()
+        vignette(ctx, w, h, 0.5)
+
+
+# Deck (CyberDeck) is the default (cyberdeck-wallpaper); Black, Horizon, Hex Mesh and Contours
+# were added with it, and the earlier scenes all stay
+SCENES = [Deck, Black, Horizon, HexMesh, Contours, StillLake, RainGlass, Snowfall, DuskClouds, GlassWaves, Aurora, BlockWorld, NightCity]
+STILL_T = {'cyberdeck': 0.0, 'horizon': 0.0, 'hex-mesh': 6.0, 'glass-waves': 3.0, 'block-world': 5.0, 'night-city': 2.0, 'aurora': 6.0,
            'still-lake': 4.0, 'rain-glass': 5.0, 'snowfall': 6.0, 'dusk-clouds': 8.0}
 
 
@@ -710,8 +1031,9 @@ def main():
     ap.add_argument('--accent', help='#rrggbb: the accent colour (CyberDeck Wallpaper picker)')
     a = ap.parse_args()
     if a.accent:
-        global CYAN, LINE
+        global CYAN, LINE, ACCENT_SET
         CYAN = LINE = hexc(a.accent)
+        ACCENT_SET = True
     sw, sh = map(int, a.still_size.split('x'))
     lw, lh = map(int, a.live_size.split('x'))
     os.makedirs(a.outdir, exist_ok=True)
@@ -722,7 +1044,7 @@ def main():
         print(f'still {sc.name}', flush=True)
         render_still(sc, os.path.join(a.outdir, f'{sc.name}.png'), sw, sh)
         entry = {'id': sc.name, 'title': sc.title, 'still': f'{sc.name}.png'}
-        if a.live:
+        if a.live and getattr(sc, 'live', True):
             print(f'live  {sc.name}', flush=True)
             render_live(sc, os.path.join(a.outdir, f'{sc.name}.mp4'), lw, lh)
             entry['live'] = f'{sc.name}.mp4'

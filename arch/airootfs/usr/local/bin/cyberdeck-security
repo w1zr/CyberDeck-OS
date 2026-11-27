@@ -60,7 +60,7 @@ if [ -z "$menu" ]; then
         "Install them in CyberDeck Settings > Apps (Super+I)." 2>/dev/null || true
     exec cyberdeck-settings
 fi
-choice=$(printf '%s\n' "$menu" | rofi -dmenu -i -markup-rows -p "Security" -mesg \
+choice=$(printf '%s\n' "$menu" | cyberdeck-dmenu -markup-rows -p "Security" -mesg \
     "Only test systems you own or have written permission to test.") || exit 0
 name=$(printf '%s' "$choice" | sed -e 's/<[^>]*>//g' | cut -d' ' -f1)
 line=$(printf '%s\n' "$TOOLS" | grep "^$name|")

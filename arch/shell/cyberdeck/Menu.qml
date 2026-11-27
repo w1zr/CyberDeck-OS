@@ -46,7 +46,7 @@ PanelWindow {
                                    "xfce4-about", "xfce4-web-browser", "thunar-bulk-rename", "thunar-settings",
                                    "xfce4-settings-manager", "nwg-look", "rofi", "rofi-theme-selector", "calamares",
                                    "stoken-gui", "stoken-gui-small", "xgps", "xgpsspeed", "avahi-discover",
-                                   "bssh", "bvnc", "qv4l2", "qvidcap", "cmake-gui", "lstopo"]
+                                   "bssh", "bvnc", "qv4l2", "qvidcap", "cmake-gui", "lstopo", "vim"]
     function shown(e) {
         if (e.noDisplay || hidden.includes(e.id)) return false;
         const c = e.categories || [];
@@ -200,9 +200,9 @@ PanelWindow {
                 spacing: 12
                 Rectangle {
                     width: 44; height: 44; radius: Theme.r(22); color: Theme.accent; clip: true
-                    Text { anchors.centerIn: parent; visible: face.status !== Image.Ready
-                           text: (menu.fullName || Quickshell.env("USER")).charAt(0).toUpperCase()
-                           color: Theme.accentFg; font.family: Theme.font; font.pixelSize: 19; font.weight: Font.Bold }
+                    Glyph { anchors.fill: parent; visible: face.status !== Image.Ready
+                            text: (menu.fullName || Quickshell.env("USER")).charAt(0).toUpperCase()
+                            color: Theme.accentFg; family: Theme.font; size: 19; bold: true }
                     Image { id: face; anchors.fill: parent; source: "file://" + menu.home + "/.face"
                             fillMode: Image.PreserveAspectCrop; visible: status === Image.Ready }
                 }

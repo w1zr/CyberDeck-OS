@@ -11,7 +11,7 @@ to CyberDeck OS (Ubuntu 24.04 + XFCE). The Windows version was only read, never 
   packages from `data/apps.json`. It never runs a shell.
 - **Settings:** `~/.config/retweaks/config.json`. Tweak originals: `tweak_backups.json`. Logs:
   `~/.local/share/retweaks/activity.log`.
-- **Built into the image by:** `build/chroot-setup.sh` → `apps/retweaks-linux/install.sh`.
+- **In CyberDeck OS:** built as the optional `retweaks` package by `arch/build-retweaks-pkg.sh`; on the Ubuntu image (`ubuntu-0.2`) by `build/chroot-setup.sh`.
 - **Copied unchanged or lightly adapted from RETWEAKS:** `core/crosshair.py`, `funtools.py`, `sensorlog.py`,
   `file_transfers.py`, `renderbench.py/.html`, `nettest.py` (ping via iputils), `game_presets.py` (Linux and Proton
   paths), the 11-game advice tables (`games_data.py`), theme colors, theme and crosshair share codes
@@ -97,15 +97,35 @@ to CyberDeck OS (Ubuntu 24.04 + XFCE). The Windows version was only read, never 
 | **Welcome tour, Help guides, Tips, Activity log, Ctrl+K search** | Ported | tips rewritten for Linux |
 | **Single instance** | Ported | GtkApplication over D-Bus |
 
+## Added in 1.1 (Arch + Hyprland, new look, AI)
+
+| Feature | How |
+|---|---|
+| Arch Linux | Every package action uses pacman on Arch and apt on Debian/Ubuntu. App Starter uses per-distro names checked against Arch's official repositories, adding Discord, OpenRGB and Ollama on Arch. Drivers gives ArchWiki advice: nothing is installed automatically, because a wrong GPU driver can stop the desktop from starting. |
+| Hyprland / Wayland | **Crosshair:** a gtk-layer-shell overlay. **Auto clicker:** uinput virtual mouse. **Render benchmark:** in its own WebKitGTK window. **Hotkeys (F9, F6/F8):** Hyprland bindings in a marked block of `~/.config/hypr/user.lua` that run `retweaks --crosshair` / `--clicker`. **Display:** modes read and set through `hyprctl eval`, with the same 15 s Keep/Revert. **Wallpaper:** set through cyberdeck-wallpaper. **Colour and position pickers:** `hyprctl cursorpos` + `grim`. |
+| AI assistant | Runs locally through Ollama on 127.0.0.1, which ReTweaks starts as the user only while it's needed. Models are downloaded on request; your questions and PC facts never leave the PC. View context, quick prompts, Retry, and AI help buttons on Health, Tweaks, Benchmark and Hardware. |
+| Look | Icon sidebar (ReTweaks' own line icons), dashboard with a live per-thread banner, ring gauges and Quick start tiles, toasts, the Graphite/Silver/Blackout themes, and the banner style setting. |
+
+## Wayland limits (honest notes in the app)
+
+| Feature | On Hyprland/Wayland |
+|---|---|
+| Auto clicker | Clicks come from a kernel virtual mouse (uinput) made by the root helper, so they reach every window. Starting it asks for the password. Fixed positions need Hyprland. |
+| Stretched resolution | Not possible: Hyprland only scales evenly. Normal mode changes last until you sign out. |
+| Startup apps, Start at sign-in | Hyprland doesn't run XDG autostart entries; the page says so and points to `user.lua`. The sign-in option is hidden. |
+| Window effects and Thunar tweaks | These are xfconf settings, so they apply to the XFCE Lite session, not Hyprland. |
+| Desktop themes | Set in CyberDeck Settings; Appearance has a button that opens it. |
+| Other Wayland desktops | Hotkeys must be added in the desktop's own shortcut settings; the page shows the command. |
+
 ## Not ported, and why
 
 | Feature | Why there's no honest Linux version here |
 |---|---|
 | Windows Activation page | Windows-only, and the owner's rule says not to work on it. |
-| AI assistant (Gemini) and PC Value Checker | They use the owner's private Gemini keys, which must never be put in a public OS image. The owner removed the bring-your-own-key option on purpose. |
+| PC Value Checker, and Gemini as the AI engine | They need the owner's private Gemini keys and web search, which can't go in a public image. The AI assistant itself is ported with a local model instead (see below). |
 | Built-in browser (WebView2) | CyberDeck already ships Firefox, and the rule is one app per job. ReTweaks opens links in Firefox. |
 | CTT library, Customize, registry-based tweaks | Their content is Windows registry, AppX and service changes. The Linux tweaks above replace them; there's nothing to translate one-for-one. |
-| RGB lighting | OpenRGB isn't in Ubuntu's noble archive, and the rules forbid unverified binaries. |
+| RGB lighting inside ReTweaks | ReTweaks doesn't drive RGB itself. On Arch, App Starter installs OpenRGB from the official repository; Ubuntu 24.04's archive doesn't have it. |
 | Fan control and fan curves | Writable fan PWM depends on the motherboard's sensor chip and kernel module. It can't be tested in the VM, and writing to fans untested is unsafe. Fan speeds are shown read-only. |
 | Restore points | Linux has no built-in equivalent. Every ReTweaks tweak has exact undo instead; Timeshift is offered in App Starter. |
 | Windows Update drivers, NVIDIA/AMD/Intel installer downloads | Replaced by `ubuntu-drivers` from the archive. |

@@ -69,7 +69,7 @@ class Transfers(ui.Page):
         def done(r):
             self.send_btn.set_sensitive(True)
             if isinstance(r, tuple):
-                self.say(r[1].split(": ", 1)[-1], False)
+                self.say(explain(r[1]), False)
                 return
             self.code_out.set_text(r["code"])
             exp = time.strftime("%Y-%m-%d %H:%M", time.localtime(r["expires"]))
@@ -91,8 +91,19 @@ class Transfers(ui.Page):
 
         def done(r):
             if isinstance(r, tuple):
-                self.say(r[1].split(": ", 1)[-1], False)
+                self.say(explain(r[1]), False)
                 return
             log_activity(f"Received transfer to {r}")
             self.say(f"Saved {r}. It's a ZIP: open it in the archive manager.")
         ui.bg(lambda: FT.receive(code, dest, self.cancel, self._prog), done)
+
+
+def explain(err):
+    """Turns a transfer error into a clear message. Network filters (school, work, parental controls, some
+    antivirus) often block file-sharing sites; that shows up as HTTP 403/412 pages or failed secure connections."""
+    msg = err.split(": ", 1)[-1]
+    if any(x in err for x in ("HTTP 403", "HTTP 412", "SSL", "CERTIFICATE", "certificate", "timed out",
+                              "Name or service not known", "Connection refused")):
+        msg += (" The file host (litterbox.catbox.moe) couldn't be reached properly. This usually means this network "
+                "blocks file-sharing sites, or the service is refusing uploads right now. Try another network later.")
+    return msg

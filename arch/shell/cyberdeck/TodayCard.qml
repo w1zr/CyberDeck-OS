@@ -89,12 +89,12 @@ PanelWindow {
                                 && card.shownMonth === Sys.now.getMonth() && card.shownYear === Sys.now.getFullYear()
                             width: 36; height: 30; radius: Theme.r(9)
                             color: today ? Theme.accent : "transparent"
-                            Text {
-                                anchors.centerIn: parent
-                                text: parent.inMonth ? parent.day : ""
+                            Glyph {
+                                anchors.fill: parent
+                                text: parent.inMonth ? String(parent.day) : ""
                                 color: parent.today ? Theme.accentFg : Theme.fg
-                                font.family: Theme.font; font.pixelSize: 13
-                                font.weight: parent.today ? Font.Bold : Font.Normal
+                                family: Theme.font; size: 13
+                                bold: parent.today
                             }
                         }
                     }
