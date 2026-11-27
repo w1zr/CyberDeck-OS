@@ -8,7 +8,7 @@ import sys
 
 HOME = os.path.expanduser("~")
 saved = os.path.join(HOME, ".config/cyberdeck/wallpaper")
-default = "/usr/share/backgrounds/cyberdeck/still-lake.png"
+default = "/usr/share/backgrounds/cyberdeck/cyberdeck.png"
 
 try:
     wall = open(saved, encoding="utf-8").read().strip()

@@ -9,7 +9,7 @@ set -eu
 SYS=/usr/share/backgrounds/cyberdeck
 USR="$HOME/Pictures/Wallpapers"
 SAVED="$HOME/.config/cyberdeck/wallpaper"
-DEFAULT="$SYS/still-lake.png"
+DEFAULT="$SYS/cyberdeck.png"
 mkdir -p "$USR" "$(dirname "$SAVED")"
 
 is_video() {
