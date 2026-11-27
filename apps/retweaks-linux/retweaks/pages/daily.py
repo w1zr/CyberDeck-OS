@@ -84,19 +84,22 @@ class Daily(ui.Page):
         if b.get_active():
             self.inhibit = subprocess.Popen(["systemd-inhibit", "--what=idle:sleep", "--who=ReTweaks",
                                              "--why=Keep awake (Daily tools)", "sleep", "infinity"])
-            run(["xset", "s", "off", "-dpms"])
+            if distro.session() != "wayland":     # X11 screen blanking; on Wayland the inhibitor is enough
+                run(["xset", "s", "off", "-dpms"], timeout=5)
             log_activity("Keep awake on")
         else:
             if self.inhibit:
                 self.inhibit.terminate()
                 self.inhibit = None
-            run(["xset", "s", "on", "+dpms"])
+            if distro.session() != "wayland":
+                run(["xset", "s", "on", "+dpms"], timeout=5)
             log_activity("Keep awake off")
 
     def quit(self):
         if self.inhibit:
             self.inhibit.terminate()
-            run(["xset", "s", "on", "+dpms"])
+            if distro.session() != "wayland":
+                run(["xset", "s", "on", "+dpms"], timeout=5)
 
     # ---- OCR
     def install_ocr(self):

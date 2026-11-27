@@ -13,6 +13,30 @@ session built from branch `retweaks-linux`. Tested 2026-11-18 by reading screens
 The checks run in the live ISO. Later fixes were installed over it in the same VM, then the ISO was rebuilt with
 all of them.
 
+## CyberDeck OS 0.3 (Arch + Hyprland 0.57), 2026-11-27
+
+Tested in the shared VM "CyberDeck OS" (live ISO, Hyprland on Wayland, 7.7 GB RAM). The `retweaks` package was
+built with `arch/build-retweaks-pkg.sh` in Arch's official container and installed with `pacman -U`. It pulled 13 new
+packages from Arch's repositories and upgraded nothing already installed.
+
+| Area | Result |
+|---|---|
+| Package | Installs with pacman; menu entry, icon, polkit action and 27 sidebar icons in place |
+| Every page | All 26 pages open with no errors (smoke test) |
+| Backend (vm_check) | 36/37. Passed: hardware, live readings, Health Check (11), 8 tweaks with exact undo through pkexec, one-shots, autostart, storage, crosshair codes, files and gallery, audio volume, Minecraft config with backup/restore, CPU benchmark (1832 / 10773 MB/s), PDF and SHA-256, priority rules (lower, and raise as admin), App Starter install/remove of htop through pacman, helper refusing a package outside the list |
+| GUI (gui_drive) | Passed: dashboard; crosshair as a layer-shell overlay (visible in `hyprctl layers`), hidden again, F9 bound in Hyprland; Display reads 25 Hyprland modes and sets a mode through `hyprctl eval`; volume lock holds 55 %; colour picker via `hyprctl cursorpos` + grim; keep-awake inhibitor; theme switch; Health page; presets; 15 s snapshot and CSV log; hardware export TXT/JSON/CSV; startup toggle; Minecraft through the Games page; Drivers' Arch advice; welcome tour with the keyboard; every page |
+| OCR | Tesseract installed from Arch's repository by ReTweaks; read "CyberDeck 2026" back |
+| Local AI | Ollama installed from Arch's repository and started as the user (0.40.18); qwen2.5:0.5b downloaded; asked "how much RAM does my PC have", answered "7.7 GB of RAM" from the PC facts; context snapshot with 17 facts |
+
+**Not verified on Arch:**
+- **File Transfers:** litterbox.catbox.moe answers HTTP 412 to every upload, including a plain `curl` of a text file from the host. The service is refusing uploads; the Windows app is affected the same way.
+- **Auto clicker and MangoHud FPS test:** these need an X11 client. During the run the session's XWayland server exited, and new X11 clients now hang. That needs a Hyprland restart; I didn't restart the shared session.
+- **DNS change and wallpaper:** not run, so the other sessions testing in the shared VM (a network panel and a Files app) weren't disturbed. Both passed on Ubuntu; the wallpaper path on Hyprland uses cyberdeck-wallpaper.
+- **Render benchmark:** needs Firefox's first-run terms, which are the owner's to accept.
+- **Game Mode / CPU governor, sensors and GPU load:** the VM has none of these.
+
+## Ubuntu 24.04 + XFCE (ReTweaks 1.0), 2026-11-18
+
 ## Passed in the VM
 
 | Area | Checks |

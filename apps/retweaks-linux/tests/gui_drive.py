@@ -25,7 +25,14 @@ from retweaks.util import settings  # noqa: E402
 
 settings().set("welcome_done", True)
 RES = []
-D = display.Display()
+_D = []
+
+
+def xd():
+    """The X connection, opened only by steps that need it (XWayland may be absent on Wayland)."""
+    if not _D:
+        _D.append(display.Display())
+    return _D[0]
 
 
 def say(name, ok, detail=""):
@@ -34,6 +41,7 @@ def say(name, ok, detail=""):
 
 
 def key(name):
+    D = xd()
     kc = D.keysym_to_keycode(XK.string_to_keysym(name))
     xtest.fake_input(D, X.KeyPress, kc)
     xtest.fake_input(D, X.KeyRelease, kc)
@@ -41,6 +49,7 @@ def key(name):
 
 
 def click(x, y):
+    D = xd()
     xtest.fake_input(D, X.MotionNotify, x=x, y=y)
     xtest.fake_input(D, X.ButtonPress, 1)
     xtest.fake_input(D, X.ButtonRelease, 1)
@@ -325,7 +334,7 @@ def s_drivers():
 def s_ocr():
     from PIL import Image, ImageDraw, ImageFont
     img = Image.new("RGB", (900, 160), "white")
-    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 64)
+    font = ImageFont.truetype(sh("fc-match", "-f", "%{file}", "sans:bold"), 64)
     ImageDraw.Draw(img).text((20, 40), "CyberDeck 2026", fill="black", font=font)
     img.save("/tmp/ocr.png")
     p = go("daily")
