@@ -1032,6 +1032,7 @@ class PhotosWindow(Adw.ApplicationWindow):
         self.crumb.set_label("cyberdeck://photos" + self._crumb_path(path))
         self.pos_lbl.set_label(pos)
         self.osd_pos.set_label(pos)
+        self._show_controls(self._controls_on())
 
     def _fill_info(self, path, pic):
         v = self.info_vals
@@ -1052,7 +1053,7 @@ class PhotosWindow(Adw.ApplicationWindow):
         if pic is not None and not pic.error:
             dims = f"{pic.width} × {pic.height}"
             v["DIMENSIONS"].set_label(dims)
-            self.dim_lbl.set_label(dims)
+            self.dim_lbl.set_label(dims + "  ·")
         else:
             v["DIMENSIONS"].set_label("—" if pic is not None else "…")
             self.dim_lbl.set_label("")
@@ -1108,7 +1109,10 @@ class PhotosWindow(Adw.ApplicationWindow):
         if not fs and self.slideshow:
             self.stop_slideshow()
         self._update_chrome()
-        self._poke()
+        if self.slideshow:
+            self._show_controls(False)     # a slideshow starts on a clean screen
+        else:
+            self._poke()
 
     def _controls_on(self):
         return getattr(self, "_ctl_on", False)
@@ -1117,10 +1121,12 @@ class PhotosWindow(Adw.ApplicationWindow):
         self._ctl_on = on
         fs = self.is_fullscreen()
         many = len(self.files) > 1 and self.stack.get_visible_child_name() != "empty"
-        self.prev_rev.set_reveal_child(on and many)
-        self.next_rev.set_reveal_child(on and many)
-        self.prev_rev.set_can_target(on and many)
-        self.next_rev.set_can_target(on and many)
+        first, last = self.index <= 0, self.index >= len(self.files) - 1
+        p_on, n_on = on and many and not first, on and many and not last
+        self.prev_rev.set_reveal_child(p_on)
+        self.next_rev.set_reveal_child(n_on)
+        self.prev_rev.set_can_target(p_on)
+        self.next_rev.set_can_target(n_on)
         self.osd_rev.set_reveal_child(on and fs and self.index >= 0)
         self.osd_rev.set_can_target(on and fs)
         self.view.hide_cursor = fs and not on
@@ -1172,6 +1178,7 @@ class PhotosWindow(Adw.ApplicationWindow):
         self.view.fit()
         self._restart_slide_timer()
         self._update_chrome()
+        self._show_controls(False)      # a clean screen; the controls come back on mouse move
         self.toasts.add_toast(Adw.Toast(title=f"Slideshow: every {self.interval} s · Space pauses · "
                                               f"Esc stops", timeout=2))
 
@@ -1282,7 +1289,10 @@ class PhotosWindow(Adw.ApplicationWindow):
                else Gdk.MemoryFormat.A8R8G8B8_PREMULTIPLIED)
         tex = Gdk.MemoryTexture.new(s.get_width(), s.get_height(), fmt,
                                     GLib.Bytes.new(bytes(s.get_data())), s.get_stride())
-        self.get_clipboard().set_texture(tex)
+        # the texture for GTK apps, PNG bytes for everyone else
+        png = Gdk.ContentProvider.new_for_bytes("image/png", tex.save_to_png_bytes())
+        self.get_clipboard().set_content(
+            Gdk.ContentProvider.new_union([Gdk.ContentProvider.new_for_value(tex), png]))
         self.toasts.add_toast(Adw.Toast(title="Picture copied", timeout=2))
 
     def open_folder(self):
