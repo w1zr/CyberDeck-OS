@@ -398,6 +398,8 @@ class Monitor(Adw.ApplicationWindow):
         self.sample()
         self.sample_id = GLib.timeout_add(SAMPLE_MS, self.sample)
         self.proc_id = GLib.timeout_add(PROC_MS, self.proc_timer)
+        # a first process sample in the background, so CPU % is real when Processes is opened
+        GLib.timeout_add(1500, lambda: self.refresh_procs() and False)
         self.connect("close-request", self.closing)
         self.show_page("overview")
 
@@ -534,7 +536,7 @@ class Monitor(Adw.ApplicationWindow):
         info.append(self.cores_load)
         page.append(info)
         flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
-                           min_children_per_line=2, max_children_per_line=8,
+                           min_children_per_line=2, max_children_per_line=max(2, min(self.ncpu, 8)),
                            column_spacing=10, row_spacing=10, valign=Gtk.Align.START)
         self.core_widgets = []
         for i in range(self.ncpu):
@@ -549,7 +551,7 @@ class Monitor(Adw.ApplicationWindow):
             box.append(top)
             num = cdstyle.label("–", "mon-mid", xalign=0)
             box.append(num)
-            g = Graph(height=54, label=False)
+            g = Graph(height=64, label=False)
             box.append(g)
             child = Gtk.FlowBoxChild(focusable=False)
             child.set_child(box)
