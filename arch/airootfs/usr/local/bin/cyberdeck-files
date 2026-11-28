@@ -100,6 +100,8 @@ CSS = """
             padding: 0; border-radius: 3px 8px 3px 8px; }
 .cd-usage > trough { min-height: 3px; border-radius: 2px; background: alpha(@window_fg_color, 0.10); }
 .cd-usage > trough > progress { min-height: 3px; border-radius: 2px; background: @accent_bg_color; }
+.cd-headrow { min-height: 46px; padding: 0 6px 0 8px; }
+.cd-headrow > * { margin-top: 6px; margin-bottom: 6px; }
 .cd-path { background: alpha(@window_fg_color, 0.05); border-radius: 4px 12px 4px 12px;
            border: 1px solid alpha(@accent_bg_color, 0.18); padding: 0 4px; min-height: 32px; }
 .cd-path button { font-family: "JetBrainsMono Nerd Font"; font-size: 9pt; font-weight: 600;
@@ -1151,6 +1153,7 @@ class Pane(Gtk.Box):
         self.select_after = set()
         self.free_text = ""
         self.loading = False
+        self.item_widgets = set()        # every grid item and list cell widget made (they are reused)
 
         self.store = Gio.ListStore(item_type=FileItem)
         self.sel = Gtk.MultiSelection(model=self.store)
@@ -1601,13 +1604,35 @@ class Pane(Gtk.Box):
         self.show_view()
 
     # ---------------------------------------------------------------- selection
-    def rebind(self):
-        names = {i.name for i in self.selected()}
-        n = self.store.get_n_items()
-        self.store.items_changed(0, n, n)
-        for pos, it in enumerate(self.visible):
-            if it.name in names:
-                self.sel.select_item(pos, False)
+    def rebind(self, resize=False):
+        """New zoom or cut items: restyle the item widgets on screen. (Telling the list its items
+        changed does nothing: GTK keeps a widget on the same item without binding it again.)
+        A new zoom gives the grid its files again: it doesn't measure its items a second time."""
+        if resize and self.grid.get_model() is not None:
+            names = {i.name for i in self.selected()}
+            self.grid.set_model(None)
+            self.grid.set_model(self.sel)
+            for pos, it in enumerate(self.visible):
+                if it.name in names:
+                    self.sel.select_item(pos, False)
+            return
+        for w in list(self.item_widgets):
+            item = w.cd.get("item")
+            if item is None:
+                continue
+            if "holder" in w.cd:
+                self.size_grid_item(w)
+                if THUMBS:                       # (it does nothing if a big enough one is there)
+                    THUMBS.want(item, 128 if self.win.state["zoom"] * self.get_scale_factor() <= 128 else 256)
+            w.set_opacity(0.5 if (item.hidden or item.uri in self.win.app.cut_uris) else 1.0)
+
+    def size_grid_item(self, box):
+        c = box.cd
+        z = self.win.state["zoom"]
+        c["holder"].set_size_request(z, z)
+        box.set_size_request(z + 44, -1)
+        c["icon"].set_pixel_size(z)
+        c["pic"].set_pixel_size(z)
 
     def selected(self):
         out = []
@@ -1637,7 +1662,7 @@ class Pane(Gtk.Box):
         box.add_css_class("cd-item")
         frame = Gtk.Overlay(halign=Gtk.Align.CENTER)
         icon = Gtk.Image()
-        pic = Gtk.Picture(content_fit=Gtk.ContentFit.CONTAIN, can_shrink=True, visible=False)
+        pic = Gtk.Image(visible=False)          # (a Picture grows to the thumbnail's own size)
         pic.add_css_class("cd-thumb")
         holder = Gtk.Box(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
         holder.append(icon)
@@ -1661,6 +1686,7 @@ class Pane(Gtk.Box):
         label.set_lines(2)
         label.set_label(" " + chr(10) + " ")             # two lines tall, like a named item
         self.item_controllers(box, li)
+        self.item_widgets.add(box)
         li.set_child(box)
 
     def grid_bind(self, _f, li):
@@ -1669,11 +1695,8 @@ class Pane(Gtk.Box):
         c = box.cd
         z = self.win.state["zoom"]
         c["item"] = item
-        c["holder"].set_size_request(z, z)
-        box.set_size_request(z + 44, -1)
+        self.size_grid_item(box)
         c["icon"].set_from_gicon(item.gicon)
-        c["icon"].set_pixel_size(z)
-        c["pic"].set_size_request(z, z)
         c["label"].set_label(item.display)
         c["emblem"].set_visible(item.is_link)
         box.set_tooltip_text(item.display if len(item.display) > 24 else None)
@@ -1699,7 +1722,7 @@ class Pane(Gtk.Box):
     def show_thumb(box, item):
         c = box.cd
         tex = item.props.thumb
-        c["pic"].set_paintable(tex)
+        c["pic"].set_from_paintable(tex)
         c["pic"].set_visible(tex is not None)
         c["icon"].set_visible(tex is None)
 
@@ -1708,8 +1731,7 @@ class Pane(Gtk.Box):
         if key == "name":
             w = Gtk.Box(spacing=8)
             icon = Gtk.Image(pixel_size=24)
-            pic = Gtk.Picture(content_fit=Gtk.ContentFit.CONTAIN, can_shrink=True, visible=False)
-            pic.set_size_request(24, 24)
+            pic = Gtk.Image(visible=False, pixel_size=24)
             label = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.MIDDLE, hexpand=True)
             w.append(icon)
             w.append(pic)
@@ -1722,6 +1744,7 @@ class Pane(Gtk.Box):
                 w.add_css_class("numeric")
             w.cd = {"li": li, "item": None, "hid": 0}
         self.item_controllers(w, li)
+        self.item_widgets.add(w)
         li.set_child(w)
 
     def cell_bind(self, _f, li, key):
@@ -2107,6 +2130,8 @@ class Sidebar(Gtk.Box):
             self.win.mount_volume(row.cd_volume)
         elif row.cd_target is not None:
             self.win.pane.go(row.cd_target)
+        if self.win.split.get_collapsed():            # narrow window: slide the sidebar away again
+            self.win.split.set_show_sidebar(False)
 
     def row_click(self, gesture, _n, x, y, row):
         b = gesture.get_current_button()
@@ -2160,29 +2185,38 @@ class Window(Adw.ApplicationWindow):
         self.tabs.connect("page-detached", self.tab_detached)
         self.tabbar = Adw.TabBar(view=self.tabs, autohide=True)
 
-        # header: back, forward, up | the path | search, view, menu
-        head = Adw.HeaderBar()
+        # header: back, forward, up | the path (all the room there is) | search, view, menu | window
+        # buttons. A plain row, not Adw.HeaderBar: its centred title only gets its natural width.
+        row = Gtk.Box(spacing=6, hexpand=True)
+        row.add_css_class("cd-headrow")
+        head = Gtk.WindowHandle(child=row)
         nav = Gtk.Box(spacing=2)
         nav.append(glyph_button(G["back"], "Back (Alt+Left)", "win.back"))
         nav.append(glyph_button(G["forward"], "Forward (Alt+Right)", "win.forward"))
         nav.append(glyph_button(G["up"], "Up a folder (Alt+Up)", "win.up"))
-        head.pack_start(nav)
+        # shown when the window is narrow and the sidebar folds away (see the breakpoint below)
+        self.side_btn = glyph_button(G["menu"], "Places (F9)")
+        self.side_btn.connect("clicked", lambda *_: self.split.set_show_sidebar(not self.split.get_show_sidebar()))
+        self.side_btn.set_visible(False)
+        row.append(self.side_btn)
+        row.append(nav)
         self.path = self.build_path()
-        head.set_title_widget(self.path)
+        row.append(self.path)
         menu_btn = Gtk.MenuButton(child=glyph_label(G["menu"], "cd-mono"), tooltip_text="Menu",
                                   menu_model=self.main_menu())
         menu_btn.add_css_class("flat")
         menu_btn.add_css_class("cd-gbtn")
-        head.pack_end(menu_btn)
         self.view_btn = glyph_button(G["list"], "List view (Ctrl+2)", "win.toggle-view")
-        head.pack_end(self.view_btn)
-        self.search = Gtk.SearchEntry(placeholder_text="Search this folder", width_request=200)
+        self.search = Gtk.SearchEntry(placeholder_text="Search this folder", width_request=130, max_width_chars=18)
         self.search.add_css_class("cd-search")
         self.search.connect("search-changed", self.search_changed)
         self.search.connect("stop-search", self.search_stopped)
         self.search.connect("activate", lambda *_: self.focus_view())
         self.search.set_key_capture_widget(self)
-        head.pack_end(self.search)
+        row.append(self.search)
+        row.append(self.view_btn)
+        row.append(menu_btn)
+        row.append(Gtk.WindowControls(side=Gtk.PackType.END, valign=Gtk.Align.CENTER))
 
         # jobs: progress of copies, moves and deletes
         self.jobs_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -2208,6 +2242,14 @@ class Window(Adw.ApplicationWindow):
                                           max_sidebar_width=260, sidebar_width_fraction=0.2,
                                           show_sidebar=self.state["sidebar"])
         self.toasts.set_child(self.split)
+        # narrow windows (two side by side on a 1366 or 1280 px screen): the sidebar slides over
+        # the files when asked for, instead of taking space
+        narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 720sp"))
+        narrow.add_setter(self.split, "collapsed", True)
+        narrow.add_setter(self.split, "show-sidebar", False)
+        narrow.add_setter(self.side_btn, "visible", True)
+        self.add_breakpoint(narrow)
+        self.set_size_request(360, 300)
         self.set_content(self.toasts)
 
         self.setup_actions()
@@ -2235,14 +2277,14 @@ class Window(Adw.ApplicationWindow):
 
     def build_path(self):
         stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE,
-                          transition_duration=Motion.ms(120), hexpand=True, width_request=360)
+                          transition_duration=Motion.ms(120), hexpand=True, width_request=150)
         crumbs_scroll = Gtk.ScrolledWindow(vscrollbar_policy=Gtk.PolicyType.NEVER,
                                            hscrollbar_policy=Gtk.PolicyType.EXTERNAL, hexpand=True)
         self.crumbs = Gtk.Box(spacing=0)
         crumbs_scroll.set_child(self.crumbs)
         self.crumbs_scroll = crumbs_scroll
         # the end of the path (where you are) stays in sight when the path is long
-        crumbs_scroll.get_hadjustment().connect("changed", lambda a: a.set_value(a.get_upper() - a.get_page_size()))
+        crumbs_scroll.get_hadjustment().connect("changed", self.crumbs_to_end)   # new width
         wrap = Gtk.Box(hexpand=True)
         wrap.add_css_class("cd-path")
         wrap.append(crumbs_scroll)
@@ -2288,6 +2330,8 @@ class Window(Adw.ApplicationWindow):
             head = "cyberdeck://files"
         else:
             head = f"cyberdeck://{scheme}"
+        self.crumb_buttons = []
+        self.crumb_more = None
         for n, g in enumerate(chain):
             if n == 0:
                 text = head
@@ -2308,6 +2352,42 @@ class Window(Adw.ApplicationWindow):
             t.connect("drop", lambda tg, v, _x, _y, d=g: self.drop_files(tg, v.get_files(), d))
             b.add_controller(t)
             self.crumbs.append(b)
+            self.crumb_buttons.append(b)
+            if n == 0 and len(chain) > 2:            # stands in for folders folded away when narrow
+                self.crumb_more = Gtk.Label(label="/…", visible=False)
+                self.crumb_more.add_css_class("cd-sep")
+                self.crumbs.append(self.crumb_more)
+        self.crumbs_to_end()
+
+    def crumbs_to_end(self, *_):
+        """Fit the path line after the next layout (on a new folder or a new window size)."""
+        if not getattr(self, "crumbs_tick", 0):
+            def tick(_w, _clock):
+                self.crumbs_tick = 0
+                self.crumbs_fit()
+                return False
+            self.crumbs_tick = self.path_stack.add_tick_callback(tick)
+
+    def crumbs_fit(self):
+        """A path too long for its box folds from the left: the folders after cyberdeck:// first,
+        then cyberdeck:// itself, so the folder you are in always shows."""
+        buttons = getattr(self, "crumb_buttons", [])
+        avail = self.path_stack.get_width() - 14
+        if not buttons or avail <= 0:
+            return
+        for b in buttons:
+            b.set_visible(True)
+        if self.crumb_more is not None:
+            self.crumb_more.set_visible(False)
+
+        def need():
+            return self.crumbs.measure(Gtk.Orientation.HORIZONTAL, -1)[1]
+        for b in buttons[1:-1] + buttons[:1]:
+            if need() <= avail:
+                break
+            b.set_visible(False)
+            if self.crumb_more is not None:
+                self.crumb_more.set_visible(True)
 
     def main_menu(self):
         m = Gio.Menu()
@@ -2696,6 +2776,9 @@ class Window(Adw.ApplicationWindow):
         self.toast("Showing hidden files" if on else "Hiding hidden files", timeout=1)
 
     def set_sidebar(self, on):
+        if self.split.get_collapsed():                # narrow: F9 slides it in and out
+            self.split.set_show_sidebar(not self.split.get_show_sidebar())
+            return
         self.state["sidebar"] = on
         self.a_side.set_state(GLib.Variant.new_boolean(on))
         self.split.set_show_sidebar(on)
@@ -2728,7 +2811,7 @@ class Window(Adw.ApplicationWindow):
         self.state["zoom"] = ZOOMS[i]
         for pane in self.panes():
             pane.fit_columns()
-            pane.rebind()                            # at the new size
+            pane.rebind(resize=True)                 # at the new size
         save_state(self.state)
 
     def state_changed(self):
