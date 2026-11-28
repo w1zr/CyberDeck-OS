@@ -16,7 +16,7 @@ import Quickshell.Services.Mpris
 PanelWindow {
     id: center
     readonly property bool bottom: Config.barPosition === "bottom"
-    visible: Popups.notifOpen
+    visible: Popups.notifOpen || emerge.closing
     screen: {
         const m = Hyprland.focusedMonitor;
         for (const s of Quickshell.screens) if (m && s.name === m.name) return s;
@@ -82,7 +82,10 @@ PanelWindow {
             onTriggered: Quickshell.execDetached(["brightnessctl", "-q", "-c", "backlight", "set",
                                                   Math.round(center.brightness * 100) + "%"]) }
 
-    onVisibleChanged: if (visible) { readLight.running = true; panel.forceActiveFocus(); }
+    Connections {
+        target: Popups
+        function onNotifOpenChanged() { if (Popups.notifOpen) { readLight.running = true; panel.forceActiveFocus(); } }
+    }
 
     // ---------------------------------------------------------------- look
     MouseArea { anchors.fill: parent; onClicked: center.close() }
@@ -98,10 +101,20 @@ PanelWindow {
         radius: Theme.r(26)
         color: Theme.panel
         border.color: Theme.edge
+        GlassSheen { }
         focus: true
         Keys.onEscapePressed: center.close()
         MouseArea { anchors.fill: parent }           // clicks inside don't close it
-        Reveal { active: center.visible; rise: center.bottom ? 14 : -14; from: 0.96; base: 380 }
+        Emerge {                                     // grows out of the bell (Emerge.qml)
+            id: emerge
+            open: Popups.notifOpen
+            readonly property real zone: Config.autoHide ? 0 : Theme.barHeight + Theme.gap
+            screenX: (center.screen ? center.screen.width : 1920) - Theme.gap - panel.width
+            screenY: center.bottom ? (center.screen ? center.screen.height : 1080) - zone - Theme.gap - panel.height
+                                   : zone + Theme.gap
+            fallbackX: panel.width - 60
+            fallbackY: center.bottom ? panel.height + 24 : -24
+        }
 
         Flickable {
             id: flick

@@ -7,7 +7,7 @@ import Quickshell.Hyprland
 
 PanelWindow {
     id: card
-    visible: Popups.todayOpen
+    visible: Popups.todayOpen || emerge.closing
     WlrLayershell.namespace: "cyberdeck-shell"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
@@ -26,16 +26,27 @@ PanelWindow {
 
     property int shownMonth: Sys.now.getMonth()
     property int shownYear: Sys.now.getFullYear()
-    onVisibleChanged: if (visible) { shownMonth = Sys.now.getMonth(); shownYear = Sys.now.getFullYear(); }
+    Connections {
+        target: Popups
+        function onTodayOpenChanged() { if (Popups.todayOpen) { card.shownMonth = Sys.now.getMonth(); card.shownYear = Sys.now.getFullYear(); } }
+    }
 
     Rectangle {
         anchors.fill: parent
         radius: Theme.r(20)
         color: Theme.surface
         border.color: Theme.edge
+        GlassSheen { }
         focus: true
         Keys.onEscapePressed: Popups.todayOpen = false
-        Reveal { active: card.visible; rise: Config.barPosition === "bottom" ? 14 : -14; from: 0.94 }
+        Emerge {                                     // grows out of the clock (Emerge.qml)
+            id: emerge
+            open: Popups.todayOpen
+            screenX: ((card.screen ? card.screen.width : 1920) - card.width) / 2
+            screenY: Config.barPosition === "bottom" ? (card.screen ? card.screen.height : 1080) - card.margins.bottom - card.height
+                                                    : card.margins.top
+            fallbackY: Config.barPosition === "bottom" ? card.height + 24 : -24
+        }
 
         RowLayout {
             anchors.fill: parent

@@ -13,6 +13,7 @@ end
 -- Gaps, rounding, transparency, blur, animations, scale: CyberDeck Settings (cyberdeck-apply).
 local look = { gaps_in = 6, gaps_out = 14, rounding = 14, active_opacity = 0.96,
                inactive_opacity = 0.88, blur = true, blur_size = 8, blur_passes = 3,
+               blur_vibrancy = 0.17, blur_brightness = 0.8172, blur_contrast = 0.8916,
                animations = true, shadows = true, quick_motion = false, scale = 1,
                layout = "dwindle", split_width_multiplier = 1.5, master_orientation = "left",
                master_mfact = 0.55, border_size = 2, border_style = "gradient", dim_inactive = false,
@@ -97,7 +98,9 @@ hl.config({
             ignore_opacity = true,
             xray = false,
             popups = true,
-            vibrancy = 0.17,
+            vibrancy = look.blur_vibrancy,       -- Settings > Look > Glass (liquid: brighter, more colour)
+            brightness = look.blur_brightness,
+            contrast = look.blur_contrast,
         },
     },
     animations = { enabled = look.animations },
@@ -157,7 +160,8 @@ end
 hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 
 ---------------- blur behind the bar, launcher and notifications ----------------
-for _, ns in ipairs({ "waybar", "rofi", "cyberdeck-shell", "cyberdeck-notifications",
+for _, ns in ipairs({ "waybar", "rofi", "cyberdeck-shell", "cyberdeck-notifications", "cyberdeck-dock",
+                       "cyberdeck-island",
                        "cyberdeck-widgets" }) do
     hl.layer_rule({ name = "glass-" .. ns, match = { namespace = "^" .. ns .. "$" },
                     blur = look.blur, ignore_alpha = 0.0 })

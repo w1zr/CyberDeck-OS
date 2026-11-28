@@ -31,6 +31,10 @@ Singleton {
     property string shellFont: "inter"       // inter | noto | mono
     property int shellRadius: 18             // 0 square .. 30 round (Theme.r scales every corner)
     property string shellOutline: "subtle"   // none | subtle | accent | glow
+    property string glassStyle: "frosted"    // solid | frosted | liquid (Settings > Look > Glass)
+    property string glassTint: "neutral"     // neutral | accent | dark
+    property string glassRim: "soft"         // off | soft | bright
+    property bool glassSheen: true           // liquid: a soft light follows the pointer
     property string motionBounce: "style"    // style | none | little | springy | very
     property string motionCurve: "style"     // style | glide | inout | expressive | linear
     property real motionSpeedShell: 1.0      // Settings > Motion > Desktop speed (percent / 100)
@@ -97,6 +101,10 @@ Singleton {
                 config.shellFont = ["inter", "noto", "mono"].includes(s.shell_font) ? s.shell_font : "inter";
                 config.shellRadius = Math.max(0, Math.min(30, s.shell_radius === undefined ? 18 : Number(s.shell_radius)));
                 config.shellOutline = ["none", "subtle", "accent", "glow"].includes(s.shell_outline) ? s.shell_outline : "subtle";
+                config.glassStyle = ["solid", "frosted", "liquid"].includes(s.glass_style) ? s.glass_style : "frosted";
+                config.glassTint = ["neutral", "accent", "dark"].includes(s.glass_tint) ? s.glass_tint : "neutral";
+                config.glassRim = ["off", "soft", "bright"].includes(s.glass_rim) ? s.glass_rim : "soft";
+                config.glassSheen = s.glass_sheen === undefined ? true : !!s.glass_sheen;
                 config.motionBounce = ["none", "little", "springy", "very"].includes(s.motion_bounce) ? s.motion_bounce : "style";
                 config.motionCurve = ["glide", "inout", "expressive", "linear"].includes(s.motion_curve) ? s.motion_curve : "style";
                 config.motionSpeedShell = Math.max(0.3, Math.min(3, (Number(s.motion_speed_shell) || 100) / 100));

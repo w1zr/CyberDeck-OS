@@ -30,6 +30,8 @@ PanelWindow {
     implicitHeight: shown ? Theme.barHeight + edge : 6
     exclusiveZone: Config.autoHide ? 0 : Theme.barHeight + edge
     color: "transparent"
+    // popups opened from the bar grow out of the clicked item (Popups.fromBar, Emerge.qml)
+    Binding { target: Popups; property: "barTop"; value: bar.bottom && bar.screen ? bar.screen.height - bar.height : 0 }
 
     MouseArea {
         id: hover
@@ -42,6 +44,7 @@ PanelWindow {
         anchors.fill: parent
         visible: bar.flat && bar.shown
         color: Theme.surface
+        GlassSheen { }
         Rectangle {
             anchors { left: parent.left; right: parent.right }
             anchors.top: bar.bottom ? parent.top : undefined
@@ -175,7 +178,7 @@ PanelWindow {
                     font.family: Theme.font; font.pixelSize: Theme.fontSize; font.weight: Font.Bold
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                            onClicked: Popups.todayOpen = !Popups.todayOpen }
+                            onClicked: { Popups.fromBar(parent); Popups.todayOpen = !Popups.todayOpen; } }
             }
             BarText {
                 visible: bar.style !== "island"

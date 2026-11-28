@@ -6,4 +6,5 @@ Rectangle {
     color: Theme.surface
     border.color: Theme.edge
     border.width: 1
+    GlassSheen { }
 }

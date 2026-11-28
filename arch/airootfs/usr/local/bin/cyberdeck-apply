@@ -40,6 +40,10 @@ DEFAULTS = {
     "shell_font": "inter",        # inter | noto | mono (bar, dock, cards, menus)
     "shell_radius": 18,           # corner rounding of the bar, dock, cards and menus (0..30)
     "shell_outline": "subtle",    # none | subtle | accent | glow (edge of the bar, dock and cards)
+    "glass_style": "frosted",     # solid | frosted | liquid (Settings > Look > Glass)
+    "glass_tint": "neutral",      # neutral (clear) | accent (theme colour) | dark (smoky)
+    "glass_rim": "soft",          # off | soft | bright: the light along the edges of glass
+    "glass_sheen": True,          # liquid glass: a soft light follows the pointer
     "infinite_desktop": False,    # an endless desktop on the "canvas" workspace (Super+C)
     "window_wobble": False,       # windows wobble like jelly while you move them (Settings > Motion)
     "wobble_style": "normal",     # subtle | normal | jelly
@@ -679,6 +683,14 @@ def fastfetch_config(s, logo):
             + json.dumps(cfg, indent=4) + "\n")
 
 
+def glass_blur(s):
+    """Hyprland's blur tone (vibrancy, brightness, contrast): liquid glass lets more of the colour
+    and light behind it through; the others keep Hyprland's usual frosted tone."""
+    if s.get("glass_style") == "liquid":
+        return (0.45, 1.0, 1.0)
+    return (0.17, 0.8172, 0.8916)
+
+
 def hypr_look(s):
     t = clamp(int(s["transparency"]), 0, 100)
     active = round(1.0 - 0.22 * t / 100, 2)
@@ -708,6 +720,9 @@ return {{
     blur = {str(blur[0]).lower()},
     blur_size = {blur[1]},
     blur_passes = {blur[2]},
+    blur_vibrancy = {glass_blur(s)[0]},       -- liquid glass: brighter, more colourful blur
+    blur_brightness = {glass_blur(s)[1]},
+    blur_contrast = {glass_blur(s)[2]},
     animations = {str(bool(s["animations"])).lower()},
     shadows = {str(not light).lower()},
     quick_motion = {str(light).lower()},     -- shorter, simpler animations

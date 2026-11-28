@@ -16,12 +16,23 @@ Singleton {
     property color accentFg: "#0b1020"
     property color urgent: "#f87171"
 
-    // 0 solid .. 100 clear glass (CyberDeck Settings > Look > Transparency)
-    readonly property real glass: Math.max(0.30, 0.94 - 0.60 * Config.transparency / 100)
-    readonly property color surface: Qt.rgba(bg.r, bg.g, bg.b, glass)
+    // 0 solid .. 100 clear glass (CyberDeck Settings > Look > Transparency). Glass style (Settings >
+    // Look > Glass): solid has no see-through at all; liquid is a little clearer than frosted
+    // (its brighter blur and edge light keep text readable).
+    readonly property bool solid: Config.glassStyle === "solid"
+    readonly property bool liquid: Config.glassStyle === "liquid"
+    readonly property real glass: solid ? 0.97
+        : Math.max(liquid ? 0.24 : 0.30, (liquid ? 0.88 : 0.94) - 0.60 * Config.transparency / 100)
+    // the glass's own colour: the theme's background, tinted with the theme colour, or smoky
+    readonly property color tint: Config.glassTint === "accent" ? Qt.tint(bg, Qt.rgba(accent.r, accent.g, accent.b, 0.16))
+                                : Config.glassTint === "dark" ? Qt.darker(bg, 1.9) : bg
+    readonly property color surface: Qt.rgba(tint.r, tint.g, tint.b, glass)
     // big popups (menu, overview, pickers): nearly solid unless blur is on behind them
-    readonly property color panel: Qt.rgba(bg.r, bg.g, bg.b, Config.blurOn ? Math.max(glass, 0.82) : 0.97)
+    readonly property color panel: Qt.rgba(tint.r, tint.g, tint.b, solid ? 0.98
+                                           : Config.blurOn ? Math.max(glass, liquid ? 0.72 : 0.82) : 0.97)
     readonly property color surfaceAlt: Qt.rgba(bgAlt.r, bgAlt.g, bgAlt.b, Math.min(1, glass + 0.1))
+    // edge light of glass surfaces (GlassSheen.qml): 0 off .. 1 bright
+    readonly property real rim: solid ? 0 : Config.glassRim === "bright" ? 1 : Config.glassRim === "soft" ? 0.5 : 0
     readonly property color line: Qt.rgba(fg.r, fg.g, fg.b, 0.08)
     readonly property color hover: Qt.rgba(fg.r, fg.g, fg.b, 0.10)
 

@@ -21,7 +21,7 @@ Text {
         anchors.margins: -4
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         cursorShape: Qt.PointingHandCursor
-        onClicked: mouse => t.clicked(mouse)
+        onClicked: mouse => { Popups.fromBar(t); t.clicked(mouse); }
         onWheel: wheel => t.scrolled(wheel.angleDelta.y)
     }
 }

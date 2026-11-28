@@ -86,7 +86,9 @@ ROW_GLYPHS = [
     ("motion_curve", "\uf201"), ("motion_length", "\uf017"), ("motion_windows", "\uf2d0"),
     ("motion_workspaces", "\uf07e"), ("window_wobble", "\uf1ce"), ("infinite_desktop", "\uf0b2"), ("wobble", "\uf1ce"), ("motion", "\uf0e7"), ("theme", "\uf1fc"), ("effects", "\uf0d0"),
     ("transparency", "\uf042"), ("blur", "\uf043"), ("shell_font", "\uf031"), ("shell_radius", "\uf096"),
-    ("shell_outline", "\uf0c8"), ("layout", "\uf247"), ("desktop_widgets", "\uf009"),
+    ("shell_outline", "\uf0c8"), ("glass_preset", "\uf0d0"), ("glass_style", "\uf2dc"),
+    ("glass_tint", "\uf043"), ("glass_rim", "\uf185"), ("glass_sheen", "\uf245"),
+    ("layout", "\uf247"), ("desktop_widgets", "\uf009"),
     ("widgets", "\uf009"), ("clock", "\uf017"), ("stats", "\uf080"), ("window_", "\uf2d0"),
     ("master_", "\uf2d0"), ("rounding", "\uf096"), ("gaps", "\uf07e"), ("border", "\uf0c8"),
     ("dim", "\uf186"), ("focus", "\uf05b"),
@@ -635,6 +637,36 @@ class Settings(Adw.ApplicationWindow):
             g.add(r)
         page.add(g)
 
+        # ---- glass: how the bar, dock, menus, panels and cards look through
+        g = Adw.PreferencesGroup(title="Glass",
+                                 description="The bar, dock, menus, panels and cards: see-through, "
+                                             "with light on their edges")
+        preset = Adw.ActionRow(title="Liquid glass",
+                               subtitle="Clear, bright glass with edge light and a light that follows "
+                                        "the pointer: sets the options below in one go")
+        preset.add_prefix(self.glyph("glass_preset"))
+        btn = Gtk.Button(label="Use liquid glass", valign=Gtk.Align.CENTER)
+        btn.add_css_class("suggested-action")
+        btn.connect("clicked", lambda _b: self.set_liquid_glass())
+        preset.add_suffix(btn)
+        g.add(preset)
+        for r in (
+            self.combo("Glass style", "Liquid: clearer, brighter, with a sheen. Solid: no see-through",
+                       [("frosted", "Frosted"), ("liquid", "Liquid"), ("solid", "Solid")], "glass_style"),
+            self.combo("Tint", "The colour of the glass itself",
+                       [("neutral", "Clear"), ("accent", "Theme colour"), ("dark", "Smoky")], "glass_tint"),
+            self.combo("Edge light", "A thin light along the edges, brightest at the top",
+                       [("soft", "Soft"), ("bright", "Bright"), ("off", "Off")], "glass_rim"),
+            self.switch("Light follows the pointer", "Liquid glass: a soft glow under the pointer",
+                        "glass_sheen"),
+            self.slider("Transparency", "0 = solid, 100 = clear glass", "transparency", 0, 100, 5),
+            self.combo("Blur behind glass", None,
+                       [("off", "Off"), ("soft", "Soft"), ("strong", "Strong")], "blur"),
+        ):
+            self.rows.append(r)
+            g.add(r)
+        page.add(g)
+
         g = Adw.PreferencesGroup(title="Colors")
         self.themes = read_theme_names()
         self.theme_row = self.combo("Theme", "Window borders, bar, launcher, notifications, terminal",
@@ -680,15 +712,6 @@ class Settings(Adw.ApplicationWindow):
                        [("auto", "Automatic"), ("full", "Full"), ("light", "Light")], "effects")
         self.rows.append(r)
         g.add(r)
-        page.add(g)
-
-        g = Adw.PreferencesGroup(title="Glass")
-        self.rows.append(self.slider("Transparency", "0 = solid, 100 = clear glass",
-                                     "transparency", 0, 100, 5))
-        self.rows.append(self.combo("Blur behind glass", None,
-                                    [("off", "Off"), ("soft", "Soft"), ("strong", "Strong")], "blur"))
-        for r in self.rows[-2:]:
-            g.add(r)
         page.add(g)
 
         g = Adw.PreferencesGroup(title="Desktop widgets",
@@ -1527,6 +1550,16 @@ class Settings(Adw.ApplicationWindow):
             if tid == cur:
                 self.theme_row.set_selected(i)
         self.loading = False
+
+    def set_liquid_glass(self):
+        """Settings > Look > Glass > Use liquid glass: the macOS-like look in one click."""
+        self.flush()
+        subprocess.run(["cyberdeck-apply", "--set", "glass_style=liquid", "glass_tint=neutral",
+                        "glass_rim=bright", "glass_sheen=true", "transparency=60", "blur=strong",
+                        "shell_outline=none"])
+        self.s = current_settings()
+        self.refresh()
+        self.toast("Liquid glass on")
 
     def set_layout(self, value):
         self.flush()

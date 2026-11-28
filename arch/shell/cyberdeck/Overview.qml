@@ -68,6 +68,7 @@ PanelWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             width: 420; height: 44; radius: Theme.r(22)
             color: Theme.panel; border.color: Theme.edge
+            GlassSheen { pointerLight: false }
             Row {
                 anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 16
                 spacing: 10

@@ -19,7 +19,7 @@ PanelWindow {
     function focusCard() { card.forceActiveFocus(); }
 
     readonly property bool bottom: Config.barPosition === "bottom"
-    visible: open || closing.running
+    visible: open || emerge.closing
     WlrLayershell.namespace: "cyberdeck-shell"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
@@ -39,8 +39,7 @@ PanelWindow {
     }
 
     onOpenChanged: {
-        if (open) { closing.stop(); opening.restart(); card.forceActiveFocus(); }
-        else if (Motion.ms(220) > 0) closing.restart();
+        if (open) card.forceActiveFocus();
     }
 
     Rectangle {
@@ -52,6 +51,7 @@ PanelWindow {
         radius: Theme.r(26)
         color: Theme.panel
         border.color: Theme.edge
+        GlassSheen { }
         clip: true
         focus: true
         Keys.onEscapePressed: side.escapePressed()
@@ -59,25 +59,15 @@ PanelWindow {
         Keys.onEnterPressed: side.returnPressed()
         MouseArea { anchors.fill: parent; onClicked: card.forceActiveFocus() }   // clicks inside don't close it
 
-        transformOrigin: side.bottom ? Item.BottomRight : Item.TopRight
-        transform: Translate { id: shift; y: 0 }
-        ParallelAnimation {
-            id: opening
-            NumberAnimation { target: card; property: "opacity"; from: 0; to: 1
-                              duration: Motion.ms(260); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.standard }
-            NumberAnimation { target: card; property: "scale"; from: 0.94; to: 1
-                              duration: Motion.ms(400); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.enter }
-            NumberAnimation { target: shift; property: "y"; from: side.bottom ? 18 : -18; to: 0
-                              duration: Motion.ms(400); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.enter }
-        }
-        ParallelAnimation {
-            id: closing
-            NumberAnimation { target: card; property: "opacity"; to: 0
-                              duration: Motion.ms(200); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.exit }
-            NumberAnimation { target: card; property: "scale"; to: 0.96
-                              duration: Motion.ms(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.exit }
-            NumberAnimation { target: shift; property: "y"; to: side.bottom ? 10 : -10
-                              duration: Motion.ms(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.exit }
+        // grows out of the bar button that opened it, shrinks back into it (Emerge.qml)
+        Emerge {
+            id: emerge
+            open: side.open
+            screenX: (side.screen ? side.screen.width : 1920) - side.margins.right - card.width
+            screenY: side.bottom ? (side.screen ? side.screen.height : 1080) - side.margins.bottom - card.height
+                                 : side.margins.top
+            fallbackX: card.width - 60
+            fallbackY: side.bottom ? card.height + 24 : -24
         }
 
         Column {

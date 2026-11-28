@@ -122,6 +122,7 @@ PanelWindow {
         color: Theme.panel
         border.color: Theme.edge
         border.width: 1
+        GlassSheen { strength: 0.8 }
         clip: true
         MouseArea { anchors.fill: parent }          // clicks inside don't close it
         Reveal { active: picker.open; rise: 18; from: 0.95; base: 380 }

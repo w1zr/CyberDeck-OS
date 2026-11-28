@@ -100,6 +100,7 @@ Scope {
             color: Theme.panel
             border.color: root.error !== "" ? Qt.rgba(Theme.urgent.r, Theme.urgent.g, Theme.urgent.b, 0.8) : Theme.edge
             Behavior on border.color { ColorAnimation { duration: Motion.ms(160) } }
+            GlassSheen { }
             Reveal { active: win.visible; rise: 16; from: 0.94; base: 400 }
 
             // wrong password: a short side-to-side shake (always plays a little, even with Motion off)

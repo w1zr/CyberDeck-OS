@@ -10,7 +10,7 @@ import Quickshell.Widgets
 
 PanelWindow {
     id: menu
-    visible: Popups.menuOpen
+    visible: Popups.menuOpen || emerge.closing
     WlrLayershell.namespace: "cyberdeck-shell"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
@@ -166,7 +166,8 @@ PanelWindow {
         command: ["sh", "-c", "mkdir -p \"$HOME/.local/state/cyberdeck\"; getent passwd \"$USER\" | cut -d: -f5 | cut -d, -f1"]
         stdout: StdioCollector { onStreamFinished: menu.fullName = text.trim() }
     }
-    onVisibleChanged: if (visible) {
+    Connections { target: Popups; function onMenuOpenChanged() { if (Popups.menuOpen) menu.opened(); } }
+    function opened() {
         query = ""; search.text = "";
         category = Object.keys(launches).length > 0 ? "recent" : "all";
         grid.currentIndex = 0;
@@ -177,6 +178,7 @@ PanelWindow {
     Rectangle {
         anchors.fill: parent
         color: Config.blurOn ? Qt.rgba(0, 0, 0, 0.35) : Qt.rgba(0, 0, 0, 0.55)
+        opacity: panel.opacity                     // the dimming comes and goes with the menu
         MouseArea { anchors.fill: parent; onClicked: menu.close() }
     }
 
@@ -188,8 +190,16 @@ PanelWindow {
         radius: Theme.r(26)
         color: Theme.panel
         border.color: Theme.edge
+        GlassSheen { strength: 0.8 }
         MouseArea { anchors.fill: parent }          // clicks inside don't close it
-        Reveal { active: menu.visible; rise: 18; from: 0.95; base: 400 }
+        Emerge {                                    // grows out of the menu button (Emerge.qml)
+            id: emerge
+            open: Popups.menuOpen
+            screenX: panel.x; screenY: panel.y           // this window covers the whole screen
+            fallbackY: panel.height / 2                  // shortcut: grows from its middle
+            start: 0.12
+            base: 480
+        }
 
         // ---- header: you + search
         Item {

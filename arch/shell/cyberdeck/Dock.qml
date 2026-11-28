@@ -173,8 +173,13 @@ PanelWindow {
         color: Theme.surface
         border.color: Theme.edge
         border.width: 1
+        GlassSheen { }
 
         HoverHandler { id: hover }
+        // where the dock's window is on the screen, for popups that grow out of its buttons
+        Binding { target: Popups; property: "dockLeft"; value: dock.screen ? (dock.screen.width - dock.width) / 2 : 0 }
+        Binding { target: Popups; property: "dockTop"
+                  value: dock.atTop ? dock.margins.top : (dock.screen ? dock.screen.height - dock.margins.bottom - dock.height : 0) }
         Reveal { active: dock.visible && Popups.welcomeDone; rise: dock.atTop ? -24 : 24; from: 0.9; base: 460 }
 
         Row {
@@ -185,8 +190,9 @@ PanelWindow {
             spacing: 8
 
             DockButton {                         // the CyberDeck Menu
+                id: menuButton
                 glyph: ""
-                onClicked: Popups.menuOpen = !Popups.menuOpen
+                onClicked: { Popups.fromDock(menuButton); Popups.menuOpen = !Popups.menuOpen; }
             }
             Rectangle { width: 1; height: dock.base - 14; anchors.verticalCenter: parent.verticalCenter; color: Theme.line }
 

@@ -16,6 +16,7 @@ Rectangle {
     color: filled ? Theme.surface : "transparent"
     border.width: filled ? 1 : 0
     border.color: Theme.edge
+    GlassSheen { visible: pill.filled && !Theme.solid }
 
 
     Rectangle {                         // hides the top rounding for the notch
