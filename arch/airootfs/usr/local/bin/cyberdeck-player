@@ -433,17 +433,14 @@ class PlayerWindow(Adw.ApplicationWindow):
         self.disc = None
         self.conf = load_conf()
 
-        self.media = Gtk.MediaFile.new()
-        self.media.set_loop(False)
+        self.gl_surface = None
+        self.media_ids = []
+        self.media = Gtk.MediaFile.new()     # empty until the first file; one stream per item
         try:
             self.vol_level = min(1.0, max(0.0, float(self.conf.get("volume", 0.8))))
         except (TypeError, ValueError):
             self.vol_level = 0.8
         self.vol_muted = bool(self.conf.get("muted", False))
-        for prop, fn in (("playing", self.on_playing), ("timestamp", self.on_time),
-                         ("duration", self.on_duration), ("prepared", self.on_prepared),
-                         ("ended", self.on_ended), ("error", self.on_error)):
-            self.media.connect(f"notify::{prop}", fn)
 
         self.build()
         self.actions()
@@ -734,7 +731,7 @@ class PlayerWindow(Adw.ApplicationWindow):
         path = self.items[i]
         self.want_play, self.stopped = autoplay, False
         self.last_sec = -1
-        self.media.set_file(Gio.File.new_for_path(path))
+        self.new_media(Gio.File.new_for_path(path))
         self.media.set_volume(self.vol_level)
         self.media.set_muted(self.vol_muted)
         row =self.plist.get_row_at_index(i)
@@ -755,6 +752,28 @@ class PlayerWindow(Adw.ApplicationWindow):
         self.t_dur.set_label("0:00")
         self.update_buttons()
         self.poke()
+
+    def new_media(self, gfile):
+        """A fresh stream for each item: reusing one Gtk.MediaFile with set_file() left the
+        next file unprepared (it never started and kept the old length)."""
+        old = self.media
+        for i in self.media_ids:
+            old.disconnect(i)
+        if old.is_prepared():
+            old.pause()
+        old.clear()
+        if self.gl_surface is not None:
+            old.unrealize(self.gl_surface)
+        m = Gtk.MediaFile.new_for_file(gfile)
+        m.set_loop(False)
+        self.media_ids = [m.connect(f"notify::{prop}", fn) for prop, fn in (
+            ("playing", self.on_playing), ("timestamp", self.on_time),
+            ("duration", self.on_duration), ("prepared", self.on_prepared),
+            ("ended", self.on_ended), ("error", self.on_error))]
+        if self.gl_surface is not None:
+            m.realize(self.gl_surface)
+        self.media = m
+        self.picture.set_paintable(m)
 
     def step(self, d):
         if self.index < 0:
@@ -1184,6 +1203,7 @@ class PlayerWindow(Adw.ApplicationWindow):
             return
         surface = self.get_surface()
         if surface:
+            self.gl_surface = surface
             self.media.realize(surface)
 
     def on_close(self, *_a):
