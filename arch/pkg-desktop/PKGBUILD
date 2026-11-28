@@ -14,6 +14,9 @@ depends=(hyprland quickshell python python-gobject gtk4 libadwaita pacman-contri
          gvfs                         # CyberDeck Files: the trash, drives and USB sticks
          libarchive)                  # CyberDeck Files: archives (bsdtar)
 optdepends=('ffmpeg: CyberDeck Files video thumbnails')
+depends+=(gtksourceview5                  # CyberDeck Text
+          python-psutil                   # CyberDeck Monitor
+          gst-plugins-base gst-plugins-good gst-libav)   # CyberDeck Player: video and music formats
 backup=(etc/pam.d/cyberdeck-lock)
 install=cyberdeck-desktop.install
 

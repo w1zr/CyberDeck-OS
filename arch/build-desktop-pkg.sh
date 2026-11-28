@@ -6,12 +6,12 @@
 #
 # What the package holds (everything CyberDeck's updates should be able to change):
 #   /usr/local/bin/cyberdeck-*, kitty   tools, Settings    (not cyberdeck-install: live USB only)
-#   /usr/local/lib/cyberdeck/*          helpers            (not postinstall: installer only)
+#   /usr/local/lib/cyberdeck/*          helpers, cdstyle.py (the apps' shared look; not postinstall)
 #   /usr/share/applications/cyberdeck-* menu entries       (not the installer's)
 #   /usr/share/dbus-1/services/org.cyberdeck.*  CyberDeck Files answers "show in folder" and the
 #                                       Xfce desktop's file manager calls
 #   /usr/share/xfce4/helpers/cyberdeck-files.desktop  Xfce's "preferred file manager" choice
-#   /usr/local/share/applications/*     overrides: hide apps the CyberDeck panels replace, Steam's
+#   /usr/local/share/applications/*     overrides: hide apps CyberDeck's panels and apps replace, Steam's
 #   /usr/share/cyberdeck/...            themes, fastfetch art, Hyprland base config, wallpaper
 #                                       renderer, the package signing key
 #   /usr/share/polkit-1/actions/org.cyberdeck.*, /usr/share/sddm/themes/cyberdeck, /etc/pam.d/cyberdeck-lock
@@ -44,7 +44,7 @@ for f in "$A"/usr/share/dbus-1/services/org.cyberdeck.*.service; do
     put "$f" "usr/share/dbus-1/services/$(basename "$f")" 644
 done
 put "$A/usr/share/xfce4/helpers/cyberdeck-files.desktop" usr/share/xfce4/helpers/cyberdeck-files.desktop 644
-for f in "$A"/usr/local/share/applications/*.desktop; do         # e.g. Steam's; hides pavucontrol, blueman, nm-connection-editor
+for f in "$A"/usr/local/share/applications/*.desktop; do         # Steam's; hides pavucontrol, blueman, nm-connection-editor, mpv, btop
     put "$f" "usr/local/share/applications/$(basename "$f")" 644
 done
 for f in "$A"/usr/share/cyberdeck/*; do

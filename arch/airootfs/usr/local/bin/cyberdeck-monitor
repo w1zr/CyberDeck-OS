@@ -1,0 +1,1191 @@
+#!/usr/bin/env python3
+"""CyberDeck Monitor: live CPU, memory, disk, network and GPU graphs, per-core load and processes.
+
+    cyberdeck-monitor                 open the monitor (or bring the open one forward)
+    cyberdeck-monitor processes       open it on a page: overview, cores or processes
+
+Everything shown is read from the running system with psutil (and the kernel's sysfs files for
+AMD GPUs, nvidia-smi for NVIDIA ones when it is installed). Samples are taken once a second and
+the graphs glide between them; graphs that are not on screen are not drawn.
+Keys: Ctrl+1/2/3 pages, Ctrl+F find a process, Delete end the selected process, Ctrl+Q quit.
+"""
+import math
+import os
+import shutil
+import signal
+import sys
+import time
+from collections import deque
+
+import cairo
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gio, GLib, GObject, Gtk  # noqa: E402
+
+import psutil  # noqa: E402
+
+sys.path.insert(0, "/usr/local/lib/cyberdeck")
+import cdstyle  # noqa: E402
+
+APP_ID = "org.cyberdeck.Monitor"
+HISTORY = 60                 # seconds of history in every graph
+SAMPLE_MS = 1000             # one sample a second
+PROC_MS = 2000               # the process list refreshes every two seconds
+SLOW_EVERY = 5               # disk usage, temperatures and frequencies every 5 samples
+PAGES = (("overview", "Overview", ""), ("cores", "Cores", cdstyle.G["cpu"]),
+         ("processes", "Processes", cdstyle.G["process"]))
+
+APP_CSS = """
+.mon-tab { font-family: "JetBrainsMono Nerd Font"; font-size: 8.5pt; font-weight: 700;
+           letter-spacing: 1px; border-radius: 4px 12px 4px 12px; padding: 3px 12px; }
+.mon-tab:checked { background: alpha(@accent_bg_color, 0.20); color: @accent_color;
+                   box-shadow: inset 0 -2px 0 @accent_bg_color; }
+.mon-big { font-family: "JetBrainsMono Nerd Font"; font-size: 20pt; font-weight: 800; }
+.mon-mid { font-family: "JetBrainsMono Nerd Font"; font-size: 14pt; font-weight: 800; }
+.mon-cap { font-family: "JetBrainsMono Nerd Font"; font-size: 7.5pt; font-weight: 700;
+           letter-spacing: 1px; opacity: 0.55; }
+.mon-k1 { color: @accent_color; }
+.mon-k2 { color: alpha(@window_fg_color, 0.62); }
+.mon-card { padding: 10px 14px 12px 14px; }
+.mon-core { padding: 8px 10px 10px 10px; }
+.mon-graph { border-radius: 3px 10px 3px 10px; background: alpha(black, 0.16); }
+.mon-bar trough { min-height: 6px; border-radius: 2px 6px 2px 6px; background: alpha(@window_fg_color, 0.10); }
+.mon-bar block.filled { background: @accent_bg_color; border-radius: 2px 6px 2px 6px; }
+.mon-bar block.empty { background: transparent; }
+.mon-procs { background: transparent; }
+.mon-procs > header > button { font-family: "JetBrainsMono Nerd Font"; font-size: 8pt; font-weight: 700;
+                               letter-spacing: 1px; }
+.mon-procs > header > button:hover { color: @accent_color; }
+.mon-procs > listview { background: transparent; }
+.mon-procs > listview > row { border-radius: 3px 10px 3px 10px; }
+.mon-procs > listview > row:selected { background: alpha(@accent_bg_color, 0.20); color: @accent_color;
+                                       box-shadow: inset 3px 0 0 @accent_bg_color; }
+.mon-procs cell label { font-family: "JetBrainsMono Nerd Font"; font-size: 9pt; }
+.mon-pg { color: @accent_color; }
+.mon-procs > listview > row:selected .mon-pg { color: @accent_color; }
+.mon-end { font-family: "JetBrainsMono Nerd Font"; font-size: 9pt; font-weight: 700;
+           border-radius: 4px 12px 4px 12px; padding: 4px 12px; }
+.mon-end:not(:disabled) { background: alpha(@error_bg_color, 0.22); color: @error_color; }
+"""
+
+
+# ---------------------------------------------------------------- formatting
+
+def rate(n):
+    return cdstyle.human_size(n) + "/s"
+
+
+def pct(v):
+    return f"{v:.0f}%" if v >= 10 or v == 0 else f"{v:.1f}%"
+
+
+def ghz(mhz):
+    return f"{mhz / 1000:.2f} GHz" if mhz >= 1000 else f"{mhz:.0f} MHz"
+
+
+def duration(sec):
+    sec = int(sec)
+    d, sec = divmod(sec, 86400)
+    h, sec = divmod(sec, 3600)
+    m = sec // 60
+    return f"{d}d {h}h {m:02d}m" if d else f"{h}:{m:02d}"
+
+
+def nice_ceil(x, binary=False):
+    """The next 'round' number above x for a graph's scale (1, 2, 5 steps; KB/MB steps for bytes)."""
+    if x <= 0:
+        return 1.0
+    base = 1.0
+    if binary:
+        while x >= 1024 * base:
+            base *= 1024
+        x /= base
+    e = 10 ** math.floor(math.log10(x))
+    for m in (1, 2, 5, 10):
+        if x <= m * e:
+            return m * e * base
+    return 10 * e * base
+
+
+def read_text(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return None
+
+
+def cpu_model():
+    try:
+        with open("/proc/cpuinfo", encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("model name"):
+                    return " ".join(line.split(":", 1)[1].split())
+    except OSError:
+        pass
+    return ""
+
+
+def zram_swap():
+    try:
+        with open("/proc/swaps", encoding="utf-8") as f:
+            return any("zram" in line for line in f.readlines()[1:])
+    except OSError:
+        return False
+
+
+def whole_disks():
+    """Block devices whose I/O counts as disk I/O: whole disks, not loop/zram/ram/device-mapper."""
+    try:
+        names = os.listdir("/sys/block")
+    except OSError:
+        return set()
+    return {n for n in names if not n.startswith(("loop", "ram", "zram", "dm-", "md"))}
+
+
+def real_filesystems():
+    """Mounted filesystems worth a usage bar: one per device, no read-only images."""
+    out, seen = [], set()
+    try:
+        parts = psutil.disk_partitions(all=False)
+    except OSError:
+        parts = []
+    for p in sorted(parts, key=lambda p: len(p.mountpoint)):
+        if p.fstype in ("squashfs", "iso9660", "udf") or p.device.startswith("/dev/loop"):
+            continue
+        if p.device in seen:
+            continue
+        seen.add(p.device)
+        out.append((p.mountpoint, p.device, p.fstype))
+    if not any(m == "/" for m, _d, _t in out):     # the live system's / is an overlay in RAM
+        for p in psutil.disk_partitions(all=True):
+            if p.mountpoint == "/":
+                out.insert(0, ("/", p.device, p.fstype))
+                break
+    return out
+
+
+# ---------------------------------------------------------------- the graph
+
+class Graph(Gtk.DrawingArea):
+    """A scrolling line graph: accent line with a soft gradient fill, a faint grid.
+
+    Samples arrive once a second; between samples the line slides left by the fraction of the
+    second that has passed, so it glides instead of jumping. The newest point enters from the
+    right edge. Only mapped (visible) graphs are redrawn, by the window's frame clock."""
+
+    def __init__(self, series=1, percent=True, binary=False, floor=1.0, height=92, label=True):
+        super().__init__(content_height=height, hexpand=True)
+        self.add_css_class("mon-graph")
+        self.data = [deque(maxlen=HISTORY + 2) for _ in range(series)]
+        self.percent = percent
+        self.binary = binary
+        self.floor = floor
+        self.show_scale = label
+        self.vmax = 100.0 if percent else floor
+        self.sample_us = 0
+        self.count = 0
+        self.last_us = 0
+        self.set_draw_func(self.draw)
+        self.connect("map", lambda *_a: Graph.visible.add(self))
+        self.connect("unmap", lambda *_a: Graph.visible.discard(self))
+
+    visible = set()
+
+    def push(self, *values):
+        for d, v in zip(self.data, values):
+            d.append(max(0.0, float(v)))
+        self.count += 1
+        self.sample_us = GLib.get_monotonic_time()
+
+    def target_max(self):
+        if self.percent:
+            return 100.0
+        top = max((max(d) for d in self.data if d), default=0.0)
+        return nice_ceil(max(top * 1.1, self.floor), self.binary)
+
+    def due(self, now_us):
+        """Redraw about twice per pixel the line moves (at most ~30 times a second)."""
+        w = max(self.get_width(), 1)
+        px_per_s = w / (HISTORY - 1)
+        interval = max(33_000, int(500_000 / max(px_per_s, 0.5)))
+        if self.vmax != self.target_max():
+            interval = 33_000
+        return now_us - self.last_us >= interval
+
+    def draw(self, _area, cr, w, h):
+        now = GLib.get_monotonic_time()
+        dt = min((now - self.last_us) / 1e6, 0.5) if self.last_us else 1.0
+        self.last_us = now
+        target = self.target_max()
+        if abs(self.vmax - target) < target * 0.005:
+            self.vmax = target
+        else:
+            self.vmax += (target - self.vmax) * min(1.0, dt * 5)
+        phase = min(max((now - self.sample_us) / (SAMPLE_MS * 1000), 0.0), 1.0)
+        dx = w / (HISTORY - 1)
+        ar, ag, ab = cdstyle.ACCENT_RGB
+        fr, fg, fb = cdstyle.hex_rgb(cdstyle.COLORS_HEX.get("fg", "#e8eaf0"), (0.9, 0.9, 0.95))
+
+        cr.rectangle(0, 0, w, h)
+        cr.clip()
+        # the faint grid: four rows, and a column every 10 s that scrolls with the line
+        cr.set_line_width(1)
+        cr.set_source_rgba(fr, fg, fb, 0.06)
+        for i in range(1, 4):
+            y = round(h * i / 4) + 0.5
+            cr.move_to(0, y)
+            cr.line_to(w, y)
+        for i in range(0, HISTORY + 2):
+            if (self.count - 1 - i) % 10 == 0:
+                x = round(w - (i - 1 + phase) * dx) + 0.5
+                if 0 <= x <= w:
+                    cr.move_to(x, 0)
+                    cr.line_to(x, h)
+        cr.stroke()
+
+        top, bottom = 3.0, h - 2.0
+        vmax = max(self.vmax, 1e-9)
+
+        def points(d):
+            n = len(d)
+            return [(w - (n - 1 - k - 1 + phase) * dx,
+                     bottom - min(v / vmax, 1.02) * (bottom - top)) for k, v in enumerate(d)]
+
+        def path(pts):
+            cr.move_to(*pts[0])
+            for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+                xm = (x0 + x1) / 2
+                cr.curve_to(xm, y0, xm, y1, x1, y1)
+
+        # secondary series first (behind): a dimmer dashed line
+        for d in self.data[1:]:
+            if len(d) < 2:
+                continue
+            pts = points(d)
+            path(pts)
+            cr.set_source_rgba(fr, fg, fb, 0.55)
+            cr.set_line_width(1.4)
+            cr.set_dash([4, 3])
+            cr.stroke()
+            cr.set_dash([])
+        d = self.data[0]
+        if len(d) >= 2:
+            pts = points(d)
+            path(pts)
+            cr.line_to(pts[-1][0], h)
+            cr.line_to(pts[0][0], h)
+            cr.close_path()
+            grad = cairo.LinearGradient(0, top, 0, h)
+            grad.add_color_stop_rgba(0, ar, ag, ab, 0.34)
+            grad.add_color_stop_rgba(1, ar, ag, ab, 0.02)
+            cr.set_source(grad)
+            cr.fill()
+            path(pts)
+            cr.set_source_rgba(ar, ag, ab, 1.0)
+            cr.set_line_width(2)
+            cr.stroke()
+        if self.show_scale:
+            cr.select_font_face(cdstyle.MONO)
+            cr.set_font_size(9)
+            cr.set_source_rgba(fr, fg, fb, 0.38)
+            cr.move_to(6, 12)
+            cr.show_text("100%" if self.percent else rate(self.target_max()))
+
+
+# ---------------------------------------------------------------- a process row
+
+class ProcItem(GObject.Object):
+    __gtype_name__ = "CdMonProc"
+    pid = GObject.Property(type=int, default=0)
+    name = GObject.Property(type=str, default="")
+    user = GObject.Property(type=str, default="")
+    cpu = GObject.Property(type=float, default=0.0)
+    mem = GObject.Property(type=float, default=0.0)
+    threads = GObject.Property(type=int, default=0)
+    state = GObject.Property(type=str, default="")
+    cpu_text = GObject.Property(type=str, default="")
+    mem_text = GObject.Property(type=str, default="")
+    haystack = GObject.Property(type=str, default="")
+
+    def set_if(self, prop, value):
+        if self.get_property(prop) != value:
+            self.set_property(prop, value)
+
+
+PROC_GLYPH_KERNEL = ""     # microchip: a kernel thread
+PROC_GLYPH = ""            # gear: any other process
+SHELLS = {"sh", "bash", "zsh", "fish", "dash", "nu", "tmux", "screen"}
+
+
+# ---------------------------------------------------------------- the window
+
+class Monitor(Adw.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title="Overview — CyberDeck Monitor")
+        self.set_default_size(1000, 720)
+        self.set_size_request(380, 420)
+        self.ncpu = psutil.cpu_count() or 1
+        self.ncores = psutil.cpu_count(logical=False) or self.ncpu
+        self.model = cpu_model()
+        self.zram = zram_swap()
+        self.disks = whole_disks()
+        self.tick = 0
+        self.last_io = None
+        self.last_net = None
+        self.last_t = None
+        self.fs_rows = {}
+        self.temp_rows = []
+        self.gpu = None              # ("amd", card path) or ("nvidia", None) once found
+        self.gpu_card = None
+        self.nv_busy = False
+        self.items = {}              # pid -> ProcItem
+        self.icon_cache = {}
+        self.icons = Gtk.IconTheme.get_for_display(self.get_display())
+        psutil.cpu_percent(None)
+        psutil.cpu_percent(None, percpu=True)
+
+        self.toasts = Adw.ToastOverlay()
+        view = Adw.ToolbarView()
+        head = Adw.HeaderBar()
+        head.pack_start(cdstyle.brand())
+        switch = Gtk.Box(spacing=4)
+        self.tabs = {}
+        group = None
+        for pid_, title, g in PAGES:
+            b = Gtk.ToggleButton(tooltip_text=f"{title} (Ctrl+{len(self.tabs) + 1})")
+            b.add_css_class("flat")
+            b.add_css_class("mon-tab")
+            inner = Gtk.Box(spacing=6)
+            inner.append(cdstyle.glyph_icon(g, 13, 18, "mon-pg"))
+            inner.append(Gtk.Label(label=title.upper()))
+            b.set_child(inner)
+            if group is None:
+                group = b
+            else:
+                b.set_group(group)
+            b.connect("toggled", self.tab_toggled, pid_)
+            switch.append(b)
+            self.tabs[pid_] = b
+        head.set_title_widget(switch)
+        view.add_top_bar(head)
+
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE,
+                               transition_duration=160, vexpand=True, hexpand=True)
+        self.stack.add_named(self.overview_page(), "overview")
+        self.stack.add_named(self.cores_page(), "cores")
+        self.stack.add_named(self.processes_page(), "processes")
+        view.set_content(self.stack)
+
+        strip = Gtk.Box(spacing=16)
+        strip.add_css_class("cd-status")
+        self.crumb = cdstyle.crumb("cyberdeck://monitor/overview")
+        self.crumb.set_hexpand(True)
+        strip.append(self.crumb)
+        self.st_up = cdstyle.label("", "cd-dim")
+        self.st_load = cdstyle.label("", "cd-dim")
+        self.st_procs = cdstyle.label("", "cd-dim")
+        for w in (self.st_up, self.st_load, self.st_procs):
+            strip.append(w)
+        view.add_bottom_bar(strip)
+        self.toasts.set_child(view)
+        self.set_content(self.toasts)
+
+        self.add_tick_callback(self.on_frame)
+        cdstyle.on_theme_change(lambda: [g.queue_draw() for g in list(Graph.visible)])
+        self.sample()
+        self.sample_id = GLib.timeout_add(SAMPLE_MS, self.sample)
+        self.proc_id = GLib.timeout_add(PROC_MS, self.proc_timer)
+        # a first process sample in the background, so CPU % is real when Processes is opened
+        GLib.timeout_add(1500, lambda: self.refresh_procs() and False)
+        self.connect("close-request", self.closing)
+        self.show_page("overview")
+
+    # ------------------------------------------------------------ pages and cards
+
+    def card(self, glyph, title, css="mon-card"):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        box.add_css_class("cd-card")
+        box.add_css_class(css)
+        row = Gtk.Box(spacing=8)
+        row.append(cdstyle.glyph_icon(glyph, 14, 20, "cd-g"))
+        row.append(cdstyle.label("// " + title.upper(), "cd-card-head", xalign=0, hexpand=True))
+        chip = cdstyle.label("", "cd-chip")
+        chip.set_visible(False)
+        row.append(chip)
+        box.append(row)
+        return box, chip
+
+    @staticmethod
+    def value(big_css, caption, key=""):
+        """A big mono number with a small caption under it (key: mon-k1 / mon-k2 colour dot)."""
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        num = cdstyle.label("–", big_css, xalign=0)
+        cap = Gtk.Box(spacing=5)
+        if key:
+            cap.append(cdstyle.label("●" if key == "mon-k1" else "◌", f"mon-cap {key}"))
+        cap.append(cdstyle.label(caption, "mon-cap", xalign=0))
+        box.append(num)
+        box.append(cap)
+        return box, num
+
+    def overview_page(self):
+        flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
+                           min_children_per_line=1, max_children_per_line=2,
+                           column_spacing=12, row_spacing=12, valign=Gtk.Align.START)
+        self.flow = flow
+
+        # CPU
+        c, self.cpu_chip = self.card(cdstyle.G["cpu"], "CPU")
+        vals = Gtk.Box(spacing=24)
+        b, self.cpu_big = self.value("mon-big", "TOTAL LOAD")
+        vals.append(b)
+        b, self.cpu_freq_lbl = self.value("mon-mid", "FREQUENCY")
+        b.set_valign(Gtk.Align.END)
+        vals.append(b)
+        c.append(vals)
+        self.cpu_graph = Graph()
+        c.append(self.cpu_graph)
+        self.cpu_sub = cdstyle.label(self.model or "", "cd-mono cd-dim", xalign=0, wrap=True)
+        c.append(self.cpu_sub)
+        self.add_card(c)
+
+        # memory
+        c, self.mem_chip = self.card(cdstyle.G["memory"], "Memory")
+        vals = Gtk.Box(spacing=24)
+        b, self.mem_big = self.value("mon-big", "RAM IN USE", "mon-k1")
+        vals.append(b)
+        b, self.swap_big = self.value("mon-mid", "SWAP (ZRAM)" if self.zram else "SWAP", "mon-k2")
+        b.set_valign(Gtk.Align.END)
+        vals.append(b)
+        c.append(vals)
+        self.mem_graph = Graph(series=2)
+        c.append(self.mem_graph)
+        self.mem_sub = cdstyle.label("", "cd-mono cd-dim", xalign=0, wrap=True)
+        c.append(self.mem_sub)
+        self.add_card(c)
+
+        # disk I/O
+        c, _chip = self.card(cdstyle.G["disk"], "Disk I/O")
+        vals = Gtk.Box(spacing=24)
+        b, self.io_read = self.value("mon-mid", "READ", "mon-k1")
+        vals.append(b)
+        b, self.io_write = self.value("mon-mid", "WRITE", "mon-k2")
+        vals.append(b)
+        c.append(vals)
+        self.io_graph = Graph(series=2, percent=False, binary=True, floor=64 * 1024)
+        c.append(self.io_graph)
+        self.io_sub = cdstyle.label("", "cd-mono cd-dim", xalign=0, wrap=True)
+        c.append(self.io_sub)
+        self.add_card(c)
+
+        # network
+        c, self.net_chip = self.card(cdstyle.G["network"], "Network")
+        vals = Gtk.Box(spacing=24)
+        b, self.net_down = self.value("mon-mid", "DOWN", "mon-k1")
+        vals.append(b)
+        b, self.net_up = self.value("mon-mid", "UP", "mon-k2")
+        vals.append(b)
+        c.append(vals)
+        self.net_graph = Graph(series=2, percent=False, binary=True, floor=16 * 1024)
+        c.append(self.net_graph)
+        self.net_sub = cdstyle.label("", "cd-mono cd-dim", xalign=0, wrap=True)
+        c.append(self.net_sub)
+        self.add_card(c)
+
+        # temperatures: only when the kernel reports sensors
+        c, _chip = self.card("", "Temperatures")
+        self.temp_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+        c.append(self.temp_box)
+        self.temp_card = self.add_card(c)
+        self.temp_card.set_visible(False)
+
+        # disks (full width, under the graphs)
+        d, _chip = self.card(cdstyle.G["folder"], "Disks")
+        self.fs_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        d.append(self.fs_box)
+
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=12,
+                       margin_bottom=12, margin_start=14, margin_end=14)
+        page.append(flow)
+        page.append(d)
+        sw = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
+        sw.set_child(page)
+        self.find_gpu()
+        return sw
+
+    def add_card(self, widget):
+        widget.set_size_request(330, -1)
+        child = Gtk.FlowBoxChild(focusable=False)
+        child.set_child(widget)
+        self.flow.append(child)
+        return child
+
+    def cores_page(self):
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=12,
+                       margin_bottom=12, margin_start=14, margin_end=14)
+        info = Gtk.Box(spacing=10)
+        info.append(cdstyle.glyph_icon(cdstyle.G["cpu"], 14, 20, "cd-g"))
+        threads = f"{self.ncores} cores · {self.ncpu} threads" if self.ncores != self.ncpu \
+            else f"{self.ncpu} cores"
+        info.append(cdstyle.label(" · ".join(x for x in (self.model, threads) if x),
+                                  "cd-mono", xalign=0, hexpand=True, wrap=True))
+        self.cores_load = cdstyle.label("", "cd-chip")
+        info.append(self.cores_load)
+        page.append(info)
+        flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
+                           min_children_per_line=2, max_children_per_line=max(2, min(self.ncpu, 8)),
+                           column_spacing=10, row_spacing=10, valign=Gtk.Align.START)
+        self.core_widgets = []
+        for i in range(self.ncpu):
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            box.add_css_class("cd-card")
+            box.add_css_class("mon-core")
+            box.set_size_request(150, -1)
+            top = Gtk.Box(spacing=6)
+            top.append(cdstyle.label(f"// CORE {i:02d}", "cd-card-head", xalign=0, hexpand=True))
+            freq = cdstyle.label("", "mon-cap")
+            top.append(freq)
+            box.append(top)
+            num = cdstyle.label("–", "mon-mid", xalign=0)
+            box.append(num)
+            g = Graph(height=64, label=False)
+            box.append(g)
+            child = Gtk.FlowBoxChild(focusable=False)
+            child.set_child(box)
+            flow.append(child)
+            self.core_widgets.append((num, freq, g))
+        page.append(flow)
+        sw = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
+        sw.set_child(page)
+        return sw
+
+    def processes_page(self):
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=10,
+                       margin_bottom=10, margin_start=14, margin_end=14)
+        bar = Gtk.Box(spacing=8)
+        self.search = Gtk.SearchEntry(placeholder_text="Find a process by name, command or PID (Ctrl+F)",
+                                      hexpand=True)
+        self.search.add_css_class("cd-entry")
+        self.search.connect("search-changed", self.search_changed)
+        self.search.connect("stop-search", lambda e: e.set_text(""))
+        bar.append(self.search)
+        self.shown_chip = cdstyle.label("", "cd-chip")
+        self.shown_chip.set_valign(Gtk.Align.CENTER)
+        bar.append(self.shown_chip)
+        self.end_btn = Gtk.Button(tooltip_text="End the selected process (Delete)", sensitive=False)
+        inner = Gtk.Box(spacing=7)
+        inner.append(cdstyle.glyph_icon(cdstyle.G["kill"], 13, 16))
+        inner.append(Gtk.Label(label="End process"))
+        self.end_btn.set_child(inner)
+        self.end_btn.add_css_class("mon-end")
+        self.end_btn.connect("clicked", lambda *_a: self.end_selected())
+        bar.append(self.end_btn)
+        page.append(bar)
+
+        self.store = Gio.ListStore(item_type=ProcItem)
+        self.filter = Gtk.StringFilter(expression=Gtk.PropertyExpression.new(ProcItem, None, "haystack"),
+                                       ignore_case=True, match_mode=Gtk.StringFilterMatchMode.SUBSTRING)
+        filtered = Gtk.FilterListModel(model=self.store, filter=self.filter)
+        self.cv = Gtk.ColumnView(show_row_separators=False, reorderable=False, vexpand=True)
+        self.cv.add_css_class("mon-procs")
+        self.sorted = Gtk.SortListModel(model=filtered, sorter=self.cv.get_sorter())
+        self.sel = Gtk.SingleSelection(model=self.sorted, autoselect=False, can_unselect=True)
+        self.sel.connect("notify::selected-item", lambda *_a: self.selection_changed())
+        self.cv.set_model(self.sel)
+        self.sorted.connect("items-changed", lambda *_a: self.count_shown())
+
+        def expr(prop):
+            return Gtk.PropertyExpression.new(ProcItem, None, prop)
+
+        name_col = Gtk.ColumnViewColumn(title="NAME", factory=self.name_factory(), expand=True,
+                                        resizable=True,
+                                        sorter=Gtk.StringSorter(expression=expr("name"), ignore_case=True))
+        self.cv.append_column(name_col)
+        cols = (("PID", "pid", "pid", 80, Gtk.NumericSorter(expression=expr("pid"))),
+                ("USER", "user", "user", 110, Gtk.StringSorter(expression=expr("user"))),
+                ("CPU", "cpu-text", "cpu", 80, Gtk.NumericSorter(expression=expr("cpu"))),
+                ("MEMORY", "mem-text", "mem", 100, Gtk.NumericSorter(expression=expr("mem"))),
+                ("THREADS", "threads", "threads", 86, Gtk.NumericSorter(expression=expr("threads"))),
+                ("STATE", "state", "state", 96, Gtk.StringSorter(expression=expr("state"))))
+        self.cpu_col = None
+        for title, prop, _key, width, sorter in cols:
+            numeric = prop not in ("user", "state")
+            col = Gtk.ColumnViewColumn(title=title, factory=self.text_factory(prop, 1.0 if numeric else 0.0),
+                                       fixed_width=width, resizable=True, sorter=sorter)
+            self.cv.append_column(col)
+            if title == "CPU":
+                self.cpu_col = col
+        self.cv.sort_by_column(self.cpu_col, Gtk.SortType.DESCENDING)
+        self.cv_sorter = self.cv.get_sorter()
+        keys = Gtk.EventControllerKey()
+        keys.connect("key-pressed", self.list_key)
+        self.cv.add_controller(keys)
+        sw = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.AUTOMATIC)
+        sw.set_child(self.cv)
+        frame = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        frame.add_css_class("cd-card")
+        frame.set_overflow(Gtk.Overflow.HIDDEN)
+        frame.append(sw)
+        page.append(frame)
+        self.search.set_key_capture_widget(page)
+        return page
+
+    def name_factory(self):
+        f = Gtk.SignalListItemFactory()
+
+        def setup(_f, cell):
+            box = Gtk.Box(spacing=8)
+            img = Gtk.Image(pixel_size=16)
+            g = cdstyle.glyph_icon(PROC_GLYPH, 12, 16, "mon-pg")
+            name = Gtk.Label(xalign=0, ellipsize=3)
+            box.append(img)
+            box.append(g)
+            box.append(name)
+            cell.set_child(box)
+
+        def bind(_f, cell):
+            item = cell.get_item()
+            box = cell.get_child()
+            img = box.get_first_child()
+            g = img.get_next_sibling()
+            name = g.get_next_sibling()
+            icon = getattr(item, "icon", None)
+            img.set_visible(bool(icon))
+            g.set_visible(not icon)
+            if icon:
+                img.set_from_icon_name(icon)
+            else:
+                g.set_text(getattr(item, "glyph", PROC_GLYPH))
+            box.set_tooltip_text(getattr(item, "cmd", "") or item.props.name)
+            cell._b = item.bind_property("name", name, "label", GObject.BindingFlags.SYNC_CREATE)
+
+        def unbind(_f, cell):
+            b = getattr(cell, "_b", None)
+            if b is not None:
+                b.unbind()
+                cell._b = None
+
+        f.connect("setup", setup)
+        f.connect("bind", bind)
+        f.connect("unbind", unbind)
+        return f
+
+    @staticmethod
+    def text_factory(prop, xalign):
+        f = Gtk.SignalListItemFactory()
+
+        def setup(_f, cell):
+            cell.set_child(Gtk.Label(xalign=xalign, ellipsize=3))
+
+        def bind(_f, cell):
+            item = cell.get_item()
+            if prop in ("pid", "threads"):
+                cell._b = item.bind_property(prop, cell.get_child(), "label", GObject.BindingFlags.SYNC_CREATE,
+                                             lambda _b, v: str(v))
+            else:
+                cell._b = item.bind_property(prop, cell.get_child(), "label", GObject.BindingFlags.SYNC_CREATE)
+
+        def unbind(_f, cell):
+            b = getattr(cell, "_b", None)
+            if b is not None:
+                b.unbind()
+                cell._b = None
+
+        f.connect("setup", setup)
+        f.connect("bind", bind)
+        f.connect("unbind", unbind)
+        return f
+
+    # ------------------------------------------------------------ navigation
+
+    def tab_toggled(self, button, name):
+        if button.get_active():
+            self.show_page(name)
+
+    def show_page(self, name):
+        if name not in self.tabs:
+            return
+        if not self.tabs[name].get_active():
+            self.tabs[name].set_active(True)       # toggles back into show_page
+            return
+        self.stack.set_visible_child_name(name)
+        title = dict((p, t) for p, t, _g in PAGES)[name]
+        self.set_title(f"{title} — CyberDeck Monitor")
+        self.crumb.set_label(f"cyberdeck://monitor/{name}")
+        if name == "processes":
+            self.refresh_procs()
+
+    def find(self):
+        self.show_page("processes")
+        self.search.grab_focus()
+        self.search.select_region(0, -1)
+
+    # ------------------------------------------------------------ animation
+
+    def on_frame(self, _widget, clock):
+        if self.props.suspended:
+            return GLib.SOURCE_CONTINUE
+        now = GLib.get_monotonic_time()
+        for g in Graph.visible:
+            if g.due(now):
+                g.queue_draw()
+        return GLib.SOURCE_CONTINUE
+
+    # ------------------------------------------------------------ sampling
+
+    def sample(self):
+        t = time.monotonic()
+        self.tick += 1
+        slow = self.tick % SLOW_EVERY == 1
+
+        total = psutil.cpu_percent(None)
+        cores = psutil.cpu_percent(None, percpu=True)
+        self.cpu_graph.push(total)
+        self.cpu_big.set_label(pct(total))
+        freqs = None
+        if slow or self.tick <= 2:
+            try:
+                freqs = psutil.cpu_freq(percpu=True)
+            except (OSError, NotImplementedError):
+                freqs = None
+            if freqs:
+                avg = sum(f.current for f in freqs) / len(freqs)
+                self.cpu_freq_lbl.set_label(ghz(avg) if avg else "–")
+        for i, (num, freq, g) in enumerate(self.core_widgets):
+            v = cores[i] if i < len(cores) else 0.0
+            g.push(v)
+            num.set_label(pct(v))
+            if freqs and i < len(freqs) and freqs[i].current:
+                freq.set_label(ghz(freqs[i].current))
+        load = os.getloadavg()
+
+        vm = psutil.virtual_memory()
+        sw = psutil.swap_memory()
+        self.mem_graph.push(vm.percent, sw.percent)
+        self.mem_big.set_label(cdstyle.human_size(vm.total - vm.available))
+        self.swap_big.set_label(cdstyle.human_size(sw.used) if sw.total else "off")
+        self.mem_chip.set_label(f"{vm.percent:.0f}% of {cdstyle.human_size(vm.total)}")
+        self.mem_chip.set_visible(True)
+        cached = getattr(vm, "cached", 0) + getattr(vm, "buffers", 0)
+        swap = (f"swap {cdstyle.human_size(sw.used)} of {cdstyle.human_size(sw.total)}"
+                + (" (zram, compressed in RAM)" if self.zram else "")) if sw.total else "no swap"
+        self.mem_sub.set_label(f"available {cdstyle.human_size(vm.available)} · cache "
+                               f"{cdstyle.human_size(cached)} · {swap}")
+
+        io = psutil.disk_io_counters(perdisk=True) or {}
+        rb = sum(c.read_bytes for n, c in io.items() if n in self.disks)
+        wb = sum(c.write_bytes for n, c in io.items() if n in self.disks)
+        net = psutil.net_io_counters(pernic=True) or {}
+        nd = sum(c.bytes_recv for n, c in net.items() if n != "lo")
+        nu = sum(c.bytes_sent for n, c in net.items() if n != "lo")
+        if self.last_t is not None:
+            dt = max(t - self.last_t, 0.05)
+            r, w = (rb - self.last_io[0]) / dt, (wb - self.last_io[1]) / dt
+            d, u = (nd - self.last_net[0]) / dt, (nu - self.last_net[1]) / dt
+            r, w, d, u = (max(0.0, x) for x in (r, w, d, u))
+            self.io_graph.push(r, w)
+            self.net_graph.push(d, u)
+            self.io_read.set_label(rate(r))
+            self.io_write.set_label(rate(w))
+            self.net_down.set_label(rate(d))
+            self.net_up.set_label(rate(u))
+        self.last_t, self.last_io, self.last_net = t, (rb, wb), (nd, nu)
+        disks = ", ".join(sorted(n for n in io if n in self.disks)) or "no disks"
+        self.io_sub.set_label(f"since boot: read {cdstyle.human_size(rb)} · written "
+                              f"{cdstyle.human_size(wb)} · {disks}")
+        nics = [n for n in net if n != "lo"]
+        self.net_sub.set_label(f"since boot: down {cdstyle.human_size(nd)} · up {cdstyle.human_size(nu)}"
+                               f" · {', '.join(sorted(nics)) or 'no interfaces'}")
+        if slow:
+            self.update_filesystems()
+            self.update_temps()
+        if self.gpu:
+            self.sample_gpu()
+
+        self.cpu_chip.set_label(f"{self.ncpu} threads")
+        self.cpu_chip.set_visible(True)
+        self.cores_load.set_label(f"load {load[0]:.2f} {load[1]:.2f} {load[2]:.2f}")
+        self.st_up.set_label(cdstyle.G["clock"] + " up " + duration(time.time() - psutil.boot_time()))
+        self.st_load.set_label(f"load {load[0]:.2f} {load[1]:.2f} {load[2]:.2f}")
+        self.st_procs.set_label(cdstyle.G["process"] + f" {len(psutil.pids())} processes")
+        return GLib.SOURCE_CONTINUE
+
+    def update_filesystems(self):
+        mounts = real_filesystems()
+        keys = [m for m, _d, _t in mounts]
+        if keys != list(self.fs_rows):
+            child = self.fs_box.get_first_child()
+            while child is not None:
+                nxt = child.get_next_sibling()
+                self.fs_box.remove(child)
+                child = nxt
+            self.fs_rows = {}
+            for mount, dev, fstype in mounts:
+                row = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+                top = Gtk.Box(spacing=8)
+                top.append(cdstyle.label(mount, "cd-mono", xalign=0))
+                top.append(cdstyle.label(f"{dev} · {fstype}", "cd-mono cd-dim", xalign=0, hexpand=True,
+                                         ellipsize=3))
+                used = cdstyle.label("", "cd-mono")
+                top.append(used)
+                bar = Gtk.LevelBar(min_value=0, max_value=1)
+                for off in ("low", "high", "full"):
+                    bar.remove_offset_value(off)
+                bar.add_css_class("mon-bar")
+                row.append(top)
+                row.append(bar)
+                self.fs_box.append(row)
+                self.fs_rows[mount] = (used, bar)
+            if not mounts:
+                self.fs_box.append(cdstyle.label("No mounted disks", "cd-mono cd-dim", xalign=0))
+        for mount, (used, bar) in self.fs_rows.items():
+            try:
+                u = psutil.disk_usage(mount)
+            except OSError:
+                continue
+            used.set_label(f"{cdstyle.human_size(u.used)} of {cdstyle.human_size(u.total)} · {u.percent:.0f}%")
+            bar.set_value(u.percent / 100)
+
+    def update_temps(self):
+        try:
+            temps = psutil.sensors_temperatures()
+        except (OSError, AttributeError):
+            temps = {}
+        rows = []
+        for chip, entries in sorted(temps.items()):
+            for e in entries:
+                if e.current is None or e.current <= 0:
+                    continue
+                rows.append((f"{chip} {e.label}".strip(), e.current, e.high or e.critical))
+        rows = rows[:10]
+        self.temp_card.set_visible(bool(rows))
+        if len(rows) != len(self.temp_rows):
+            child = self.temp_box.get_first_child()
+            while child is not None:
+                nxt = child.get_next_sibling()
+                self.temp_box.remove(child)
+                child = nxt
+            self.temp_rows = []
+            for _r in rows:
+                line = Gtk.Box(spacing=8)
+                name = cdstyle.label("", "cd-mono", xalign=0, hexpand=True, ellipsize=3)
+                val = cdstyle.label("", "cd-mono")
+                line.append(name)
+                line.append(val)
+                self.temp_box.append(line)
+                self.temp_rows.append((name, val))
+        for (name, val), (label, cur, high) in zip(self.temp_rows, rows):
+            name.set_label(label)
+            val.set_label(f"{cur:.0f} °C" + (f"  (high {high:.0f})" if high else ""))
+            val.remove_css_class("mon-k1")
+            if high and cur >= high:
+                val.add_css_class("mon-k1")
+
+    # ------------------------------------------------------------ GPU (only when there is one)
+
+    def find_gpu(self):
+        for card in sorted(os.listdir("/sys/class/drm")) if os.path.isdir("/sys/class/drm") else []:
+            if not card.startswith("card") or "-" in card:
+                continue
+            dev = f"/sys/class/drm/{card}/device"
+            if os.path.exists(f"{dev}/gpu_busy_percent") and read_text(f"{dev}/gpu_busy_percent") is not None:
+                self.gpu = ("amd", dev)
+                break
+        if self.gpu is None and shutil.which("nvidia-smi"):
+            self.gpu = ("nvidia", None)
+
+    def build_gpu_card(self, title):
+        c, self.gpu_chip = self.card(cdstyle.G["gpu"], "GPU")
+        vals = Gtk.Box(spacing=24)
+        b, self.gpu_big = self.value("mon-big", "BUSY", "mon-k1")
+        vals.append(b)
+        b, self.gpu_vram = self.value("mon-mid", "VIDEO MEMORY", "mon-k2")
+        b.set_valign(Gtk.Align.END)
+        vals.append(b)
+        c.append(vals)
+        self.gpu_graph = Graph(series=2)
+        c.append(self.gpu_graph)
+        self.gpu_sub = cdstyle.label(title, "cd-mono cd-dim", xalign=0, wrap=True)
+        c.append(self.gpu_sub)
+        self.gpu_card = self.add_card(c)
+        # keep it next to CPU and memory: after the network card
+        self.flow.remove(self.gpu_card)
+        self.flow.insert(self.gpu_card, 4)
+
+    def show_gpu(self, busy, used, total, temp, title):
+        if self.gpu_card is None:
+            self.build_gpu_card(title)
+        vram_pct = used / total * 100 if total else 0.0
+        self.gpu_graph.push(busy, vram_pct)
+        self.gpu_big.set_label(pct(busy))
+        self.gpu_vram.set_label(cdstyle.human_size(used) if total else "–")
+        extra = [title]
+        if total:
+            extra.append(f"video memory {cdstyle.human_size(used)} of {cdstyle.human_size(total)}")
+        if temp is not None:
+            extra.append(f"{temp:.0f} °C")
+        self.gpu_sub.set_label(" · ".join(extra))
+
+    def sample_gpu(self):
+        kind, dev = self.gpu
+        if kind == "amd":
+            busy = read_text(f"{dev}/gpu_busy_percent")
+            if busy is None:
+                return
+            used = float(read_text(f"{dev}/mem_info_vram_used") or 0)
+            total = float(read_text(f"{dev}/mem_info_vram_total") or 0)
+            temp = None
+            hw = f"{dev}/hwmon"
+            if os.path.isdir(hw):
+                for h in os.listdir(hw):
+                    t = read_text(f"{hw}/{h}/temp1_input")
+                    if t:
+                        temp = int(t) / 1000
+                        break
+            self.show_gpu(float(busy), used, total, temp, "AMD Radeon (amdgpu)")
+        elif kind == "nvidia" and not self.nv_busy:
+            self.nv_busy = True
+            try:
+                proc = Gio.Subprocess.new(
+                    ["nvidia-smi", "--query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu,name",
+                     "--format=csv,noheader,nounits"],
+                    Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE)
+                proc.communicate_utf8_async(None, None, self.nvidia_done)
+            except GLib.Error:
+                self.nv_busy = False
+                self.gpu = None
+
+    def nvidia_done(self, proc, res):
+        self.nv_busy = False
+        try:
+            _ok, out, _err = proc.communicate_utf8_finish(res)
+            f = [x.strip() for x in out.strip().splitlines()[0].split(",")]
+            busy, used, total = float(f[0]), float(f[1]) * 1048576, float(f[2]) * 1048576
+            temp = float(f[3]) if f[3] not in ("", "[N/A]") else None
+            self.show_gpu(busy, used, total, temp, f[4] if len(f) > 4 else "NVIDIA")
+        except (GLib.Error, ValueError, IndexError, AttributeError):
+            if self.gpu_card is None:      # no working driver: no card, no numbers
+                self.gpu = None
+
+    # ------------------------------------------------------------ processes
+
+    def proc_timer(self):
+        if self.stack.get_visible_child_name() == "processes" and self.get_mapped() \
+                and not self.props.suspended:
+            self.refresh_procs()
+        return GLib.SOURCE_CONTINUE
+
+    def icon_for(self, name):
+        key = name.lower()
+        if key not in self.icon_cache:
+            icon = None
+            for cand in (key, key.split("-")[0], f"org.cyberdeck.{key}"):
+                if cand and len(cand) > 2 and self.icons.has_icon(cand):
+                    icon = cand
+                    break
+            self.icon_cache[key] = icon
+        return self.icon_cache[key]
+
+    def refresh_procs(self):
+        seen = set()
+        new = []
+        for p in psutil.process_iter():
+            pid = p.pid
+            try:
+                with p.oneshot():
+                    cpu = p.cpu_percent(None) / self.ncpu
+                    mem = p.memory_info().rss
+                    threads = p.num_threads()
+                    state = p.status()
+                    item = self.items.get(pid)
+                    if item is None or item.ctime != p.create_time():
+                        name = p.name()
+                        try:
+                            cmdv = p.cmdline()
+                        except (psutil.AccessDenied, psutil.ZombieProcess):
+                            cmdv = []
+                        try:
+                            user = p.username()
+                        except (psutil.AccessDenied, KeyError):
+                            user = "?"
+                        item = ProcItem(pid=pid, name=name, user=user)
+                        item.ctime = p.create_time()
+                        item.cmd = " ".join(cmdv)
+                        item.kernel = not cmdv and pid != 1
+                        item.icon = None if item.kernel else self.icon_for(name)
+                        item.glyph = PROC_GLYPH_KERNEL if item.kernel else (
+                            cdstyle.G["code"] if name in SHELLS else PROC_GLYPH)
+                        item.haystack = f"{name} {item.cmd} {pid}".lower()
+                        if pid in self.items:
+                            self.drop(self.items[pid])
+                        self.items[pid] = item
+                        new.append(item)
+            except (psutil.NoSuchProcess, psutil.ZombieProcess):
+                continue
+            except psutil.AccessDenied:
+                continue
+            seen.add(pid)
+            item.set_if("cpu", round(cpu, 1))
+            item.set_if("cpu-text", f"{cpu:.1f}%")
+            item.set_if("mem", float(mem))
+            item.set_if("mem-text", cdstyle.human_size(mem))
+            item.set_if("threads", threads)
+            item.set_if("state", state)
+        for pid in [p for p in self.items if p not in seen]:
+            self.drop(self.items.pop(pid))
+        if new:
+            self.store.splice(self.store.get_n_items(), 0, new)
+        self.cv_sorter.changed(Gtk.SorterChange.DIFFERENT)
+        self.count_shown()
+
+    def drop(self, item):
+        found, pos = self.store.find(item)
+        if found:
+            self.store.remove(pos)
+
+    def search_changed(self, entry):
+        self.filter.set_search(entry.get_text().strip() or None)
+
+    def count_shown(self):
+        n, total = self.sorted.get_n_items(), self.store.get_n_items()
+        self.shown_chip.set_label(f"{n} of {total}" if n != total else f"{total} processes")
+
+    def selection_changed(self):
+        self.end_btn.set_sensitive(self.sel.get_selected_item() is not None)
+
+    def list_key(self, _ctl, keyval, _code, _state):
+        if keyval in (0xffff, 0xff9f):       # Delete, KP_Delete
+            self.end_selected()
+            return True
+        return False
+
+    # ------------------------------------------------------------ ending processes
+
+    def end_selected(self):
+        item = self.sel.get_selected_item()
+        if item is None:
+            return
+        pid, name = item.props.pid, item.props.name
+        try:
+            p = psutil.Process(pid)
+            if p.create_time() != item.ctime:
+                raise psutil.NoSuchProcess(pid)
+        except psutil.NoSuchProcess:
+            self.toast(f"“{name}” (PID {pid}) has already ended")
+            self.refresh_procs()
+            return
+        if pid == os.getpid():
+            body = "This is CyberDeck Monitor itself: ending it closes this window."
+        else:
+            body = (f"PID {pid} · {item.props.user}\n"
+                    "End asks it to close (SIGTERM); unsaved work in it may be lost. "
+                    "Force kill stops it at once (SIGKILL).")
+        d = Adw.AlertDialog(heading=f"End “{name}”?", body=body)
+        d.add_css_class("cd-dialog")
+        d.add_response("cancel", "Cancel")
+        d.add_response("kill", "Force kill")
+        d.add_response("term", "End process")
+        d.set_response_appearance("kill", Adw.ResponseAppearance.DESTRUCTIVE)
+        d.set_response_appearance("term", Adw.ResponseAppearance.DESTRUCTIVE)
+        d.set_default_response("cancel")
+        d.set_close_response("cancel")
+        d.connect("response", lambda _d, r: self.send(p, name, r == "kill") if r in ("term", "kill") else None)
+        d.present(self)
+
+    def send(self, p, name, force):
+        try:
+            if force:
+                p.kill()
+            else:
+                p.terminate()
+        except psutil.NoSuchProcess:
+            self.toast(f"“{name}” (PID {p.pid}) has already ended")
+            self.refresh_procs()
+            return
+        except psutil.AccessDenied:
+            try:
+                owner = p.username()
+            except (psutil.Error, KeyError):
+                owner = "another user"
+            self.toast(f"“{name}” belongs to {owner}: ending it needs administrator rights")
+            return
+        start = time.monotonic()
+
+        def check():
+            gone = not p.is_running()
+            if not gone:
+                try:
+                    gone = p.status() == psutil.STATUS_ZOMBIE
+                except psutil.NoSuchProcess:
+                    gone = True
+            if gone:
+                self.toast(f"{'Killed' if force else 'Ended'} “{name}” (PID {p.pid})")
+                self.refresh_procs()
+                return GLib.SOURCE_REMOVE
+            if time.monotonic() - start < 3:
+                return GLib.SOURCE_CONTINUE
+            t = Adw.Toast(title=f"“{name}” is still running", timeout=8)
+            if not force:
+                t.set_button_label("Force kill")
+                t.connect("button-clicked", lambda *_a: self.send(p, name, True))
+            self.toasts.add_toast(t)
+            return GLib.SOURCE_REMOVE
+
+        GLib.timeout_add(250, check)
+
+    def toast(self, text):
+        self.toasts.add_toast(Adw.Toast(title=text, timeout=4))
+
+    def closing(self, *_a):
+        for sid in (self.sample_id, self.proc_id):
+            GLib.source_remove(sid)
+        Graph.visible.clear()
+        return False
+
+
+class App(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+        self.win = None
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        cdstyle.setup(APP_CSS)
+        for name, keys, fn in (
+            ("overview", ["<Control>1"], lambda: self.win.show_page("overview")),
+            ("cores", ["<Control>2"], lambda: self.win.show_page("cores")),
+            ("processes", ["<Control>3"], lambda: self.win.show_page("processes")),
+            ("find", ["<Control>f"], lambda: self.win.find()),
+            ("close", ["<Control>w"], lambda: self.win.close()),
+            ("quit", ["<Control>q"], self.quit),
+        ):
+            a = Gio.SimpleAction.new(name, None)
+            a.connect("activate", lambda _a, _p, f=fn: f() if self.win else None)
+            self.add_action(a)
+            self.set_accels_for_action(f"app.{name}", keys)
+
+    def do_activate(self):
+        if self.win is None:
+            self.win = Monitor(self)
+            self.win.connect("destroy", lambda *_a: setattr(self, "win", None))
+        self.win.present()
+
+    def do_command_line(self, cmdline):
+        args = cmdline.get_arguments()[1:]
+        if args and args[0] in ("-h", "--help"):
+            cmdline.print_literal(__doc__ + "\n")
+            return 0
+        self.activate()
+        if args and args[0] in self.win.tabs:
+            self.win.show_page(args[0])
+        elif args:
+            cmdline.printerr_literal(f"cyberdeck-monitor: no page '{args[0]}' (overview, cores, processes)\n")
+        return 0
+
+
+if __name__ == "__main__":
+    signal.signal(signal.SIGINT, signal.SIG_DFL)
+    sys.exit(App().run(sys.argv))

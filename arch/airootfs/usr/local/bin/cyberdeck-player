@@ -1,0 +1,1263 @@
+#!/usr/bin/env python3
+"""CyberDeck Player: CyberDeck OS's video and music player.
+
+    cyberdeck-player [FILE...]
+
+One file plays with the other media files of its folder as the playlist (natural order);
+several files (command line, Open dialog or drag-and-drop) become the playlist themselves.
+Opening a file from the file manager while the player runs plays it in the open window.
+
+Keys: Space/K play-pause, click the video too; Left/Right 5 s, Shift+Left/Right 30 s;
+Up/Down volume, M mute; N/P or Page Down/Page Up next/previous; F, F11 or double-click
+fullscreen (Esc leaves it); L playlist; C subtitles; Ctrl+O open; Ctrl+Q quit.
+
+Subtitles: a .srt or .vtt file next to the video with the same name (video.srt, video.en.srt)
+is loaded and drawn over the picture; dropping a .srt/.vtt on the window loads that one.
+Embedded subtitle tracks are not shown (GTK's media stream has no subtitle API).
+
+Playback is GTK 4's Gtk.MediaFile (GStreamer). Tags and cover art come from GStreamer's
+Discoverer. The volume is remembered in ~/.config/cyberdeck/player.json. The player is an
+MPRIS media player (org.mpris.MediaPlayer2.cyberdeck_player), so the CyberDeck desktop's
+media widgets and playerctl control it.
+"""
+import bisect
+import hashlib
+import json
+import os
+import re
+import sys
+import warnings
+
+import gi
+
+# With GTK's software renderer (GSK_RENDERER=cairo, e.g. in virtual machines) a GL context
+# only makes GStreamer upload every video frame to the GPU and copy it back. Skip GL then.
+if os.environ.get("GSK_RENDERER", "").lower() == "cairo":
+    _off = [x for x in os.environ.get("GDK_DISABLE", "").split(",") if x]
+    os.environ["GDK_DISABLE"] = ",".join(_off + [x for x in ("gl", "vulkan", "dmabuf")
+                                                 if x not in _off])
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
+
+sys.path.insert(0, "/usr/local/lib/cyberdeck")
+import cdstyle  # noqa: E402
+
+try:   # tags and cover art (gst-plugins-base-libs); the player works without them
+    gi.require_version("Gst", "1.0")
+    gi.require_version("GstPbutils", "1.0")
+    from gi.repository import Gst, GstPbutils  # noqa: E402
+    Gst.init(None)
+    HAVE_GST = True
+except (ImportError, ValueError):
+    HAVE_GST = False
+
+APP_ID = "org.cyberdeck.Player"
+G = cdstyle.G
+MONO = cdstyle.MONO
+CONF = os.path.join(cdstyle.STATE, "player.json")
+CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.join(cdstyle.HOME, ".cache")),
+                     "cyberdeck", "player")
+VIDEO_EXT = {".mp4", ".m4v", ".mkv", ".webm", ".mov", ".avi", ".mpg", ".mpeg", ".ogv",
+             ".flv", ".3gp", ".ts", ".m2ts", ".mts", ".wmv"}
+AUDIO_EXT = {".mp3", ".flac", ".ogg", ".oga", ".opus", ".wav", ".aac", ".m4a", ".weba",
+             ".mka", ".wma"}
+SUB_EXT = (".srt", ".vtt")
+MIME_TYPES = [
+    "video/mp4", "video/x-matroska", "video/webm", "video/quicktime", "video/x-msvideo",
+    "video/mpeg", "video/ogg", "video/x-flv", "video/3gpp", "video/mp2t", "video/x-ms-wmv",
+    "audio/mpeg", "audio/mp3", "audio/flac", "audio/ogg", "audio/x-vorbis+ogg", "audio/opus",
+    "audio/wav", "audio/x-wav", "audio/aac", "audio/mp4", "audio/x-m4a", "audio/webm",
+    "audio/x-matroska", "application/ogg"]
+SEEK_SMALL, SEEK_BIG, VOL_STEP = 5, 30, 0.05
+HIDE_MS = 2500
+
+APP_CSS = """
+.cd-stage { background: black; }
+.cd-crumbbar { padding: 2px 14px 5px 14px; border-bottom: 1px solid alpha(@accent_bg_color, 0.16); }
+.cd-ctl { margin: 12px; padding: 4px 10px; }
+.cd-ctl .cd-gbtn { color: white; min-width: 30px; }
+.cd-ctl .cd-gbtn.cd-on { color: @accent_color; background: alpha(@accent_bg_color, 0.22); }
+.cd-ctl .cd-gbtn.cd-play { background: @accent_bg_color; color: @accent_fg_color; min-width: 40px; }
+.cd-time { font-family: "MONO"; font-size: 8.5pt; color: alpha(white, 0.85); min-width: 46px; }
+.cd-ctl .cd-scale trough { background: alpha(white, 0.18); }
+.cd-cue { font-size: 17pt; font-weight: 600; color: white; background: alpha(black, 0.72);
+          border-radius: 4px 12px 4px 12px; padding: 3px 14px; }
+.cd-np-glyph { color: @accent_color; }
+.cd-np-art { border-radius: 6px 18px 6px 18px; border: 1px solid alpha(@accent_bg_color, 0.30);
+             background: alpha(@window_fg_color, 0.035); }
+.cd-np-title { font-size: 20pt; font-weight: 800; }
+.cd-np-artist { font-size: 12pt; font-weight: 600; color: @accent_color; }
+.cd-side { background: @window_bg_color; border-left: 1px solid alpha(@accent_bg_color, 0.20); }
+.cd-side list { background: transparent; }
+.cd-pl-num { font-family: "MONO"; font-size: 8pt; opacity: 0.5; min-width: 22px; }
+.cd-now .cd-pl-num, .cd-now .cd-pl-name { color: @accent_color; opacity: 1; font-weight: 700; }
+.cd-open { border-radius: 6px 18px 6px 18px; padding: 6px 22px; font-weight: 700; }
+""".replace("MONO", MONO)
+
+MPRIS_XML = """<node>
+ <interface name="org.mpris.MediaPlayer2">
+  <method name="Raise"/>
+  <method name="Quit"/>
+  <property name="CanQuit" type="b" access="read"/>
+  <property name="CanRaise" type="b" access="read"/>
+  <property name="Fullscreen" type="b" access="readwrite"/>
+  <property name="CanSetFullscreen" type="b" access="read"/>
+  <property name="HasTrackList" type="b" access="read"/>
+  <property name="Identity" type="s" access="read"/>
+  <property name="DesktopEntry" type="s" access="read"/>
+  <property name="SupportedUriSchemes" type="as" access="read"/>
+  <property name="SupportedMimeTypes" type="as" access="read"/>
+ </interface>
+ <interface name="org.mpris.MediaPlayer2.Player">
+  <method name="Next"/>
+  <method name="Previous"/>
+  <method name="Pause"/>
+  <method name="PlayPause"/>
+  <method name="Stop"/>
+  <method name="Play"/>
+  <method name="Seek"><arg direction="in" name="Offset" type="x"/></method>
+  <method name="SetPosition">
+   <arg direction="in" name="TrackId" type="o"/><arg direction="in" name="Position" type="x"/>
+  </method>
+  <method name="OpenUri"><arg direction="in" name="Uri" type="s"/></method>
+  <signal name="Seeked"><arg name="Position" type="x"/></signal>
+  <property name="PlaybackStatus" type="s" access="read"/>
+  <property name="Rate" type="d" access="readwrite"/>
+  <property name="Metadata" type="a{sv}" access="read"/>
+  <property name="Volume" type="d" access="readwrite"/>
+  <property name="Position" type="x" access="read"/>
+  <property name="MinimumRate" type="d" access="read"/>
+  <property name="MaximumRate" type="d" access="read"/>
+  <property name="CanGoNext" type="b" access="read"/>
+  <property name="CanGoPrevious" type="b" access="read"/>
+  <property name="CanPlay" type="b" access="read"/>
+  <property name="CanPause" type="b" access="read"/>
+  <property name="CanSeek" type="b" access="read"/>
+  <property name="CanControl" type="b" access="read"/>
+ </interface>
+</node>"""
+MPRIS_PATH = "/org/mpris/MediaPlayer2"
+ROOT_IF = "org.mpris.MediaPlayer2"
+PLAYER_IF = "org.mpris.MediaPlayer2.Player"
+
+
+# ---------------------------------------------------------------- helpers
+def fmt_time(us):
+    s = max(0, int(us // 1_000_000))
+    h, m, s = s // 3600, s // 60 % 60, s % 60
+    return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
+
+
+def nat_key(name):
+    """file2 before file10."""
+    return [int(t) if t.isdigit() else t.casefold() for t in re.split(r"(\d+)", name)]
+
+
+def ext_of(path):
+    return os.path.splitext(path)[1].lower()
+
+
+def is_media(path):
+    e = ext_of(path)
+    if e in VIDEO_EXT or e in AUDIO_EXT:
+        return True
+    try:
+        info = Gio.File.new_for_path(path).query_info("standard::content-type", 0, None)
+        ct = Gio.content_type_get_mime_type(info.get_content_type()) or ""
+        return ct in MIME_TYPES or ct.startswith(("video/", "audio/"))
+    except GLib.Error:
+        return False
+
+
+def folder_playlist(path):
+    """The media files in path's folder, natural order (path itself always included)."""
+    folder = os.path.dirname(path) or "."
+    try:
+        names = [e.name for e in os.scandir(folder)
+                 if e.is_file() and ext_of(e.name) in VIDEO_EXT | AUDIO_EXT]
+    except OSError:
+        names = []
+    files = [os.path.join(folder, n) for n in sorted(names, key=nat_key)]
+    if path not in files:
+        files = [path] + files
+    return files
+
+
+TIME_RE = re.compile(r"(?:(\d+):)?(\d{1,2}):(\d{1,2})[,.](\d{1,3})")
+
+
+def parse_subs(path):
+    """SubRip (.srt) or WebVTT (.vtt) cues as a sorted list of (start_us, end_us, text)."""
+    raw = None
+    for enc in ("utf-8-sig", "cp1252", "latin-1"):
+        try:
+            with open(path, encoding=enc) as f:
+                raw = f.read()
+            break
+        except UnicodeDecodeError:
+            continue
+        except OSError:
+            return []
+    if raw is None:
+        return []
+
+    def us(m):
+        h, mi, s, ms = m.groups()
+        return ((int(h or 0) * 60 + int(mi)) * 60 + int(s)) * 1_000_000 + int(ms.ljust(3, "0")) * 1000
+
+    cues = []
+    for block in re.split(r"\r?\n[ \t]*\r?\n", raw.strip()):
+        lines = block.splitlines()
+        for i, line in enumerate(lines):
+            if "-->" not in line:
+                continue
+            a, b = line.split("-->", 1)
+            ma, mb = TIME_RE.search(a), TIME_RE.search(b)
+            if not (ma and mb):
+                break
+            text = "\n".join(lines[i + 1:])
+            text = re.sub(r"<[^>]*>|\{[^}]*\}", "", text).strip()
+            if text:
+                cues.append((us(ma), us(mb), text))
+            break
+    cues.sort()
+    return cues
+
+
+def find_subs(video):
+    """video.srt / video.vtt first, then video.<lang>.srt and the like."""
+    folder, name = os.path.split(video)
+    stem = os.path.splitext(name)[0]
+    for e in SUB_EXT:
+        p = os.path.join(folder, stem + e)
+        if os.path.isfile(p):
+            return p
+    try:
+        cands = sorted((n for n in os.listdir(folder)
+                        if n.startswith(stem + ".") and ext_of(n) in SUB_EXT), key=nat_key)
+    except OSError:
+        cands = []
+    return os.path.join(folder, cands[0]) if cands else None
+
+
+def load_conf():
+    try:
+        with open(CONF, encoding="utf-8") as f:
+            c = json.load(f)
+        return c if isinstance(c, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_conf(conf):
+    try:
+        os.makedirs(os.path.dirname(CONF), exist_ok=True)
+        tmp = CONF + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(conf, f, indent=1)
+        os.replace(tmp, CONF)
+    except OSError:
+        pass
+
+
+def no_focus(*widgets):
+    """The keys belong to the player, not to whichever button was clicked last."""
+    for w in widgets:
+        w.set_focusable(False)
+        if hasattr(w, "set_focus_on_click"):
+            w.set_focus_on_click(False)
+
+
+# ---------------------------------------------------------------- MPRIS
+class Mpris:
+    """org.mpris.MediaPlayer2(.Player) on the session bus, for the desktop's media widgets."""
+
+    def __init__(self, win, conn):
+        self.win, self.conn = win, conn
+        self.sent = {ROOT_IF: {}, PLAYER_IF: {}}
+        self.pending = 0
+        self.ids = []
+        node = Gio.DBusNodeInfo.new_for_xml(MPRIS_XML)
+        for iface in node.interfaces:
+            self.ids.append(conn.register_object(MPRIS_PATH, iface, self.on_call,
+                                                 self.on_get, self.on_set))
+        self.owner = Gio.bus_own_name_on_connection(
+            conn, "org.mpris.MediaPlayer2.cyberdeck_player", Gio.BusNameOwnerFlags.NONE,
+            None, None)
+        for iface in (ROOT_IF, PLAYER_IF):
+            self.sent[iface] = self.props(iface)
+
+    def close(self):
+        for i in self.ids:
+            self.conn.unregister_object(i)
+        self.ids = []
+        if self.owner:
+            Gio.bus_unown_name(self.owner)
+            self.owner = 0
+
+    # the values
+    def props(self, iface):
+        w = self.win
+        v = GLib.Variant
+        if iface == ROOT_IF:
+            return {
+                "CanQuit": v("b", True), "CanRaise": v("b", True),
+                "Fullscreen": v("b", w.is_fullscreen()), "CanSetFullscreen": v("b", True),
+                "HasTrackList": v("b", False), "Identity": v("s", "CyberDeck Player"),
+                "DesktopEntry": v("s", "cyberdeck-player"),
+                "SupportedUriSchemes": v("as", ["file"]),
+                "SupportedMimeTypes": v("as", MIME_TYPES)}
+        has = w.index >= 0
+        return {
+            "PlaybackStatus": v("s", w.status()), "Rate": v("d", 1.0),
+            "Metadata": v("a{sv}", self.metadata()), "Volume": v("d", w.volume_value()),
+            "MinimumRate": v("d", 1.0), "MaximumRate": v("d", 1.0),
+            "CanGoNext": v("b", has and w.index < len(w.items) - 1),
+            "CanGoPrevious": v("b", has and w.index > 0),
+            "CanPlay": v("b", has), "CanPause": v("b", has),
+            "CanSeek": v("b", has and w.media.is_seekable()), "CanControl": v("b", True)}
+
+    def trackid(self):
+        w = self.win
+        return f"/org/cyberdeck/Player/track/{w.index}" if w.index >= 0 \
+            else "/org/mpris/MediaPlayer2/TrackList/NoTrack"
+
+    def metadata(self):
+        w = self.win
+        md = {"mpris:trackid": GLib.Variant("o", self.trackid())}
+        if w.index < 0:
+            return md
+        meta = w.meta()
+        md["xesam:title"] = GLib.Variant("s", meta["title"])
+        md["xesam:url"] = GLib.Variant("s", Gio.File.new_for_path(w.items[w.index]).get_uri())
+        if meta["artist"]:
+            md["xesam:artist"] = GLib.Variant("as", [meta["artist"]])
+        if meta["album"]:
+            md["xesam:album"] = GLib.Variant("s", meta["album"])
+        dur = w.duration_us()
+        if dur > 0:
+            md["mpris:length"] = GLib.Variant("x", dur)
+        if meta["art"]:
+            md["mpris:artUrl"] = GLib.Variant("s", Gio.File.new_for_path(meta["art"]).get_uri())
+        return md
+
+    def update(self):
+        """Something changed: send PropertiesChanged for what really changed (once per idle)."""
+        if not self.pending and self.ids:
+            self.pending = GLib.idle_add(self._flush)
+
+    def _flush(self):
+        self.pending = 0
+        for iface in (ROOT_IF, PLAYER_IF):
+            now = self.props(iface)
+            changed = {k: val for k, val in now.items()
+                       if k not in self.sent[iface] or not val.equal(self.sent[iface][k])}
+            if changed:
+                self.sent[iface] = now
+                self.conn.emit_signal(None, MPRIS_PATH, "org.freedesktop.DBus.Properties",
+                                      "PropertiesChanged",
+                                      GLib.Variant("(sa{sv}as)", (iface, changed, [])))
+        return False
+
+    def seeked(self, us):
+        if self.ids:
+            self.conn.emit_signal(None, MPRIS_PATH, PLAYER_IF, "Seeked",
+                                  GLib.Variant("(x)", (int(us),)))
+
+    # the bus calls
+    def on_get(self, _conn, _sender, _path, iface, name):
+        if name == "Position":
+            return GLib.Variant("x", self.win.media.get_timestamp() if self.win.index >= 0 else 0)
+        return self.props(iface).get(name)
+
+    def on_set(self, _conn, _sender, _path, _iface, name, value):
+        if name == "Volume":
+            self.win.set_volume(value.get_double())
+        elif name == "Fullscreen":
+            (self.win.fullscreen if value.get_boolean() else self.win.unfullscreen)()
+        return True     # Rate: only 1.0 is supported, other values are ignored as MPRIS allows
+
+    def on_call(self, _conn, _sender, _path, _iface, method, params, inv):
+        w = self.win
+        if method == "Raise":
+            w.present()
+        elif method == "Quit":
+            GLib.idle_add(w.close)
+        elif method == "Next":
+            w.step(1)
+        elif method == "Previous":
+            w.step(-1)
+        elif method == "Pause":
+            w.pause()
+        elif method == "Play":
+            w.play()
+        elif method == "PlayPause":
+            w.toggle_play()
+        elif method == "Stop":
+            w.stop()
+        elif method == "Seek":
+            if w.index >= 0:
+                w.seek_to(w.media.get_timestamp() + params.unpack()[0])
+        elif method == "SetPosition":
+            track, pos = params.unpack()
+            if track == self.trackid() and 0 <= pos <= max(w.duration_us(), 0):
+                w.seek_to(pos)
+        elif method == "OpenUri":
+            f = Gio.File.new_for_uri(params.unpack()[0])
+            if f.get_path():
+                w.open_files([f.get_path()])
+            else:
+                inv.return_dbus_error("org.mpris.MediaPlayer2.Player.Error",
+                                      "Only local files can be opened")
+                return
+        inv.return_value(None)
+
+
+# ---------------------------------------------------------------- the window
+class PlayerWindow(Adw.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title="CyberDeck Player")
+        self.set_default_size(1000, 640)
+        self.items, self.index = [], -1
+        self.info = {}                  # uri -> tags/art from the Discoverer (None while pending)
+        self.cues, self.cue_starts, self.subs_on, self.sub_path = [], [], True, None
+        self.mode = "empty"
+        self.want_play = False
+        self.stopped = True
+        self.hide_id = self.click_id = self.save_id = 0
+        self.in_bar = False
+        self.last_xy = None
+        self.last_sec = -1
+        self.mpris = None
+        self.disc = None
+        self.conf = load_conf()
+
+        self.gl_surface = None
+        self.media_ids = []
+        self.media = Gtk.MediaFile.new()     # empty until the first file; one stream per item
+        try:
+            self.vol_level = min(1.0, max(0.0, float(self.conf.get("volume", 0.8))))
+        except (TypeError, ValueError):
+            self.vol_level = 0.8
+        self.vol_muted = bool(self.conf.get("muted", False))
+
+        self.build()
+        self.actions()
+        self.connect("notify::fullscreened", self.on_fullscreen)
+        self.connect("realize", self.on_realize)
+        self.connect("close-request", self.on_close)
+        self.show_mode("empty")
+        self.on_volume()
+
+    # ----- ui
+    def build(self):
+        self.header = Adw.HeaderBar()
+        self.wtitle = Adw.WindowTitle(title="CyberDeck Player", subtitle="")
+        self.header.set_title_widget(self.wtitle)
+        ob = cdstyle.glyph_button(G["open"], "Open files (Ctrl+O)", self.open_dialog)
+        no_focus(ob)
+        self.header.pack_start(ob)
+
+        crumbbar = Gtk.Box(spacing=8)
+        crumbbar.add_css_class("cd-crumbbar")
+        self.crumb = cdstyle.crumb("cyberdeck://player/")
+        self.crumb.set_hexpand(True)
+        self.chip = cdstyle.label("", "cd-chip")
+        self.chip.set_visible(False)
+        crumbbar.append(self.crumb)
+        crumbbar.append(self.chip)
+
+        # pages: empty / video / audio
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE,
+                               transition_duration=150)
+        self.stack.add_named(self.build_empty(), "empty")
+        self.picture = Gtk.Picture(paintable=self.media, can_shrink=True,
+                                   content_fit=Gtk.ContentFit.CONTAIN, hexpand=True, vexpand=True)
+        stage = Gtk.GraphicsOffload(child=self.picture)
+        if hasattr(stage, "set_black_background"):
+            stage.set_black_background(True)
+        stage.add_css_class("cd-stage")
+        click = Gtk.GestureClick()
+        click.connect("pressed", self.on_stage_click)
+        stage.add_controller(click)
+        self.stack.add_named(stage, "video")
+        self.stack.add_named(self.build_audio(), "audio")
+
+        # over the picture: the subtitle line and the control bar
+        self.overlay = Gtk.Overlay(child=self.stack)
+        self.cue = cdstyle.label("", "cd-cue", wrap=True, justify=Gtk.Justification.CENTER,
+                                 halign=Gtk.Align.CENTER, valign=Gtk.Align.END)
+        self.cue.set_can_target(False)
+        self.cue.set_visible(False)
+        self.overlay.add_overlay(self.cue)
+        self.revealer = Gtk.Revealer(transition_type=Gtk.RevealerTransitionType.CROSSFADE,
+                                     transition_duration=250, valign=Gtk.Align.END,
+                                     child=self.build_controls())
+        self.overlay.add_overlay(self.revealer)
+        motion = Gtk.EventControllerMotion()
+        motion.connect("motion", self.on_motion)
+        self.overlay.add_controller(motion)
+
+        self.split = Adw.OverlaySplitView(content=self.overlay, sidebar=self.build_playlist(),
+                                          sidebar_position=Gtk.PackType.END, show_sidebar=False,
+                                          min_sidebar_width=240, max_sidebar_width=340)
+        self.split.connect("notify::show-sidebar", self.on_sidebar)
+
+        drop = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
+        drop.connect("drop", self.on_drop)
+        self.split.add_controller(drop)
+
+        self.toasts = Adw.ToastOverlay(child=self.split)
+        self.tv = Adw.ToolbarView(content=self.toasts)
+        self.tv.add_top_bar(self.header)
+        self.tv.add_top_bar(crumbbar)
+        self.set_content(self.tv)
+
+    def build_empty(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8,
+                      halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+        box.append(cdstyle.label(G["film"] + "  " + G["music"], "cd-empty-glyph"))
+        box.append(cdstyle.label("// NOTHING PLAYING", "cd-card-head"))
+        box.append(cdstyle.label("Open a video or music file, or drop files here.", "cd-sub"))
+        btn = Gtk.Button(label=G["open"] + "   Open…", halign=Gtk.Align.CENTER, margin_top=10)
+        btn.add_css_class("suggested-action")
+        btn.add_css_class("cd-open")
+        btn.connect("clicked", lambda *_a: self.open_dialog())
+        no_focus(btn)
+        box.append(btn)
+        box.append(cdstyle.label("Ctrl+O open · Space play · F fullscreen · L playlist",
+                                 "cd-mono cd-dim", margin_top=6))
+        return box
+
+    def build_audio(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, halign=Gtk.Align.CENTER,
+                      valign=Gtk.Align.CENTER, margin_bottom=84, margin_top=16,
+                      margin_start=24, margin_end=24)
+        self.art_frame = Gtk.Box(halign=Gtk.Align.CENTER, width_request=240, height_request=240)
+        self.art_frame.add_css_class("cd-np-art")
+        self.art_frame.set_overflow(Gtk.Overflow.HIDDEN)
+        self.art = Gtk.Picture(content_fit=Gtk.ContentFit.COVER, can_shrink=True,
+                               hexpand=True, vexpand=True)
+        self.art_glyph = cdstyle.glyph_icon(G["music"], 104, 238, "cd-np-glyph")
+        self.art_glyph.set_hexpand(True)
+        self.art_frame.append(self.art_glyph)
+        self.art_frame.append(self.art)
+        box.append(self.art_frame)
+        box.append(cdstyle.label("// NOW PLAYING", "cd-card-head", margin_top=14))
+        self.np_title = cdstyle.label("", "cd-np-title", wrap=True, justify=Gtk.Justification.CENTER,
+                                      max_width_chars=34)
+        self.np_artist = cdstyle.label("", "cd-np-artist", wrap=True,
+                                       justify=Gtk.Justification.CENTER, max_width_chars=40)
+        self.np_album = cdstyle.label("", "cd-dim", wrap=True, justify=Gtk.Justification.CENTER,
+                                      max_width_chars=40)
+        for w in (self.np_title, self.np_artist, self.np_album):
+            box.append(w)
+        return box
+
+    def build_controls(self):
+        bar = Gtk.Box(spacing=4)
+        bar.add_css_class("cd-osd")
+        bar.add_css_class("cd-ctl")
+        gb = cdstyle.glyph_button
+        self.b_prev = gb(G["skip_back"], "Previous (P)", lambda: self.step(-1))
+        self.b_play = gb(G["play"], "Play (Space)", self.toggle_play, "cd-play")
+        self.b_next = gb(G["skip_fwd"], "Next (N)", lambda: self.step(1))
+        self.t_pos = cdstyle.label("0:00", "cd-time", xalign=1)
+        self.seek = Gtk.Scale(orientation=Gtk.Orientation.HORIZONTAL, hexpand=True,
+                              draw_value=False, width_request=80)
+        self.seek.add_css_class("cd-scale")
+        self.seek.set_range(0, 1)
+        self.seek.connect("change-value", self.on_seek_drag)
+        self.t_dur = cdstyle.label("0:00", "cd-time", xalign=0)
+        self.b_mute = gb(G["volume"], "Mute (M)", self.toggle_mute)
+        self.vol = Gtk.Scale(orientation=Gtk.Orientation.HORIZONTAL, draw_value=False,
+                             width_request=90)
+        self.vol.add_css_class("cd-scale")
+        self.vol.set_range(0, 1)
+        self.vol.connect("change-value", lambda _s, _t, v: self.set_volume(v) or False)
+        self.b_cc = gb(G["cc"], "Subtitles (C)", self.toggle_subs)
+        self.b_list = gb(G["list"], "Playlist (L)", self.toggle_list)
+        self.b_fs = gb(G["fullscreen"], "Fullscreen (F)", self.toggle_fullscreen)
+        for w in (self.b_prev, self.b_play, self.b_next, self.t_pos, self.seek, self.t_dur,
+                  self.b_mute, self.vol, self.b_cc, self.b_list, self.b_fs):
+            bar.append(w)
+        no_focus(self.b_prev, self.b_play, self.b_next, self.seek, self.b_mute, self.vol,
+                  self.b_cc, self.b_list, self.b_fs)
+        m = Gtk.EventControllerMotion()
+        m.connect("enter", lambda *_a: setattr(self, "in_bar", True))
+        m.connect("leave", lambda *_a: setattr(self, "in_bar", False))
+        bar.add_controller(m)
+        return bar
+
+    def build_playlist(self):
+        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        side.add_css_class("cd-side")
+        head = Gtk.Box(spacing=8, margin_start=14, margin_end=8, margin_top=10, margin_bottom=6)
+        head.append(cdstyle.label("// PLAYLIST", "cd-card-head", hexpand=True, xalign=0))
+        self.pl_count = cdstyle.label("", "cd-chip")
+        head.append(self.pl_count)
+        side.append(head)
+        self.plist = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE,
+                                 activate_on_single_click=True)
+        self.plist.add_css_class("cd-list")
+        self.plist.connect("row-activated", lambda _l, row: self.play_index(row.get_index()))
+        no_focus(self.plist)
+        self.pl_scroll = Gtk.ScrolledWindow(child=self.plist, vexpand=True,
+                                            hscrollbar_policy=Gtk.PolicyType.NEVER)
+        side.append(self.pl_scroll)
+        return side
+
+    def actions(self):
+        app = self.get_application()
+        acts = {
+            "play-pause": (self.toggle_play, ["space", "k"]),
+            "back": (lambda: self.seek_rel(-SEEK_SMALL), ["Left"]),
+            "fwd": (lambda: self.seek_rel(SEEK_SMALL), ["Right"]),
+            "back-big": (lambda: self.seek_rel(-SEEK_BIG), ["<Shift>Left"]),
+            "fwd-big": (lambda: self.seek_rel(SEEK_BIG), ["<Shift>Right"]),
+            "vol-up": (lambda: self.set_volume(self.volume_value() + VOL_STEP, poke=True), ["Up"]),
+            "vol-down": (lambda: self.set_volume(self.volume_value() - VOL_STEP, poke=True), ["Down"]),
+            "mute": (self.toggle_mute, ["m"]),
+            "next": (lambda: self.step(1), ["n", "Page_Down"]),
+            "prev": (lambda: self.step(-1), ["p", "Page_Up"]),
+            "fullscreen": (self.toggle_fullscreen, ["f", "F11"]),
+            "escape": (self.on_escape, ["Escape"]),
+            "playlist": (self.toggle_list, ["l"]),
+            "subs": (self.toggle_subs, ["c"]),
+            "open": (self.open_dialog, ["<Control>o"]),
+        }
+        for name, (fn, keys) in acts.items():
+            a = Gio.SimpleAction.new(name, None)
+            a.connect("activate", lambda _a, _p, fn=fn: fn())
+            self.add_action(a)
+            app.set_accels_for_action(f"win.{name}", keys)
+        # arrows, Space and Page keys are also widget keys (focus moves, list scrolling):
+        # catch them before any widget does, so they always drive the player
+        self.capture = {(Gdk.KEY_Left, 0): "back", (Gdk.KEY_Right, 0): "fwd",
+                        (Gdk.KEY_Left, 1): "back-big", (Gdk.KEY_Right, 1): "fwd-big",
+                        (Gdk.KEY_Up, 0): "vol-up", (Gdk.KEY_Down, 0): "vol-down",
+                        (Gdk.KEY_space, 0): "play-pause", (Gdk.KEY_Page_Up, 0): "prev",
+                        (Gdk.KEY_Page_Down, 0): "next"}
+        keys = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE)
+        keys.connect("key-pressed", self.on_key)
+        self.add_controller(keys)
+
+    def on_key(self, _c, keyval, _code, state):
+        mods = state & Gtk.accelerator_get_default_mod_mask()
+        if mods & ~Gdk.ModifierType.SHIFT_MASK:
+            return False
+        name = self.capture.get((keyval, 1 if mods & Gdk.ModifierType.SHIFT_MASK else 0))
+        if name is None or isinstance(self.get_focus(), Gtk.Editable):
+            return False
+        self.activate_action(f"win.{name}", None)
+        return True
+
+    # ----- opening
+    def open_files(self, paths):
+        paths = [os.path.abspath(p) for p in paths if p and os.path.isfile(p)]
+        subs = [p for p in paths if ext_of(p) in SUB_EXT]
+        media = [p for p in paths if p not in subs and is_media(p)]
+        if subs and not media:
+            if self.mode == "video":
+                self.load_subs(subs[0], announce=True)
+            else:
+                self.toast("Open a video first, then drop the subtitles on it")
+            return
+        if not media:
+            if paths:
+                self.toast("Not a video or music file")
+            return
+        items = folder_playlist(media[0]) if len(media) == 1 else media
+        if not self.get_mapped():   # first file: a window that suits it
+            if ext_of(media[0]) in AUDIO_EXT:
+                self.set_default_size(560, 640)
+        self.items = items
+        self.fill_playlist()
+        self.play_index(items.index(media[0]))
+
+    def open_dialog(self):
+        d = Gtk.FileDialog(title="Open media", modal=True)
+        f_media = Gtk.FileFilter(name="Video and music")
+        for m in MIME_TYPES:
+            f_media.add_mime_type(m)
+        f_all = Gtk.FileFilter(name="All files")
+        f_all.add_pattern("*")
+        filters = Gio.ListStore.new(Gtk.FileFilter)
+        filters.append(f_media)
+        filters.append(f_all)
+        d.set_filters(filters)
+        d.set_default_filter(f_media)
+        if 0 <= self.index < len(self.items):
+            d.set_initial_folder(Gio.File.new_for_path(os.path.dirname(self.items[self.index])))
+        else:
+            vids = os.path.join(cdstyle.HOME, "Videos")
+            if os.path.isdir(vids):
+                d.set_initial_folder(Gio.File.new_for_path(vids))
+        d.open_multiple(self, None, self.on_dialog_done)
+
+    def on_dialog_done(self, d, res):
+        try:
+            files = d.open_multiple_finish(res)
+        except GLib.Error:
+            return  # cancelled
+        self.open_files([files.get_item(i).get_path() for i in range(files.get_n_items())])
+
+    def on_drop(self, _t, value, _x, _y):
+        self.open_files([f.get_path() for f in value.get_files() if f.get_path()])
+        return True
+
+    def fill_playlist(self):
+        self.plist.remove_all()
+        for i, p in enumerate(self.items):
+            row = Gtk.ListBoxRow()
+            no_focus(row)
+            box = Gtk.Box(spacing=8, margin_top=5, margin_bottom=5, margin_start=6, margin_end=6)
+            box.append(cdstyle.label(f"{i + 1:02d}", "cd-pl-num", xalign=1))
+            box.append(cdstyle.label(G["music"] if ext_of(p) in AUDIO_EXT else G["film"], "cd-g"))
+            box.append(cdstyle.label(os.path.basename(p), "cd-pl-name", xalign=0, hexpand=True,
+                                     ellipsize=3, tooltip_text=cdstyle.pretty_path(p)))
+            row.set_child(box)
+            self.plist.append(row)
+        self.pl_count.set_label(f"{len(self.items)} item" + ("" if len(self.items) == 1 else "s"))
+
+    # ----- playing
+    def play_index(self, i, autoplay=True):
+        if not 0 <= i < len(self.items):
+            return
+        if self.index >= 0 and (row := self.plist.get_row_at_index(self.index)):
+            row.remove_css_class("cd-now")
+        self.index = i
+        path = self.items[i]
+        self.want_play, self.stopped = autoplay, False
+        self.last_sec = -1
+        self.new_media(Gio.File.new_for_path(path))
+        self.media.set_volume(self.vol_level)
+        self.media.set_muted(self.vol_muted)
+        row =self.plist.get_row_at_index(i)
+        if row:
+            row.add_css_class("cd-now")
+            self.plist.select_row(row)
+        self.show_mode("audio" if ext_of(path) in AUDIO_EXT else "video")
+        self.cues, self.cue_starts, self.sub_path = [], [], None
+        sp = find_subs(path) if self.mode == "video" else None
+        if sp:
+            self.load_subs(sp)
+        self.update_cue(0)
+        self.update_titles()
+        self.discover(path)
+        self.seek.set_range(0, 1)
+        self.seek.set_value(0)
+        self.t_pos.set_label("0:00")
+        self.t_dur.set_label("0:00")
+        self.update_buttons()
+        self.poke()
+
+    def new_media(self, gfile):
+        """A fresh stream for each item: reusing one Gtk.MediaFile with set_file() left the
+        next file unprepared (it never started and kept the old length)."""
+        old = self.media
+        for i in self.media_ids:
+            old.disconnect(i)
+        if old.is_prepared():
+            old.pause()
+        old.clear()
+        if self.gl_surface is not None:
+            old.unrealize(self.gl_surface)
+        m = Gtk.MediaFile.new_for_file(gfile)
+        m.set_loop(False)
+        self.media_ids = [m.connect(f"notify::{prop}", fn) for prop, fn in (
+            ("playing", self.on_playing), ("timestamp", self.on_time),
+            ("duration", self.on_duration), ("prepared", self.on_prepared),
+            ("ended", self.on_ended), ("error", self.on_error))]
+        if self.gl_surface is not None:
+            m.realize(self.gl_surface)
+        self.media = m
+        self.picture.set_paintable(m)
+
+    def step(self, d):
+        if self.index < 0:
+            return
+        if d < 0 and self.media.get_timestamp() > 3_000_000:
+            self.seek_to(0)         # like most players: Previous first goes back to the start
+            return
+        j = self.index + d
+        if 0 <= j < len(self.items):
+            self.play_index(j)
+
+    def play(self):
+        if self.index < 0:
+            return
+        self.stopped = False
+        if not self.media.is_prepared():
+            self.want_play = True
+            return
+        if self.media.get_ended():
+            self.media.seek(0)
+        self.media.play()
+
+    def pause(self):
+        self.want_play = False
+        self.media.pause()
+
+    def toggle_play(self):
+        if self.index < 0:
+            self.open_dialog()
+        elif self.media.get_playing() or (self.want_play and not self.media.is_prepared()):
+            self.pause()
+        else:
+            self.play()
+        self.poke()
+
+    def stop(self):
+        if self.index < 0:
+            return
+        self.pause()
+        self.stopped = True
+        if self.media.is_prepared():
+            self.seek_to(0)
+        self.changed()
+
+    def duration_us(self):
+        d = self.media.get_duration() if self.media.is_prepared() else 0
+        if d <= 0 and self.index >= 0:
+            d = (self.cur_info() or {}).get("duration", 0)
+        return d
+
+    def seek_to(self, us):
+        if self.index < 0 or not self.media.is_prepared() or not self.media.is_seekable():
+            return
+        dur = self.media.get_duration()
+        us = max(0, min(int(us), dur - 1000 if dur > 0 else int(us)))
+        self.media.seek(us)
+        self.update_cue(us)
+        if self.mpris:
+            self.mpris.seeked(us)
+
+    def seek_rel(self, sec):
+        if self.index >= 0:
+            self.seek_to(self.media.get_timestamp() + sec * 1_000_000)
+            self.poke()
+
+    def on_seek_drag(self, _scale, _scroll, value):
+        self.seek_to(value * 1_000_000)
+        return False
+
+    # ----- volume
+    def volume_value(self):
+        return 0.0 if self.vol_muted else self.vol_level
+
+    def set_volume(self, v, poke=False):
+        self.vol_level = min(1.0, max(0.0, v))
+        if self.vol_level > 0:
+            self.vol_muted = False
+        self.apply_volume()
+        if poke:
+            self.poke()
+
+    def toggle_mute(self):
+        self.vol_muted = not self.vol_muted
+        self.apply_volume()
+        self.poke()
+
+    def apply_volume(self):
+        """The stream only takes a volume once a file is open (before that GStreamer has no player)."""
+        if self.index >= 0:
+            self.media.set_volume(self.vol_level)
+            self.media.set_muted(self.vol_muted)
+        self.on_volume()
+
+    def on_volume(self):
+        v, muted = self.vol_level, self.vol_muted
+        self.vol.set_value(0 if muted else v)
+        g = G["mute"] if muted or v == 0 else G["volume_low"] if v < 0.5 else G["volume"]
+        cdstyle.set_glyph(self.b_mute, g)
+        self.b_mute.set_tooltip_text(("Unmute" if muted else "Mute") + f" (M) · {round(v * 100)}%")
+        self.conf["volume"], self.conf["muted"] = round(v, 3), muted
+        if self.save_id:
+            GLib.source_remove(self.save_id)
+        self.save_id = GLib.timeout_add(600, self._save)
+        self.changed()
+
+    def _save(self):
+        self.save_id = 0
+        save_conf(self.conf)
+        return False
+
+    # ----- media notifications
+    def on_prepared(self, *_a):
+        if not self.media.is_prepared():
+            return
+        self.media.set_volume(self.vol_level)
+        self.media.set_muted(self.vol_muted)
+        self.on_duration()
+        if self.media.has_video():
+            self.show_mode("video")
+            w, h = self.picture.get_paintable().get_intrinsic_width(), \
+                self.picture.get_paintable().get_intrinsic_height()
+            self.chip.set_label(f"{ext_of(self.items[self.index])[1:].upper()} · {w}×{h}"
+                                if w and h else ext_of(self.items[self.index])[1:].upper())
+        elif self.media.has_audio():
+            self.show_mode("audio")
+        if self.want_play:
+            self.want_play = False
+            self.media.play()
+        self.update_buttons()
+        self.changed()
+
+    def on_duration(self, *_a):
+        d = self.media.get_duration()
+        if d > 0:
+            self.seek.set_range(0, d / 1_000_000)
+            self.t_dur.set_label(fmt_time(d))
+        self.changed()
+
+    def on_time(self, *_a):
+        t = self.media.get_timestamp()
+        self.seek.set_value(t / 1_000_000)
+        sec = t // 1_000_000
+        if sec != self.last_sec:
+            self.last_sec = sec
+            self.t_pos.set_label(fmt_time(t))
+        self.update_cue(t)
+
+    def on_playing(self, *_a):
+        playing = self.media.get_playing()
+        cdstyle.set_glyph(self.b_play, G["pause"] if playing else G["play"])
+        self.b_play.set_tooltip_text("Pause (Space)" if playing else "Play (Space)")
+        if playing:
+            self.stopped = False
+        self.poke()
+        self.changed()
+
+    def on_ended(self, *_a):
+        if not self.media.get_ended():
+            return
+        if self.index < len(self.items) - 1:
+            GLib.idle_add(lambda: self.play_index(self.index + 1) and False)
+        else:
+            self.stopped = True
+            self.poke()
+            self.changed()
+
+    def on_error(self, *_a):
+        err = self.media.get_error()
+        if err and self.index >= 0:
+            self.toast(f"Can't play {os.path.basename(self.items[self.index])}: {err.message}")
+            self.stopped = True
+            self.changed()
+
+    def status(self):
+        if self.index < 0 or self.stopped:
+            return "Stopped"
+        if self.media.get_playing() or (self.want_play and not self.media.is_prepared()):
+            return "Playing"
+        return "Paused"
+
+    def changed(self):
+        if self.mpris:
+            self.mpris.update()
+
+    # ----- tags and cover art (GStreamer Discoverer)
+    def discover(self, path):
+        uri = Gio.File.new_for_path(path).get_uri()
+        if not HAVE_GST or uri in self.info:
+            return
+        try:
+            if self.disc is None:
+                self.disc = GstPbutils.Discoverer.new(8 * Gst.SECOND)
+                self.disc.connect("discovered", self.on_discovered)
+                self.disc.start()
+            self.info[uri] = None
+            self.disc.discover_uri_async(uri)
+        except GLib.Error:
+            self.disc = None
+
+    def on_discovered(self, _disc, info, _err):
+        try:
+            uri = info.get_uri()
+        except Exception:  # noqa: BLE001
+            return
+        d = {"title": "", "artist": "", "album": "", "art": "", "texture": None,
+             "duration": max(0, (info.get_duration() or 0) // 1000)}
+        with warnings.catch_warnings():   # get_tags() is deprecated in GStreamer 1.28, still fine
+            warnings.simplefilter("ignore", DeprecationWarning)
+            tags = info.get_tags()
+        if tags:
+            for key in ("title", "artist", "album"):
+                ok, val = tags.get_string(key)
+                if ok and val:
+                    d[key] = val.strip()
+            for key in ("image", "preview-image"):
+                ok, sample = tags.get_sample(key)
+                if ok and sample:
+                    self.load_art(uri, sample, d)
+                    break
+        self.info[uri] = d
+        if self.index >= 0 and Gio.File.new_for_path(self.items[self.index]).get_uri() == uri:
+            self.update_titles()
+            self.changed()
+
+    def load_art(self, uri, sample, d):
+        try:
+            buf = sample.get_buffer()
+            data = buf.extract_dup(0, buf.get_size())
+            caps = sample.get_caps()
+            kind = caps.get_structure(0).get_name() if caps and caps.get_size() else ""
+            d["texture"] = Gdk.Texture.new_from_bytes(GLib.Bytes.new(data))
+            ext = ".png" if "png" in kind else ".jpg"
+            os.makedirs(CACHE, exist_ok=True)
+            p = os.path.join(CACHE, hashlib.sha1(uri.encode()).hexdigest()[:20] + ext)
+            if not os.path.exists(p):
+                with open(p, "wb") as f:
+                    f.write(data)
+            d["art"] = p
+        except (GLib.Error, OSError, TypeError, ValueError):
+            pass
+
+    def cur_info(self):
+        if self.index < 0:
+            return None
+        return self.info.get(Gio.File.new_for_path(self.items[self.index]).get_uri())
+
+    def meta(self):
+        path = self.items[self.index]
+        i = self.cur_info() or {}
+        return {"title": i.get("title") or os.path.splitext(os.path.basename(path))[0],
+                "artist": i.get("artist", ""), "album": i.get("album", ""),
+                "art": i.get("art", ""), "texture": i.get("texture")}
+
+    # ----- views
+    def show_mode(self, mode):
+        self.mode = mode
+        self.stack.set_visible_child_name(mode)
+        self.b_cc.set_visible(mode == "video")
+        self.b_fs.set_visible(mode == "video")
+        self.revealer.set_visible(mode != "empty")
+        if mode != "video":
+            self.cue.set_visible(False)
+            self.overlay.set_cursor(None)
+            self.revealer.set_reveal_child(mode == "audio")
+        self.chip.set_visible(mode != "empty")
+
+    def update_titles(self):
+        if self.index < 0:
+            return
+        path = self.items[self.index]
+        name = os.path.basename(path)
+        m = self.meta()
+        self.set_title(f"{name} — CyberDeck Player")
+        self.wtitle.set_title(m["title"] if ext_of(path) in AUDIO_EXT else name)
+        self.wtitle.set_subtitle(f"{self.index + 1} / {len(self.items)}"
+                                 + (f" · {m['artist']}" if m["artist"] else ""))
+        self.crumb.set_label("cyberdeck://player/" + cdstyle.pretty_path(path).lstrip("/"))
+        if self.mode != "video" or not self.media.is_prepared():
+            self.chip.set_label(ext_of(path)[1:].upper())
+        self.np_title.set_label(m["title"])
+        self.np_artist.set_label(m["artist"] or "Unknown artist")
+        self.np_album.set_label(m["album"])
+        self.np_album.set_visible(bool(m["album"]))
+        self.art.set_paintable(m["texture"])
+        self.art.set_visible(m["texture"] is not None)
+        self.art_glyph.set_visible(m["texture"] is None)
+
+    def update_buttons(self):
+        has = self.index >= 0
+        self.b_prev.set_sensitive(has)
+        self.b_next.set_sensitive(has and self.index < len(self.items) - 1)
+        self.b_cc.set_tooltip_text("Subtitles (C): " + (
+            os.path.basename(self.sub_path) if self.sub_path else "none found"))
+        on = bool(self.cues) and self.subs_on
+        (self.b_cc.add_css_class if on else self.b_cc.remove_css_class)("cd-on")
+        self.b_cc.set_opacity(1.0 if self.cues else 0.45)
+
+    # ----- controls auto-hide (video only)
+    def poke(self):
+        if self.mode == "empty":
+            return
+        self.revealer.set_reveal_child(True)
+        self.overlay.set_cursor(None)
+        self.cue.set_margin_bottom(84)
+        if self.hide_id:
+            GLib.source_remove(self.hide_id)
+        self.hide_id = GLib.timeout_add(HIDE_MS, self._auto_hide)
+
+    def _auto_hide(self):
+        self.hide_id = 0
+        if self.mode == "video" and self.media.get_playing() and not self.in_bar:
+            self.revealer.set_reveal_child(False)
+            self.overlay.set_cursor_from_name("none")
+            self.cue.set_margin_bottom(36)
+        return False
+
+    def on_motion(self, _c, x, y):
+        if self.last_xy and abs(self.last_xy[0] - x) < 1 and abs(self.last_xy[1] - y) < 1:
+            return
+        self.last_xy = (x, y)
+        self.poke()
+
+    def on_stage_click(self, gesture, n, _x, _y):
+        if gesture.get_current_button() != 1:
+            return
+        if n == 1:
+            if self.click_id:
+                GLib.source_remove(self.click_id)
+            self.click_id = GLib.timeout_add(260, self._single_click)
+        elif n == 2:
+            if self.click_id:
+                GLib.source_remove(self.click_id)
+                self.click_id = 0
+            self.toggle_fullscreen()
+
+    def _single_click(self):
+        self.click_id = 0
+        self.toggle_play()
+        return False
+
+    # ----- subtitles
+    def load_subs(self, path, announce=False):
+        cues = parse_subs(path)
+        if not cues:
+            if announce:
+                self.toast(f"No subtitles could be read from {os.path.basename(path)}")
+            return
+        self.cues, self.cue_starts, self.sub_path = cues, [c[0] for c in cues], path
+        self.subs_on = True
+        if announce:
+            self.toast(f"Subtitles: {os.path.basename(path)}")
+        self.update_cue(self.media.get_timestamp())
+        self.update_buttons()
+
+    def update_cue(self, t):
+        text = ""
+        if self.cues and self.subs_on and self.mode == "video":
+            i = bisect.bisect_right(self.cue_starts, t) - 1
+            while i >= 0 and t - self.cues[i][0] < 30_000_000:   # overlapping cues
+                if t < self.cues[i][1]:
+                    text = self.cues[i][2] if not text else self.cues[i][2] + "\n" + text
+                i -= 1
+        if text != self.cue.get_label():
+            self.cue.set_label(text)
+        self.cue.set_visible(bool(text))
+
+    def toggle_subs(self):
+        if self.mode != "video":
+            return
+        if not self.cues:
+            self.toast("No subtitles: put a .srt or .vtt with the video's name next to it, "
+                       "or drop one on the window")
+            return
+        self.subs_on = not self.subs_on
+        self.update_cue(self.media.get_timestamp())
+        self.update_buttons()
+        self.toast("Subtitles on" if self.subs_on else "Subtitles off")
+
+    # ----- playlist, fullscreen
+    def toggle_list(self):
+        self.split.set_show_sidebar(not self.split.get_show_sidebar())
+
+    def on_sidebar(self, *_a):
+        on = self.split.get_show_sidebar()
+        (self.b_list.add_css_class if on else self.b_list.remove_css_class)("cd-on")
+        if on:
+            GLib.timeout_add(250, self.scroll_to_current)
+
+    def scroll_to_current(self):
+        """Bring the playing item into view in the playlist."""
+        row = self.plist.get_row_at_index(self.index) if self.index >= 0 else None
+        if row is not None:
+            ok, rect = row.compute_bounds(self.plist)
+            adj = self.pl_scroll.get_vadjustment()
+            if ok and not adj.get_value() <= rect.origin.y <= adj.get_value() + \
+                    adj.get_page_size() - rect.size.height:
+                adj.set_value(rect.origin.y - adj.get_page_size() / 3)
+        return False
+
+    def toggle_fullscreen(self):
+        if self.mode != "video" and not self.is_fullscreen():
+            return
+        (self.unfullscreen if self.is_fullscreen() else self.fullscreen)()
+
+    def on_fullscreen(self, *_a):
+        fs = self.is_fullscreen()
+        self.tv.set_reveal_top_bars(not fs)
+        cdstyle.set_glyph(self.b_fs, G["unfit"] if fs else G["fullscreen"])
+        self.b_fs.set_tooltip_text("Leave fullscreen (F / Esc)" if fs else "Fullscreen (F)")
+        self.poke()
+        self.changed()
+
+    def on_escape(self):
+        if self.is_fullscreen():
+            self.unfullscreen()
+        elif self.split.get_show_sidebar():
+            self.split.set_show_sidebar(False)
+
+    def toast(self, text):
+        self.toasts.add_toast(Adw.Toast(title=GLib.markup_escape_text(text), timeout=3))
+
+    # ----- life cycle
+    def on_realize(self, *_a):
+        # A GL context lets GStreamer hand frames to the GPU renderer directly. With the
+        # software (cairo) renderer they would only be copied back, so keep them in memory.
+        if os.environ.get("GSK_RENDERER", "").lower() == "cairo":
+            return
+        surface = self.get_surface()
+        if surface:
+            self.gl_surface = surface
+            self.media.realize(surface)
+
+    def on_close(self, *_a):
+        self.shutdown_media()
+        return False
+
+    def shutdown_media(self):
+        if self.save_id:
+            GLib.source_remove(self.save_id)
+            self.save_id = 0
+            save_conf(self.conf)
+        self.media.pause()
+        self.media.clear()
+        if self.disc is not None:
+            self.disc.stop()
+            self.disc = None
+        if self.mpris:
+            self.mpris.close()
+            self.mpris = None
+
+
+class App(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_OPEN)
+        self.win = None
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        GLib.set_application_name("CyberDeck Player")
+        cdstyle.setup(APP_CSS)
+        q = Gio.SimpleAction.new("quit", None)
+        q.connect("activate", lambda *_a: self.win.close() if self.win else self.quit())
+        self.add_action(q)
+        self.set_accels_for_action("app.quit", ["<Control>q"])
+
+    def window(self):
+        if self.win is None:
+            self.win = PlayerWindow(self)
+            conn = self.get_dbus_connection()
+            if conn is not None:
+                try:
+                    self.win.mpris = Mpris(self.win, conn)
+                except GLib.Error as e:
+                    print("cyberdeck-player: MPRIS not available:", e.message, file=sys.stderr)
+        return self.win
+
+    def do_activate(self):
+        self.window().present()
+
+    def do_open(self, files, _n, _hint):
+        w = self.window()
+        w.open_files([f.get_path() for f in files if f.get_path()])
+        w.present()
+
+
+if __name__ == "__main__":
+    sys.exit(App().run(sys.argv))
