@@ -1,0 +1,7 @@
+[Desktop Entry]
+# CyberDeck live USB: boots straight into the installer. The installer removes this file.
+Name=CyberDeck OS installer
+Comment=Install CyberDeck OS
+Exec=/usr/local/share/cyberdeck-installer/session
+Type=Application
+DesktopNames=CyberDeck-Installer

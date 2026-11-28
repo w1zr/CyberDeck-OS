@@ -9,9 +9,14 @@ WORK="${WORK:-/var/tmp/cyberdeck-arch}"
 LOG=/var/tmp/cyberdeck-arch-build.log
 [[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
 mkdir -p "$WORK" "$REPO/out"
+# Local build options (git-ignored, optional): e.g. LIVE_MODE=desktop for test builds whose live
+# USB keeps the full desktop. Releases use the defaults (LIVE_MODE=installer).
+# shellcheck disable=SC1091
+[ -f "$REPO/arch/local.conf" ] && . "$REPO/arch/local.conf"
+LIVE_MODE="${LIVE_MODE:-installer}"
 podman pull -q docker.io/library/archlinux:latest >/dev/null
 # --privileged: mkarchiso needs to bind-mount and chroot while building the image.
-podman run --rm --privileged \
+podman run --rm --privileged -e LIVE_MODE="$LIVE_MODE" \
     -v "$REPO":/src:ro -v "$WORK":/work -v "$REPO/out":/out \
     docker.io/library/archlinux:latest \
     bash /src/arch/build-in-container.sh 2>&1 | tee "$LOG"

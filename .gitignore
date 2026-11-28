@@ -12,3 +12,5 @@ CLAUDE.local.md
 *-BACKUP.asc
 *.gpg
 *.key
+# never commit local build options
+arch/local.conf

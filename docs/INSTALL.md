@@ -1,8 +1,8 @@
 # Installing CyberDeck OS
 
 CyberDeck OS is a free Linux system built on **Arch Linux** with the **Hyprland** desktop. You
-start it from a USB stick first (nothing on your computer changes), try it, and install it if
-you like it. This guide goes step by step; it takes about 30 minutes.
+start it from a USB stick, which opens the CyberDeck installer (nothing on your computer changes
+until you confirm the install). This guide goes step by step; it takes about 30 minutes.
 
 Contents: [What you need](#what-you-need) · [1. Download](#1-download) ·
 [2. Check the download](#2-check-the-download) · [3. Make the USB stick](#3-make-the-usb-stick) ·
@@ -85,12 +85,15 @@ Pick one tool. Each one erases the stick.
 3. In CyberDeck's boot menu choose **CyberDeck OS (x86_64, UEFI)** (older PCs show a BIOS menu
    with the same name).
 
-The live desktop starts on its own and runs from the stick. Nothing is installed yet: look
-around, try the apps and the Settings (Super+I). Changes you make here are lost when you
-restart.
+The CyberDeck installer opens on its own and runs from the stick. Nothing is installed yet.
+The bar under the installer has:
+- **Command prompt** (or press **Super+C**, Super is the Windows key): a terminal, for checking
+  disks (`lsblk`), the network (`ip a`) or anything else before installing. Type `exit` to close it.
+- **Restart** and **Shut down**: click twice (the first click asks you to confirm).
+- **Open the installer**: shows up if you closed the installer with Cancel.
 
 ## 5. Install
-1. Click **Install** in the top bar (or find **Install CyberDeck OS** in the menu, Super+Space).
+1. The installer is already open (if you closed it, click **Open the installer** in the bar).
 2. **Welcome, Location, Keyboard**: choose your language, time zone (CyberDeck guesses it from
    your network) and keyboard layout. Type in the test box to check the keyboard.
 3. **Partitions** - where CyberDeck goes:

@@ -58,6 +58,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("cyberdeck-bluetooth-agent")     -- Bluetooth pairing codes, asked in the Bluetooth panel
     -- XWayland sometimes never comes up at login; this notices and restarts it so X11 apps open
     hl.exec_cmd("/usr/local/lib/cyberdeck/xwayland-check")
+    -- virtual machines: the screen follows the VM window's size (exits at once on real hardware)
+    hl.exec_cmd("/usr/local/lib/cyberdeck/vm-resize")
 end)
 
 ---------------- look ----------------

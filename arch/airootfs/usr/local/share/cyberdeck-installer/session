@@ -1,0 +1,4 @@
+#!/bin/sh
+# CyberDeck installer session (live USB only): Hyprland, through its watchdog like the normal
+# session, with the installer's own config.
+exec start-hyprland -- --config /usr/local/share/cyberdeck-installer/hyprland.lua

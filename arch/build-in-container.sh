@@ -71,6 +71,15 @@ rm -rf "$P/airootfs/etc/systemd/system/multi-user.target.wants/sshd.service" \
        "$P/airootfs/etc/systemd/system/sysinit.target.wants/systemd-time-wait-sync.service"
 # (time-wait-sync holds boot until the clock is synced: 35 s measured on the installed system.)
 cp -a /src/arch/airootfs/. "$P/airootfs/"
+# What the live USB boots into. Releases: the installer only (LIVE_MODE=installer, the default).
+# Test builds can keep the full live desktop: LIVE_MODE=desktop in arch/local.conf (git-ignored).
+LIVE_MODE="${LIVE_MODE:-installer}"
+case "$LIVE_MODE" in
+    installer) ;;
+    desktop) sed -i 's/^Session=.*/Session=hyprland.desktop/' "$P/airootfs/etc/sddm.conf.d/cyberdeck.conf" ;;
+    *) echo "LIVE_MODE must be installer or desktop, not '$LIVE_MODE'" >&2; exit 1 ;;
+esac
+log "Live USB boots into: $LIVE_MODE"
 # files the cyberdeck-desktop package owns are installed by pacman (so updates can replace them),
 # not copied in; their permission lines go too
 while IFS= read -r rel; do rm -f "$P/airootfs/$rel"; done < /work/desktop-files.txt
@@ -202,11 +211,13 @@ for d in $(tar -tzf /work/repo/cyberdeck.db.tar.gz | sed -n 's|/$||p'); do
 done
 cp /work/repo/cyberdeck.db.tar.gz /out/repo/
 ( cd /work/iso && sha256sum "$ISO" > "$ISO.sha256" )
-if cp -f "/work/iso/$ISO" "/work/iso/$ISO.sha256" /out/ 2>/dev/null; then
+echo "$LIVE_MODE" > "/work/iso/$ISO.livemode"       # arch/release.sh only publishes "installer"
+if cp -f "/work/iso/$ISO" "/work/iso/$ISO.sha256" "/work/iso/$ISO.livemode" /out/ 2>/dev/null; then
     log "Done: $(ls -lh "/out/$ISO" | awk '{print $5, $9}')"
 else
     stamp=$(date +%H%M)
     cp -f "/work/iso/$ISO" "/out/${ISO%.iso}-$stamp.iso"
     ( cd /out && sha256sum "${ISO%.iso}-$stamp.iso" > "${ISO%.iso}-$stamp.iso.sha256" )
+    echo "$LIVE_MODE" > "/out/${ISO%.iso}-$stamp.iso.livemode"
     log "out/$ISO is in use (attached to a VM?); wrote out/${ISO%.iso}-$stamp.iso instead"
 fi

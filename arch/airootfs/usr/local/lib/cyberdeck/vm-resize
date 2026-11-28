@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Virtual machines: the CyberDeck screen follows the VM window's size.
+
+VirtualBox (and VMware, QEMU) tell the guest's graphics driver the new size whenever the VM
+window is resized, but Hyprland only picks a screen mode once, so the desktop stayed at the
+size it booted with (often 1280x800). Started by Hyprland in VMs only (the desktop and the live
+USB's installer); on real hardware it exits at once. It listens for the driver's "display
+changed" events and sets each screen to the size the driver now prefers, keeping its scale.
+"""
+import glob
+import json
+import subprocess
+import sys
+import time
+
+
+def hypr(*args):
+    try:
+        return subprocess.run(["hyprctl", *args], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def preferred(name):
+    """The size the driver prefers for this connector now, e.g. '1600x900'."""
+    for path in glob.glob(f"/sys/class/drm/card*-{name}/modes"):
+        try:
+            with open(path) as f:
+                first = f.readline().strip()
+            if first:
+                return first
+        except OSError:
+            pass
+    return None
+
+
+def follow():
+    try:
+        monitors = json.loads(hypr("monitors", "-j") or "[]")
+    except ValueError:
+        return
+    for m in monitors:
+        want = preferred(m["name"])
+        if not want or want == f'{m["width"]}x{m["height"]}':
+            continue
+        scale = m.get("scale", 1) or 1
+        hypr("eval", 'hl.monitor({ output = "%s", mode = "%s", position = "auto", scale = %s })'
+             % (m["name"], want, scale))
+        print(f"cyberdeck-vm-resize: {m['name']} {m['width']}x{m['height']} -> {want}", flush=True)
+
+
+def main():
+    virt = subprocess.run(["systemd-detect-virt", "--vm"], capture_output=True, text=True).stdout.strip()
+    if virt in ("", "none"):
+        return 0
+    time.sleep(3)              # the VM's guest tools often send the window size just after login
+    follow()
+    mon = subprocess.Popen(["udevadm", "monitor", "--kernel", "--subsystem-match=drm"],
+                           stdout=subprocess.PIPE, text=True)
+    for line in mon.stdout:
+        if " change " in line:
+            time.sleep(0.4)    # a window drag sends several sizes; settle on the last one
+            follow()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

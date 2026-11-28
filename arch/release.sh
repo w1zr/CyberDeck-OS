@@ -66,6 +66,10 @@ iso)
     iso="$OUT/cyberdeck-os-$VERSION-x86_64.iso"
     [ -f "$iso" ] && [ -f "$iso.sha256" ] || die "no $iso (+ .sha256): build first"
     ( cd "$OUT" && sha256sum -c "$(basename "$iso").sha256" ) || die "the ISO doesn't match its checksum"
+    # only release builds: a live USB that boots straight into the installer (not a test build
+    # made with LIVE_MODE=desktop in arch/local.conf)
+    [ "$(cat "$iso.livemode" 2>/dev/null)" = installer ] \
+        || die "this ISO is a test build (live mode: $(cat "$iso.livemode" 2>/dev/null || echo unknown)); rebuild without LIVE_MODE=desktop"
     size=$(stat -c %s "$iso")
     [ "$size" -lt 2147483648 ] || die "the ISO is over GitHub's 2 GB limit per file"
     tag="v$VERSION.$(date +%Y%m%d)"

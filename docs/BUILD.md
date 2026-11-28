@@ -11,6 +11,12 @@ The log goes to `/var/tmp/cyberdeck-arch-build.log` in WSL; work happens in
 `/var/tmp/cyberdeck-arch`. The ISO and its `.sha256` land in `out/`. If a VM has the old ISO
 open, the build writes a timestamped copy next to it instead of failing.
 
+What the live USB boots into: release ISOs open the installer only (with a command prompt,
+Super+C, plus Restart and Shut down). For testing, a build can keep the full live desktop with
+its Install button: copy `arch/local.conf.example` to `arch/local.conf` (git-ignored) and set
+`LIVE_MODE=desktop`. The build writes the mode to `out/<iso>.livemode`, and `arch/release.sh iso`
+refuses to publish a `desktop` build.
+
 ## How the image is made (`arch/`)
 - `build.sh` starts `docker.io/library/archlinux` with podman and runs `build-in-container.sh`.
 - `build-packages.sh` builds the software Arch doesn't package from its official upstream source
