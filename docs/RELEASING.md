@@ -42,6 +42,10 @@ Never put that file in the repository or upload it anywhere.
 2. Build (WSL, about 20 minutes):
    `wsl -u root -e bash "/mnt/c/CyberDeck OS/arch/build.sh"`.
    This makes `out/cyberdeck-os-VERSION-x86_64.iso` (+ `.sha256`) and `out/repo/` (the packages).
+   If your `arch/local.conf` says `LIVE_MODE=desktop`, or a VM is using `out/`'s ISO, build the
+   release into its own folder instead and publish from there:
+   `wsl -u root -e env LIVE_MODE=installer "OUTDIR=/mnt/c/CyberDeck OS/out/release" bash "/mnt/c/CyberDeck OS/arch/build.sh"`,
+   then `OUT=out/release arch/release.sh repo` and `OUT=out/release arch/release.sh iso`.
 3. Test the ISO in the VM (boot, desktop, Settings, the installer up to its summary page).
 4. Publish, in Git Bash:
 

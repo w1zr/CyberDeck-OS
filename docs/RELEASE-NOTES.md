@@ -1,28 +1,38 @@
-# CyberDeck OS 0.3
+# CyberDeck OS 0.3 (28 November 2026 update)
 
-The first public CyberDeck OS: Arch Linux with the Hyprland desktop, set up and styled, with a
-graphical installer.
+Arch Linux with the Hyprland desktop, set up and styled, with a graphical installer.
 
 **Download** `cyberdeck-os-0.3-x86_64.iso` and `cyberdeck-os-0.3-x86_64.iso.sha256` below, check
 it and write it to a USB stick: the step-by-step guide is in
 [docs/INSTALL.md](https://github.com/w1zr/CyberDeck-OS/blob/main/docs/INSTALL.md).
-Secure Boot must be off.
+Secure Boot must be off. Already installed? You get the desktop changes below with your next
+update (Settings > Updates); no reinstall needed.
 
-## What's in it
-- The island bar with a **dynamic island** (volume and music cards), the dock (tinted icons,
-  hover to reveal), desktop widgets, the CyberDeck Menu (Super+Space), overview (Super+Tab),
-  wallpaper picker (Super+W), lock and sign-in screens with animations.
-- CyberDeck's own **notifications** (popups with actions, Do not disturb, history grouped by
-  app), **quick settings** (Super+N or the bell: Wi-Fi, Bluetooth, Night light, volume,
-  brightness, now playing) and **password dialog** for admin actions.
-- **CyberDeck Settings** (Super+I): look, motion (styles, bounce, easing, per-part speed, live
-  preview), windows, bar and dock, wallpaper, terminal and shell, apps, updates, system.
-- 10 colour themes plus colours from your wallpaper, your own themes, recolourable CyberDeck
-  wallpapers and live wallpapers.
-- Optional apps in the installer (everyday, chat, media, gaming, development, security tools),
-  boot menu themes (CyberDeck, MineGrub, Catppuccin) shown only when you dual boot.
-- **Updates from GitHub**: CyberDeck's desktop updates with the rest of the system from a signed
-  package repository (Settings > Updates).
+## New in this update
+- **The USB stick opens the installer.** It looks as before, with a CyberDeck bar underneath:
+  **Command prompt** (Super+C), **Restart** and **Shut down**. When the install is done,
+  **Done** restarts straight into CyberDeck OS (a DVD, or the ISO in a VM, is ejected for you).
+- **CyberDeck's own apps** instead of the stock ones: **Files** (with archives: look inside,
+  extract, compress), **Text**, **Photos**, **Player** and **Monitor**.
+- **CyberDeck's own panels**: Wi-Fi and Ethernet, Bluetooth (with pairing codes), Sound
+  (devices and per-app volume), notifications, quick settings and the password dialog. No rofi,
+  Thunar, pavucontrol, blueman or other stock panels in the menus.
+- **Wobbly windows** (Settings > Motion: Subtle, Normal, Jelly) and an **infinite desktop**
+  (Super+C on the desktop: an endless canvas you pan with Super+Ctrl+arrows).
+- **ReTweaks** as an optional app in the installer and in Settings > Apps.
+- **New wallpapers**: CyberDeck (the new default), Black, Horizon, Hex Mesh and Contours.
+- Smoother dock reveal (comes up within 26 px of the bottom and follows your Motion settings),
+  icons centred in their circles and tiles everywhere.
+
+## Fixed
+- The installer could stop at the very end with "External command finished with errors".
+- X11 apps (Steam, older games) sometimes couldn't open after login: XWayland is now checked and
+  restarted when needed.
+- Virtual machines: the screen now follows the VM window's size.
+- Quickshell is rebuilt against Arch's current Qt (it warned about possible crashes).
+- Missing icons in the wallpaper picker, the lock screen caret, Monitor's keyboard search.
+- Known issues from the first release: NVIDIA's driver for supported cards, Steam's first start,
+  lighter effects in virtual machines.
 
 ## Known issues
 - NVIDIA cards older than the GTX 16xx use the open-source driver (NVIDIA's driver dropped
@@ -31,3 +41,5 @@ Secure Boot must be off.
 - Steam can quit on its very first start (Valve bug
   [steam-for-linux#13893](https://github.com/ValveSoftware/steam-for-linux/issues/13893));
   CyberDeck starts it again by itself.
+- On older (BIOS) PCs started from a USB stick, take the stick out when the screen goes dark
+  after **Done**, or the PC may start the installer again.

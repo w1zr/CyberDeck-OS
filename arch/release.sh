@@ -15,7 +15,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 GH_REPO=w1zr/CyberDeck-OS
 KEYFILE=arch/keys/cyberdeck-packages.asc
-OUT=out
+OUT="${OUT:-out}"          # e.g. OUT=out/release for a build made with OUTDIR
 source <(tr -d '\r' < arch/cyberdeck.conf)
 
 die() { echo "release: $*" >&2; exit 1; }
