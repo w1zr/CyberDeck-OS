@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Makes sure X11 apps (Steam, older games and tools) can open on the CyberDeck desktop.
+
+Hyprland starts XWayland on demand, but on some boots it never comes up: the X11 socket is
+there, yet every X11 app fails with "unable to open display". Started once by Hyprland at
+login, this waits for the session to settle, then says hello to the X server the way any X11
+app does. If nothing answers, it restarts Hyprland's XWayland (off, then on again) and checks
+once more. It never touches anything when X11 already works, and it exits when done.
+"""
+import os
+import socket
+import struct
+import subprocess
+import sys
+import time
+
+
+def log(msg):
+    print("cyberdeck-xwayland-check: " + msg, file=sys.stderr, flush=True)
+    try:    # also in the journal: journalctl -t cyberdeck-xwayland-check
+        subprocess.run(["logger", "-t", "cyberdeck-xwayland-check", msg], timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
+def display_socket():
+    d = os.environ.get("DISPLAY", "")
+    if not d.startswith(":"):
+        return None
+    num = d[1:].split(".")[0]
+    return "/tmp/.X11-unix/X" + num if num.isdigit() else None
+
+
+def x_answers(path, wait=15):
+    """True when an X server answers a connection setup on path (any answer counts)."""
+    try:
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        s.settimeout(wait)
+        s.connect(path)
+        # connection setup: little-endian, protocol 11.0, no authorization
+        s.sendall(struct.pack("<BxHHHHxx", ord("l"), 11, 0, 0, 0))
+        first = s.recv(1)
+        s.close()
+        return len(first) == 1 and first[0] in (0, 1, 2)   # failed / success / authenticate
+    except OSError:
+        return False
+
+
+def hyprctl_eval(code):
+    try:
+        out = subprocess.run(["hyprctl", "eval", code], capture_output=True, text=True,
+                             timeout=10).stdout.strip()
+        return out == "ok"
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def main():
+    # Hyprland gives its children DISPLAY once XWayland's socket is ready
+    path = None
+    for _ in range(30):
+        path = display_socket()
+        if path and os.path.exists(path):
+            break
+        time.sleep(1)
+    if not path or not os.path.exists(path):
+        log("no X11 display in this session; nothing to check")
+        return 0
+    time.sleep(8)      # let the desktop finish starting first
+    for attempt in (1, 2):
+        if x_answers(path):
+            if attempt > 1:
+                log("XWayland is answering again")
+            return 0
+        log("XWayland is not answering on %s; restarting it (try %d)" % (path, attempt))
+        if not hyprctl_eval("hl.config({ xwayland = { enabled = false } })"):
+            log("could not switch XWayland off")
+            return 1
+        time.sleep(2)
+        hyprctl_eval("hl.config({ xwayland = { enabled = true } })")
+        for _ in range(10):
+            time.sleep(1)
+            if os.path.exists(path):
+                break
+    if x_answers(path):
+        log("XWayland is answering again")
+        return 0
+    log("XWayland still is not answering; X11 apps will not open in this session")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -56,6 +56,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("hypridle")
     hl.exec_cmd("wl-paste --watch cliphist store")
     hl.exec_cmd("cyberdeck-bluetooth-agent")     -- Bluetooth pairing codes, asked in the Bluetooth panel
+    -- XWayland sometimes never comes up at login; this notices and restarts it so X11 apps open
+    hl.exec_cmd("/usr/local/lib/cyberdeck/xwayland-check")
 end)
 
 ---------------- look ----------------
