@@ -571,6 +571,12 @@ class Monitor(Adw.ApplicationWindow):
         self.search.add_css_class("cd-entry")
         self.search.connect("search-changed", self.search_changed)
         self.search.connect("stop-search", lambda e: e.set_text(""))
+        # Enter or Down in the search box: into the results, first one selected (then Delete ends it)
+        self.search.connect("activate", lambda *_a: self.focus_results())
+        down = Gtk.EventControllerKey()
+        down.connect("key-pressed", lambda _c, kv, _k, _s:
+                     self.focus_results() if kv in (0xff54, 0xff99) else False)   # Down, KP_Down
+        self.search.add_controller(down)
         bar.append(self.search)
         self.shown_chip = cdstyle.label("", "cd-chip")
         self.shown_chip.set_valign(Gtk.Align.CENTER)
@@ -1045,6 +1051,14 @@ class Monitor(Adw.ApplicationWindow):
         found, pos = self.store.find(item)
         if found:
             self.store.remove(pos)
+
+    def focus_results(self):
+        if self.sorted.get_n_items() == 0:
+            return False
+        self.sel.set_selected(0)
+        self.cv.scroll_to(0, None, Gtk.ListScrollFlags.FOCUS | Gtk.ListScrollFlags.SELECT, None)
+        self.cv.grab_focus()
+        return True
 
     def search_changed(self, entry):
         self.filter.set_search(entry.get_text().strip() or None)

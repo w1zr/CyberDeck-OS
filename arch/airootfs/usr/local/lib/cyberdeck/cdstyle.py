@@ -39,7 +39,7 @@ G = {
     "play": "", "pause": "", "stop": "", "back": "", "forward": "",
     "skip_back": "", "skip_fwd": "", "volume": "", "volume_low": "",
     "mute": "", "list": "", "film": "", "music": "", "cc": "",
-    "repeat": "", "shuffle": "", "cpu": "", "memory": "",
+    "repeat": "", "shuffle": "", "cpu": "", "memory": "\U000f035b",
     "disk": "", "network": "", "gpu": "", "process": "", "kill": "",
     "file": "", "code": "", "folder": "", "info": "", "warn": "",
     "clock": "", "up": "", "down": "", "check": "", "slides": "",

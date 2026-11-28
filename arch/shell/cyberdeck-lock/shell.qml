@@ -210,6 +210,18 @@ ShellRoot {
                             onTextChanged: { root.password = text; if (text !== "") root.error = ""; }
                             onAccepted: root.submit()
                             Keys.onEscapePressed: root.password = ""
+                            // no caret over the "Enter your password" hint; a blinking one once typing starts
+                            cursorDelegate: Rectangle {
+                                width: 2; color: root.fg
+                                visible: input.text !== "" && input.activeFocus
+                                SequentialAnimation on opacity {
+                                    loops: Animation.Infinite; running: input.text !== ""
+                                    NumberAnimation { to: 1; duration: 0 }
+                                    PauseAnimation { duration: 530 }
+                                    NumberAnimation { to: 0; duration: 0 }
+                                    PauseAnimation { duration: 530 }
+                                }
+                            }
                         }
                         Text {
                             anchors.centerIn: input

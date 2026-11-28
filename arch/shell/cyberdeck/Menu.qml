@@ -43,7 +43,8 @@ PanelWindow {
     // not shown: the Xfce "Lite" session's own settings panels, and helper entries
     // (one "Terminal" opens the terminal picked in Settings, so the per-terminal entries are hidden)
     readonly property var hidden: ["footclient", "foot-server", "foot", "kitty", "Alacritty", "xfce4-terminal",
-                                   "xfce4-about", "xfce4-web-browser", "thunar-bulk-rename", "thunar-settings",
+                                   "xfce4-about", "xfce4-web-browser", "xfce4-mail-reader", "xfce4-file-manager",
+                                   "thunar", "thunar-bulk-rename", "thunar-settings",   // the Lite desktop needs Thunar; Files is ours
                                    "xfce4-settings-manager", "nwg-look", "rofi", "rofi-theme-selector", "calamares",
                                    "stoken-gui", "stoken-gui-small", "xgps", "xgpsspeed", "avahi-discover",
                                    "bssh", "bvnc", "qv4l2", "qvidcap", "cmake-gui", "lstopo", "vim"]

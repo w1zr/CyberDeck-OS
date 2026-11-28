@@ -128,7 +128,7 @@ LAYOUTS = {
 # JetBrainsMono Nerd Font icons
 I = {
     "logo": "⬢", "play": "", "pause": "", "cpu": "", "mem": "\U000f035b",
-    "mute": "", "vol": ["", "", ""], "wifi": "",
+    "mute": "\U000f0581", "vol": ["", "", ""], "wifi": "",
     "eth": "\U000f0200", "nonet": "\U000f0201", "bt": "", "plug": "",
     "bat": ["", "", "", "", ""], "bell": "",
     "bell_off": "", "power": "",

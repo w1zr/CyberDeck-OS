@@ -15,6 +15,13 @@ for dir in /src/arch/pkg/*/; do
     name=$(basename "$dir")
     # shellcheck disable=SC1091
     ver=$(. "$dir/PKGBUILD"; echo "$pkgver-$pkgrel")
+    # packages built on Qt's private API (marked in their PKGBUILD) are rebuilt when Qt changes
+    stamp="$REPO/.$name.built-with"
+    want="$ver"
+    if grep -q '^# cyberdeck: rebuild when qt6-base changes' "$dir/PKGBUILD"; then
+        want="$ver qt6-base $(pacman -Si qt6-base | awk '/^Version/ { print $3; exit }')"
+        [ "$(cat "$stamp" 2>/dev/null)" = "$want" ] || rm -f "$REPO/$name-$ver-"*.pkg.tar.zst
+    fi
     if ls "$REPO/$name-$ver-"*.pkg.tar.zst >/dev/null 2>&1; then
         log "$name $ver: already built"
         continue
@@ -24,6 +31,7 @@ for dir in /src/arch/pkg/*/; do
     rm -rf "$b"; mkdir -p "$b"; cp -a "$dir/." "$b/"; chown -R builder: /home/builder/build
     su builder -c "cd '$b' && makepkg --syncdeps --noconfirm --cleanbuild --needed"
     cp "$b"/*.pkg.tar.zst "$REPO/"
+    echo "$want" > "$stamp"
 done
 # CyberDeck's own desktop package, from this repository (every build is a new version)
 bash /src/arch/build-desktop-pkg.sh

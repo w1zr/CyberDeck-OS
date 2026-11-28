@@ -116,12 +116,17 @@ PanelWindow {
             Rectangle {                              // colours from the wallpaper (on/off)
                 id: matchChip
                 property bool on: false
-                width: matchText.implicitWidth + 28; height: 40; radius: Theme.r(20)
+                width: matchRow.implicitWidth + 28; height: 40; radius: Theme.r(20)
                 color: on ? Theme.accent : Theme.panel
                 border.color: on ? Theme.accent : Theme.line
-                Text { id: matchText; anchors.centerIn: parent; text: "\uf53f  Match colours"
-                       color: matchChip.on ? Theme.accentFg : Theme.fg
-                       font.family: Theme.iconFont; font.pixelSize: 13; font.weight: Font.DemiBold }
+                Row {
+                    id: matchRow; anchors.centerIn: parent; spacing: 8
+                    Glyph { width: 16; height: 40; text: "\udb80\udfd8"; size: 15        // palette
+                            color: matchChip.on ? Theme.accentFg : Theme.fg }
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: "Match colours"
+                           color: matchChip.on ? Theme.accentFg : Theme.fg
+                           font.family: Theme.font; font.pixelSize: 13; font.weight: Font.DemiBold }
+                }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                             onClicked: { matchChip.on = !matchChip.on;
                                          Quickshell.execDetached(["cyberdeck-theme", matchChip.on ? "wallpaper" : "midnight"]); } }
@@ -279,8 +284,8 @@ PanelWindow {
                         color: col
                         border.width: dm.containsMouse ? 3 : 1
                         border.color: dm.containsMouse ? Theme.fg : Theme.line
-                        Glyph { visible: modelData === "theme"; anchors.fill: parent; text: "\uf53f"
-                                color: Theme.accentFg; size: 10 }
+                        Glyph { visible: modelData === "theme"; anchors.fill: parent; text: "\udb80\udfd8"   // palette
+                                color: Theme.accentFg; size: 12 }
                         MouseArea {
                             id: dm
                             anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
