@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""CyberDeck installer: "Done" on the last page restarts into the new system.
+
+If the live system was started from a disc (a DVD, or an ISO attached to a virtual machine),
+the disc is ejected first; otherwise many PCs and VMs simply boot the installer again. After the
+eject the live system can no longer read its own files, so everything needed is loaded first
+and the restart happens straight from this process (the new system is already unmounted and
+saved by then; the live session has nothing to keep). Started from a USB stick, it restarts
+normally: UEFI PCs start the new system first; on older PCs, remove the stick.
+"""
+import ctypes
+import fcntl
+import os
+import subprocess
+
+CDROMEJECT, CDROM_LOCKDOOR = 0x5309, 0x5329
+RB_AUTOBOOT = 0x01234567
+
+
+def boot_device():
+    try:
+        with open("/proc/self/mounts") as f:
+            for line in f:
+                dev, mnt = line.split()[:2]
+                if mnt == "/run/archiso/bootmnt":
+                    return dev
+    except OSError:
+        pass
+    return None
+
+
+def main():
+    dev = boot_device()
+    if not (dev and os.path.basename(dev).startswith("sr")):
+        os.execvp("systemctl", ["systemctl", "-i", "reboot"])    # USB stick or other: normal restart
+    libc = ctypes.CDLL(None, use_errno=True)                     # loaded before the disc goes away
+    os.sync()
+    try:
+        fd = os.open(dev, os.O_RDONLY | os.O_NONBLOCK)
+        try:
+            fcntl.ioctl(fd, CDROM_LOCKDOOR, 0)
+            fcntl.ioctl(fd, CDROMEJECT, 0)
+        finally:
+            os.close(fd)
+    except OSError:
+        subprocess.call(["systemctl", "-i", "reboot"])           # couldn't eject: normal restart
+        return
+    os.sync()
+    libc.reboot(RB_AUTOBOOT)
+
+
+if __name__ == "__main__":
+    main()

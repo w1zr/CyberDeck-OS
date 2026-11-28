@@ -118,7 +118,8 @@ The bar under the installer has:
    only appears when you dual boot; otherwise CyberDeck starts straight away (hold **Shift** or
    **Esc** while starting to see it). Change it later in Settings > System > Boot menu.
 7. **Summary**: read it. Press **Install** and confirm. It takes 5 to 20 minutes.
-8. When it says *All done*, restart and **remove the USB stick** when the screen goes dark.
+8. When it says *All done*, click **Done**: the computer restarts into CyberDeck OS (a DVD, or the
+   ISO in a virtual machine, is ejected for you). Remove the USB stick when the screen goes dark.
 
 ## 6. First start
 - The CyberDeck **sign-in screen** shows a clock: press any key, type your password, press Enter.
