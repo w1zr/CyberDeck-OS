@@ -6,7 +6,7 @@
 #                            update repository (the "repo" release, which installed systems
 #                            update from). Asks for the signing key's passphrase.
 #   arch/release.sh iso      publish out/cyberdeck-os-<version>-x86_64.iso (+ .sha256) as a new
-#                            release vVERSION.YYYYMMDD, with docs/RELEASE-NOTES.md as its notes
+#                            release vVERSION, with docs/RELEASE-NOTES.md as its notes
 #   arch/release.sh check    show what would be published, publish nothing
 #
 # Needs: gh (signed in as the owner), gpg with CyberDeck's signing key (see docs/RELEASING.md).
@@ -72,9 +72,11 @@ iso)
         || die "this ISO is a test build (live mode: $(cat "$iso.livemode" 2>/dev/null || echo unknown)); rebuild without LIVE_MODE=desktop"
     size=$(stat -c %s "$iso")
     [ "$size" -lt 2147483648 ] || die "the ISO is over GitHub's 2 GB limit per file"
-    tag="v$VERSION.$(date +%Y%m%d)"
+    tag="v$VERSION"                      # one release per version, no dates in names
+    gh release view "$tag" -R "$GH_REPO" >/dev/null 2>&1 \
+        && die "release $tag already exists: raise VERSION in arch/cyberdeck.conf for a new ISO"
     [ -f docs/RELEASE-NOTES.md ] || die "write docs/RELEASE-NOTES.md first"
-    gh release create "$tag" -R "$GH_REPO" --latest --title "CyberDeck OS $VERSION ($(date +%Y-%m-%d))" \
+    gh release create "$tag" -R "$GH_REPO" --latest --title "CyberDeck OS $VERSION" \
         --notes-file docs/RELEASE-NOTES.md "$iso" "$iso.sha256"
     echo "Published $tag"
     ;;

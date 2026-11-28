@@ -1,7 +1,7 @@
 # Releasing CyberDeck OS (for the maintainer)
 
 A release has two parts on GitHub:
-- **the ISO** (`vVERSION.YYYYMMDD` releases): what people download and install;
+- **the ISO** (`vVERSION` releases, e.g. `v0.4`; one per version): what people download and install;
 - **the package repository** (the `repo` release): what installed systems update from. It holds
   `cyberdeck-desktop`, `calamares` and the boot menu themes, the package list `cyberdeck.db`, and
   a signature (`.sig`) for each, made with CyberDeck's signing key.
