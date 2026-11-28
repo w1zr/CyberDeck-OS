@@ -74,15 +74,12 @@ inter-font                  # UI font
 
 # --- Core apps ---
 firefox
-thunar
 xdg-user-dirs
 starship                    # clean terminal prompt
 eza                         # ls with colours and icons
 bash-completion             # Tab completes commands and options
-thunar-archive-plugin
-tumbler                     # thumbnails
-gvfs
-file-roller
+tumbler                     # thumbnails for Ristretto (CyberDeck Files makes its own, same cache)
+gvfs                        # CyberDeck Files: the trash, drives, USB sticks and phones
 mousepad
 ristretto
 mpv                         # video player

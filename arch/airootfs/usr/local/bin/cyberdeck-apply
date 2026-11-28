@@ -16,6 +16,7 @@ Your own edits belong in hypr/user.lua; the files above are regenerated.
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
 
@@ -82,7 +83,7 @@ DEFAULTS = {
     "dock_icons": "original",     # original | tinted (app icons in one colour)
     "dock_tint": "accent",
     "wallpaper_login": True,      # the sign-in screen shows your wallpaper and theme colour        # the tint: accent (follows the theme) | #rrggbb
-    "pinned": ["firefox", "thunar", "cyberdeck-terminal", "cyberdeck-settings"],  # dock apps
+    "pinned": ["firefox", "cyberdeck-files", "cyberdeck-terminal", "cyberdeck-settings"],  # dock apps
     "terminal": "auto",           # auto (Kitty; foot in virtual machines) | kitty | foot | alacritty
     "taskbar": False,             # open apps in the main bar (Windows-style)
     "items": {
@@ -148,6 +149,10 @@ def load():
         s["items"].update({k: bool(v) for k, v in items.items() if k in DEFAULTS["items"]})
     except (OSError, ValueError):
         pass
+    # Thunar was the file manager before CyberDeck Files: a pinned Thunar becomes Files
+    if isinstance(s.get("pinned"), list) and not shutil.which("thunar"):
+        s["pinned"] = list(dict.fromkeys("cyberdeck-files" if p in ("thunar", "org.xfce.thunar", "thunar.desktop")
+                                         else p for p in s["pinned"]))
     return s
 
 

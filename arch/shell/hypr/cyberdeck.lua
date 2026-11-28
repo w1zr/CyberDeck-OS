@@ -178,7 +178,7 @@ local function run(cmd) return hl.dsp.exec_cmd(cmd) end
 hl.bind(mod .. " + Return", run("cyberdeck-terminal"))     -- Kitty, foot or Alacritty (Settings > Apps)
 hl.bind(mod .. " + Space", run("cyberdeck-menu"))           -- the CyberDeck Menu
 hl.bind(mod .. " + D", run("cyberdeck-menu"))               -- the CyberDeck Menu too
-hl.bind(mod .. " + E", run("thunar"))
+hl.bind(mod .. " + E", run("cyberdeck-files"))             -- CyberDeck Files
 hl.bind(mod .. " + B", run("firefox"))
 hl.bind(mod .. " + Q", hl.dsp.window.close())
 hl.bind(mod .. " + F", hl.dsp.window.fullscreen())
