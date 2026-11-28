@@ -107,10 +107,11 @@ def write_scheme():
   <style name="cursor" foreground="{acc}"/>
   <style name="current-line" background="{_mix(bg, acc, 0.07)}"/>
   <style name="selection" foreground="{fg}" background="{_mix(bg, acc, 0.35)}"/>
-  <style name="selection-unfocused" foreground="{fg}" background="{_mix(bg, acc, 0.20)}"/>
+  <!-- unfocused selection = the current find match while typing in the find bar: full accent -->
+  <style name="selection-unfocused" foreground="{c.get('accent-fg', '#0b1020')}" background="{acc}"/>
   <style name="line-numbers" foreground="{dim}" background="{_mix(bg, fg, 0.03)}"/>
   <style name="current-line-number" foreground="{acc}" background="{_mix(bg, acc, 0.10)}" bold="true"/>
-  <style name="search-match" foreground="{fg}" background="{_mix(bg, acc, 0.45)}"/>
+  <style name="search-match" foreground="{fg}" background="{_mix(bg, acc, 0.30)}"/>
   <style name="bracket-match" foreground="{acc}" background="{_mix(bg, acc, 0.22)}" bold="true"/>
   <style name="right-margin" foreground="{acc}" background="{_mix(bg, acc, 0.04)}"/>
 </style-scheme>
@@ -136,6 +137,12 @@ def get_scheme():
         if s is not None:
             return s
     return None
+
+
+def selection(buf):
+    """(start, end) of the selection, or None (also while a mark move is half done)."""
+    b = buf.get_selection_bounds()
+    return b if len(b) == 2 else None
 
 
 # -------------------------------------------------------------------------------- documents
@@ -476,6 +483,7 @@ class Window(Adw.ApplicationWindow):
             d.is_new_path = True
             d.guess_language()
             self.refresh_doc(d)
+            self.check_disk()       # (hides the banner that the tab switch may have shown)
             self.toast(f"New file: {cdstyle.pretty_path(d.path or gfile.get_uri())}")
             return d
         d.loading = True
@@ -752,8 +760,9 @@ class Window(Adw.ApplicationWindow):
         d = self.current()
         if d is not None:
             b = d.buffer
-            if b.get_has_selection():
-                s, e = b.get_selection_bounds()
+            sel = selection(b)
+            if sel:
+                s, e = sel
                 text = b.get_text(s, e, False)
                 if "\n" not in text and text:
                     self.find_entry.set_text(GtkSource.utils_escape_search_text(text)
@@ -803,8 +812,8 @@ class Window(Adw.ApplicationWindow):
             return
         if text:        # jump to the first match from the cursor, as you type
             b = d.buffer
-            start = b.get_selection_bounds()[0] if b.get_has_selection() \
-                else b.get_iter_at_mark(b.get_insert())
+            sel = selection(b)
+            start = sel[0] if sel else b.get_iter_at_mark(b.get_insert())
             found, s, e, _w = d.search.forward(start)
             if found:
                 self.select_match(d, s, e)
@@ -822,13 +831,12 @@ class Window(Adw.ApplicationWindow):
             self.show_find(False)
             return
         b = d.buffer
+        sel = selection(b)
         if forward:
-            it = b.get_selection_bounds()[1] if b.get_has_selection() \
-                else b.get_iter_at_mark(b.get_insert())
+            it = sel[1] if sel else b.get_iter_at_mark(b.get_insert())
             found, s, e, _w = d.search.forward(it)
         else:
-            it = b.get_selection_bounds()[0] if b.get_has_selection() \
-                else b.get_iter_at_mark(b.get_insert())
+            it = sel[0] if sel else b.get_iter_at_mark(b.get_insert())
             found, s, e, _w = d.search.backward(it)
         if found:
             self.select_match(d, s, e)
@@ -840,8 +848,9 @@ class Window(Adw.ApplicationWindow):
             return
         b = d.buffer
         rep = self.replace_entry.get_text()
-        if b.get_has_selection():
-            s, e = b.get_selection_bounds()
+        sel = selection(b)
+        if sel:
+            s, e = sel
             if d.search.get_occurrence_position(s, e) > 0:
                 try:
                     d.search.replace(s, e, rep, -1)
@@ -887,8 +896,9 @@ class Window(Adw.ApplicationWindow):
             return
         pos = 0
         b = d.buffer
-        if b.get_has_selection():
-            s, e = b.get_selection_bounds()
+        sel = selection(b)
+        if sel:
+            s, e = sel
             pos = max(0, d.search.get_occurrence_position(s, e))
         lbl.set_label(f"{pos} of {total}" if pos else f"{total} found")
 
@@ -929,7 +939,7 @@ class Window(Adw.ApplicationWindow):
     # ------------------------------------------------------------------ recent
     def fill_recent(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin_top=4,
-                      margin_bottom=4, margin_start=4, margin_end=4)
+                      margin_bottom=4, margin_start=4, margin_end=4, width_request=340)
         box.append(cdstyle.label("// RECENT FILES", "cd-card-head", xalign=0))
         items = [p for p in self.app.conf["recent"] if os.path.exists(p)]
         if not items:
