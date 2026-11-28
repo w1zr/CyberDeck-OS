@@ -1,14 +1,14 @@
-# CyberDeck OS 0.3 (28 November 2026 update)
+# CyberDeck OS 0.4
 
 Arch Linux with the Hyprland desktop, set up and styled, with a graphical installer.
 
-**Download** `cyberdeck-os-0.3-x86_64.iso` and `cyberdeck-os-0.3-x86_64.iso.sha256` below, check
+**Download** `cyberdeck-os-0.4-x86_64.iso` and `cyberdeck-os-0.4-x86_64.iso.sha256` below, check
 it and write it to a USB stick: the step-by-step guide is in
 [docs/INSTALL.md](https://github.com/w1zr/CyberDeck-OS/blob/main/docs/INSTALL.md).
 Secure Boot must be off. Already installed? You get the desktop changes below with your next
 update (Settings > Updates); no reinstall needed.
 
-## New in this update
+## New since 0.3
 - **The USB stick opens the installer.** It looks as before, with a CyberDeck bar underneath:
   **Command prompt** (Super+C), **Restart** and **Shut down**. When the install is done,
   **Done** restarts straight into CyberDeck OS (a DVD, or the ISO in a VM, is ejected for you).
@@ -19,7 +19,8 @@ update (Settings > Updates); no reinstall needed.
   Thunar, pavucontrol, blueman or other stock panels in the menus.
 - **Wobbly windows** (Settings > Motion: Subtle, Normal, Jelly) and an **infinite desktop**
   (Super+C on the desktop: an endless canvas you pan with Super+Ctrl+arrows).
-- **ReTweaks** as an optional app in the installer and in Settings > Apps.
+- **ReTweaks** as an optional app in the installer and in Settings > Apps; it keeps itself up
+  to date from GitHub (a daily check, or Settings > Updates in ReTweaks).
 - **New wallpapers**: CyberDeck (the new default), Black, Horizon, Hex Mesh and Contours.
 - Smoother dock reveal (comes up within 26 px of the bottom and follows your Motion settings),
   icons centred in their circles and tiles everywhere.
