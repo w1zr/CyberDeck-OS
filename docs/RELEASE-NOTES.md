@@ -1,14 +1,24 @@
-# CyberDeck OS 0.4
+# CyberDeck OS 0.5
 
 Arch Linux with the Hyprland desktop, set up and styled, with a graphical installer.
 
-**Download** `cyberdeck-os-0.4-x86_64.iso` and `cyberdeck-os-0.4-x86_64.iso.sha256` below, check
+**Download** `cyberdeck-os-0.5-x86_64.iso` and `cyberdeck-os-0.5-x86_64.iso.sha256` below, check
 it and write it to a USB stick: the step-by-step guide is in
 [docs/INSTALL.md](https://github.com/w1zr/CyberDeck-OS/blob/main/docs/INSTALL.md).
 Secure Boot must be off. Already installed? You get the desktop changes below with your next
 update (Settings > Updates); no reinstall needed.
 
-## New since 0.3
+## New in 0.5
+- **Liquid glass** (Settings > Look > Glass): clear, bright glass with a sheen, a light along
+  the edges and a soft glow that follows the pointer. One click with **Use liquid glass**, or
+  pick each part: style (Frosted, Liquid, Solid), tint (Clear, Theme colour, Smoky), edge light,
+  transparency and blur. The blur behind the glass is brighter and more colourful in Liquid.
+- **Popups grow out of the button you click** and shrink back into it: the Wi-Fi, Bluetooth and
+  sound panels from their bar icons, notifications from the bell, the Today card from the clock,
+  the CyberDeck Menu from the bar or dock. It follows your Motion settings.
+- **ReTweaks 1.2.0**.
+
+## New in 0.4
 - **The USB stick opens the installer.** It looks as before, with a CyberDeck bar underneath:
   **Command prompt** (Super+C), **Restart** and **Shut down**. When the install is done,
   **Done** restarts straight into CyberDeck OS (a DVD, or the ISO in a VM, is ejected for you).
