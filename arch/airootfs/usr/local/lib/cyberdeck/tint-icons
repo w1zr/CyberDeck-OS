@@ -2,6 +2,7 @@
 """Tinted app icons for the dock (Settings > Bar > Dock icons > Tinted).
 
     tint-icons ACCENT NAME...      e.g. tint-icons "#6ea8ff" firefox system-file-manager foot
+    tint-icons mono NAME...        the same icons in black and white
                                    prints NAME<TAB>FILE for every tinted icon that is ready
 
 Each icon (looked up in the current icon theme) is redrawn in shades of the accent colour:
@@ -48,8 +49,11 @@ def tint(src, dst, accent):
         pb = pb.add_alpha(False, 0, 0, 0)
     w, h, rs, nc = pb.get_width(), pb.get_height(), pb.get_rowstride(), pb.get_n_channels()
     px = bytearray(pb.get_pixels())
-    th, tl, ts = colorsys.rgb_to_hls(*(c / 255 for c in accent))
-    ts = max(ts, 0.55) if ts > 0.08 else ts        # a grey/white tint stays neutral
+    if accent is None:                             # black and white: lightness only, a little more contrast
+        th, ts = 0.0, 0.0
+    else:
+        th, tl, ts = colorsys.rgb_to_hls(*(c / 255 for c in accent))
+        ts = max(ts, 0.55) if ts > 0.08 else ts    # a grey/white tint stays neutral
     for y in range(h):
         row = y * rs
         for x in range(w):
@@ -57,7 +61,8 @@ def tint(src, dst, accent):
             if px[i + 3] == 0:
                 continue
             lum = (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) / 255
-            light = 0.16 + 0.74 * lum ** 0.9          # keep a little contrast at both ends
+            light = (0.08 + 0.88 * lum ** 0.85) if accent is None \
+                else (0.16 + 0.74 * lum ** 0.9)       # keep a little contrast at both ends
             sat = ts * (1 - abs(2 * light - 1) ** 3)
             r, g, b = colorsys.hls_to_rgb(th, light, sat)
             px[i], px[i + 1], px[i + 2] = int(r * 255), int(g * 255), int(b * 255)
@@ -73,10 +78,13 @@ def main(argv):
         print(__doc__, file=sys.stderr)
         return 2
     accent = argv[0]
-    if not re.fullmatch(r"#?[0-9a-fA-F]{6}", accent):
-        print("accent must be #rrggbb", file=sys.stderr)
+    if accent == "mono":                            # black and white icons
+        rgb = None
+    elif re.fullmatch(r"#?[0-9a-fA-F]{6}", accent):
+        rgb = hex_rgb(accent)
+    else:
+        print("accent must be #rrggbb or mono", file=sys.stderr)
         return 2
-    rgb = hex_rgb(accent)
     cache = os.path.join(os.path.expanduser("~/.cache/cyberdeck/tint3"), accent.lstrip("#").lower())
     try:
         Gtk.init()

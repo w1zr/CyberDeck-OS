@@ -21,15 +21,20 @@ Singleton {
     // (its brighter blur and edge light keep text readable).
     readonly property bool solid: Config.glassStyle === "solid"
     readonly property bool liquid: Config.glassStyle === "liquid"
+    // liquid glass is really see-through: at Transparency 60 the wallpaper shows through about
+    // two thirds (its edge light and the blur behind keep text readable)
     readonly property real glass: solid ? 0.97
-        : Math.max(liquid ? 0.24 : 0.30, (liquid ? 0.88 : 0.94) - 0.60 * Config.transparency / 100)
-    // the glass's own colour: the theme's background, tinted with the theme colour, or smoky
+        : liquid ? Math.max(0.14, 0.72 - 0.62 * Config.transparency / 100)
+        : Math.max(0.30, 0.94 - 0.60 * Config.transparency / 100)
+    // the glass's own colour: the theme's background, tinted with the theme colour, or black
     readonly property color tint: Config.glassTint === "accent" ? Qt.tint(bg, Qt.rgba(accent.r, accent.g, accent.b, 0.16))
-                                : Config.glassTint === "dark" ? Qt.darker(bg, 1.9) : bg
+                                : Config.glassTint === "dark" ? "#000000" : bg
     readonly property color surface: Qt.rgba(tint.r, tint.g, tint.b, glass)
-    // big popups (menu, overview, pickers): nearly solid unless blur is on behind them
+    // big popups (menu, overview, pickers): nearly solid unless blur is on behind them; liquid
+    // glass stays see-through (a little denser than the bar, for the text on it)
     readonly property color panel: Qt.rgba(tint.r, tint.g, tint.b, solid ? 0.98
-                                           : Config.blurOn ? Math.max(glass, liquid ? 0.72 : 0.82) : 0.97)
+                                           : !Config.blurOn ? 0.92
+                                           : liquid ? Math.min(0.62, glass + 0.18) : Math.max(glass, 0.82))
     readonly property color surfaceAlt: Qt.rgba(bgAlt.r, bgAlt.g, bgAlt.b, Math.min(1, glass + 0.1))
     // edge light of glass surfaces (GlassSheen.qml): 0 off .. 1 bright
     readonly property real rim: solid ? 0 : Config.glassRim === "bright" ? 1 : Config.glassRim === "soft" ? 0.5 : 0

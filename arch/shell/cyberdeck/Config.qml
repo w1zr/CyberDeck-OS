@@ -32,7 +32,7 @@ Singleton {
     property int shellRadius: 18             // 0 square .. 30 round (Theme.r scales every corner)
     property string shellOutline: "subtle"   // none | subtle | accent | glow
     property string glassStyle: "frosted"    // solid | frosted | liquid (Settings > Look > Glass)
-    property string glassTint: "neutral"     // neutral | accent | dark
+    property string glassTint: "neutral"     // neutral | accent | dark (black)
     property string glassRim: "soft"         // off | soft | bright
     property bool glassSheen: true           // liquid: a soft light follows the pointer
     property string motionBounce: "style"    // style | none | little | springy | very
@@ -43,7 +43,7 @@ Singleton {
     property bool islandVolume: true         // Settings > Bar and dock > Dynamic island
     property bool islandMusic: true
     property bool dock: false
-    property string dockIcons: "original"    // original | tinted
+    property string dockIcons: "original"    // original | tinted | mono (black and white)
     property string dockTint: "accent"        // accent | #rrggbb
     property string dockSize: "normal"        // small | normal | large
     property string dockMagnify: "normal"     // off | subtle | normal | big
@@ -112,7 +112,7 @@ Singleton {
                 config.infiniteDesktop = !!s.infinite_desktop;
                 config.islandVolume = s.island_volume === undefined ? true : !!s.island_volume;
                 config.islandMusic = s.island_music === undefined ? true : !!s.island_music;
-                config.dockIcons = s.dock_icons === "tinted" ? "tinted" : "original";
+                config.dockIcons = ["tinted", "mono"].includes(s.dock_icons) ? s.dock_icons : "original";
                 config.dockTint = s.dock_tint || "accent";
                 config.dockSize = ["small", "normal", "large"].includes(s.dock_size) ? s.dock_size : "normal";
                 config.dockMagnify = ["off", "subtle", "normal", "big"].includes(s.dock_magnify) ? s.dock_magnify : "normal";

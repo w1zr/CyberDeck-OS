@@ -41,7 +41,7 @@ DEFAULTS = {
     "shell_radius": 18,           # corner rounding of the bar, dock, cards and menus (0..30)
     "shell_outline": "subtle",    # none | subtle | accent | glow (edge of the bar, dock and cards)
     "glass_style": "frosted",     # solid | frosted | liquid (Settings > Look > Glass)
-    "glass_tint": "neutral",      # neutral (clear) | accent (theme colour) | dark (smoky)
+    "glass_tint": "neutral",      # neutral (clear) | accent (theme colour) | dark (black)
     "glass_rim": "soft",          # off | soft | bright: the light along the edges of glass
     "glass_sheen": True,          # liquid glass: a soft light follows the pointer
     "infinite_desktop": False,    # an endless desktop on the "canvas" workspace (Super+C)
@@ -84,7 +84,7 @@ DEFAULTS = {
     "bar_menu_button": True,      # the menu button at the start of the island bar
     "bar_date": True,             # the date next to the time in the island bar
     "workspace_count": 0,         # 0 = 1-4 plus any in use; 5 or 10 = always that many
-    "dock_icons": "original",     # original | tinted (app icons in one colour)
+    "dock_icons": "original",     # original | tinted (one colour) | mono (black and white): dock and menu
     "dock_tint": "accent",
     "wallpaper_login": True,      # the sign-in screen shows your wallpaper and theme colour        # the tint: accent (follows the theme) | #rrggbb
     "pinned": ["firefox", "cyberdeck-files", "cyberdeck-terminal", "cyberdeck-settings"],  # dock apps

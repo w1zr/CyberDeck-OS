@@ -69,44 +69,9 @@ PanelWindow {
            anchors.bottom: dock.atTop ? undefined : parent.bottom; anchors.top: dock.atTop ? parent.top : undefined
            height: parent.height }
 
-    // ---- tinted icons (Settings > Bar > Dock icons): recoloured copies made by tint-icons ----
-    readonly property bool tinted: Config.dockIcons === "tinted"
-    // the tint: a colour you picked in Settings, or the theme's accent ("accent")
-    readonly property string accentHex: (/^#[0-9a-fA-F]{6}$/.test(Config.dockTint) ? Config.dockTint
-                                         : Theme.accent.toString()).slice(1, 7).toLowerCase()
-    readonly property string tintDir: Quickshell.env("HOME") + "/.cache/cyberdeck/tint/" + accentHex + "/"
-    property var tintReady: ({})            // icon name -> tinted file, as tint-icons reports
+    // ---- app icons in the style picked in Settings (original, tinted, black and white): AppIcons.qml ----
     function iconName(item) { return item.entry && item.entry.icon ? item.entry.icon : item.key; }
-    function iconSource(item) {
-        const n = iconName(item);
-        if (tinted && tintReady[n]) return "file://" + tintReady[n];
-        return Quickshell.iconPath(n, "application-x-executable");
-    }
-    property bool tintAgain: false          // asked while a run was going: run once more after it
-    function makeTints() {
-        if (!tinted || apps.length === 0) return;
-        if (tinter.running) { tintAgain = true; return; }
-        tintAgain = false;
-        tinter.command = ["/usr/local/lib/cyberdeck/tint-icons", "#" + accentHex].concat(apps.map(iconName));
-        tinter.running = true;
-    }
-    onTintedChanged: makeTints()
-    onAccentHexChanged: { tintReady = {}; makeTints(); }
-    onAppsChanged: makeTints()
-    Process {
-        id: tinter
-        onExited: if (dock.tintAgain) dock.makeTints()
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const r = {};
-                for (const line of text.split("\n")) {
-                    const t = line.split("\t");
-                    if (t.length === 2) r[t[0]] = t[1];
-                }
-                dock.tintReady = r;
-            }
-        }
-    }
+    function iconSource(item) { return AppIcons.source(iconName(item)); }
 
     // every terminal window belongs to the pinned "Terminal" (cyberdeck-terminal)
     readonly property var terminals: ["foot", "footclient", "kitty", "Alacritty", "alacritty"]

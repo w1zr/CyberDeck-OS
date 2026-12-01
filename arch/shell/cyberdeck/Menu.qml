@@ -439,7 +439,7 @@ PanelWindow {
                         y: 14
                         implicitSize: am.containsMouse ? 52 : 48
                         Behavior on implicitSize { Anim { base: 140 } }
-                        source: Quickshell.iconPath(cell.modelData.icon || "application-x-executable", "application-x-executable")
+                        source: AppIcons.source(cell.modelData.icon)        // Settings: original, tinted or black and white
                     }
                     Text {
                         visible: menu.isPinned(cell.modelData)
