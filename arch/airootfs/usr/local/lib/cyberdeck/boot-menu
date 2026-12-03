@@ -1,9 +1,9 @@
 #!/bin/bash
-# The boot menu (GRUB): when it shows and how it looks. Run as root (the installer, or CyberDeck
+# The boot menu (GRUB): when it shows and how it looks. Run as root (the installer, or CyberOS
 # Settings > System > Boot menu through pkexec).
 #   boot-menu [--theme cyberdeck|minegrub|catppuccin-mocha] [--show auto|always|never] [--no-update]
 #   --show auto    (default) show the menu only when another system (e.g. Windows) is found -
-#                  dual boot; otherwise start CyberDeck straight away (hold Shift or Esc to see it)
+#                  dual boot; otherwise start CyberOS straight away (hold Shift or Esc to see it)
 #   --show always  a 5-second menu every start;  --show never  never (hold Shift or Esc)
 #   --no-update    only write /etc/default/grub (the installer's bootloader step runs grub-mkconfig)
 # Your choice is kept in /etc/cyberdeck/boot-menu.
@@ -40,7 +40,7 @@ if [ "$show" = always ] || { [ "$show" = auto ] && [ "$others" -gt 0 ]; }; then
     setkey GRUB_TIMEOUT 5
     setkey GRUB_TIMEOUT_STYLE menu
 else
-    setkey GRUB_TIMEOUT 0                    # straight into CyberDeck; Shift or Esc shows the menu
+    setkey GRUB_TIMEOUT 0                    # straight into CyberOS; Shift or Esc shows the menu
     setkey GRUB_TIMEOUT_STYLE hidden
 fi
 

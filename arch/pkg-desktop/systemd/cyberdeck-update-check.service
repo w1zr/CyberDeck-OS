@@ -1,5 +1,5 @@
 [Unit]
-Description=CyberDeck: look for updates
+Description=CyberOS: look for updates
 Documentation=file:///usr/local/lib/cyberdeck/update-check
 
 [Service]

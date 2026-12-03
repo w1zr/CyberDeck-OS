@@ -1,5 +1,5 @@
 #!/bin/sh
-# CyberDeck OS post-install step. Calamares runs this inside the installed system
+# CyberOS post-install step. Calamares runs this inside the installed system
 # (shellprocess@postinstall), before it installs the bootloader.
 set -e
 

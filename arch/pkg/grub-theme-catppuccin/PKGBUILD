@@ -1,5 +1,5 @@
-# CyberDeck OS: Catppuccin Mocha GRUB boot menu theme (optional; picked in the installer or in
-# CyberDeck Settings > System > Boot menu). Built from the official upstream release with a
+# CyberOS: Catppuccin Mocha GRUB boot menu theme (optional; picked in the installer or in
+# CyberOS Settings > System > Boot menu). Built from the official upstream release with a
 # pinned checksum. Upstream: https://github.com/catppuccin/grub (MIT)
 pkgname=grub-theme-catppuccin
 pkgver=1.0.0

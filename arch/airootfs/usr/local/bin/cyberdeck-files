@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CyberDeck Files: CyberDeck OS's own file manager (GTK 4 + libadwaita).
+"""CyberOS Files: CyberOS's own file manager (GTK 4 + libadwaita).
 
     cyberdeck-files [FOLDER|FILE|URI ...]    open folders in tabs (a file: its folder, selected)
     cyberdeck-files --service                started by D-Bus for org.freedesktop.FileManager1
@@ -70,7 +70,7 @@ SORTS = {"name": "Name", "size": "Size", "modified": "Modified", "type": "Type"}
 DEFAULT_STATE = {"view": "grid", "zoom": 64, "hidden": False, "sort": "name", "desc": False,
                  "folders_first": True, "sidebar": True}
 
-# Nerd Font symbols (JetBrainsMono Nerd Font ships with CyberDeck OS)
+# Nerd Font symbols (JetBrainsMono Nerd Font ships with CyberOS)
 G = {"home": "", "desktop": "", "documents": "", "downloads": "",
      "music": "", "pictures": "", "videos": "", "trash": "",
      "drive": "", "usb": "", "disc": "", "root": "", "bookmark": "",
@@ -80,7 +80,7 @@ G = {"home": "", "desktop": "", "documents": "", "downloads": "",
      "archive": "", "link": "", "lock": "", "warn": "", "empty": ""}
 
 CSS = """
-/* CyberDeck Files: dark, cut corners, mono labels, the theme accent */
+/* CyberOS Files: dark, cut corners, mono labels, the theme accent */
 .cd-side { background: alpha(@window_bg_color, 0.72); }
 .cd-brand { font-family: "JetBrainsMono Nerd Font"; font-size: 7pt; font-weight: 800;
             letter-spacing: 2px; color: @accent_color; }
@@ -195,7 +195,7 @@ def save_state(s):
 
 
 class Motion:
-    """Settings > Motion, read the way the CyberDeck desktop reads it (Motion.qml)."""
+    """Settings > Motion, read the way the CyberOS desktop reads it (Motion.qml)."""
     on = True
     length = 1.0
     bounce = False
@@ -387,7 +387,7 @@ def io_error(e, code):
 
 
 class GlyphIcon(Gtk.DrawingArea):
-    """A Nerd Font symbol drawn optically centred (as in CyberDeck Settings): a centred label
+    """A Nerd Font symbol drawn optically centred (as in CyberOS Settings): a centred label
     sits off-centre in its tile because of the symbol's side bearings and baseline, so this
     centres the symbol's visible shape. Its colour comes from CSS (`color:`)."""
 
@@ -595,7 +595,7 @@ class Thumbnailer:
             os.close(fd)
             pix.savev(tmp, "png", ["tEXt::Thumb::URI", "tEXt::Thumb::MTime", "tEXt::Thumb::Size",
                                    "tEXt::Software"],
-                      [uri, str(mtime), str(size), "CyberDeck Files"])
+                      [uri, str(mtime), str(size), "CyberOS Files"])
             os.chmod(tmp, 0o600)
             os.replace(tmp, dest)
             return Gdk.Texture.new_from_filename(dest)
@@ -913,7 +913,7 @@ class Job:
         if proc.returncode != 0:
             text = "\n".join(t.replace("bsdtar: ", "") for t in tail if t.strip()) or "bsdtar failed"
             if "assphrase" in text:
-                text = "This archive is locked with a password, which CyberDeck Files can't open yet."
+                text = "This archive is locked with a password, which CyberOS Files can't open yet."
             raise GLib.Error.new_literal(Gio.io_error_quark(), text, Gio.IOErrorEnum.FAILED)
 
     def do_extract(self):
@@ -925,9 +925,9 @@ class Job:
         self.current = name
         listing = subprocess.run(["bsdtar", "-tf", path], capture_output=True, text=True, errors="replace")
         if listing.returncode != 0:
-            msg = listing.stderr.strip().replace("bsdtar: ", "") or "Not an archive CyberDeck Files can read."
+            msg = listing.stderr.strip().replace("bsdtar: ", "") or "Not an archive CyberOS Files can read."
             if "assphrase" in msg:
-                msg = "This archive is locked with a password, which CyberDeck Files can't open yet."
+                msg = "This archive is locked with a password, which CyberOS Files can't open yet."
             raise GLib.Error.new_literal(Gio.io_error_quark(), msg, Gio.IOErrorEnum.FAILED)
         self.sources = [arc] * max(1, sum(1 for ln in listing.stdout.splitlines() if ln.strip()))
         self.tick(True)
@@ -1952,7 +1952,7 @@ class Sidebar(Gtk.Box):
         mark = win.logo(28)
         if mark is not None:
             brand.append(mark)
-        name = Gtk.Label(label="CYBERDECK // FILES")
+        name = Gtk.Label(label="CYBEROS // FILES")
         name.add_css_class("cd-brand")
         brand.append(name)
         self.append(brand)
@@ -2323,13 +2323,13 @@ class Window(Adw.ApplicationWindow):
         chain.reverse()
         scheme = location.get_uri_scheme()
         if inside is not None:
-            head = "cyberdeck://archive"
+            head = "cyberos://archive"
         elif is_trash(location):
-            head = "cyberdeck://trash"
+            head = "cyberos://trash"
         elif scheme == "file":
-            head = "cyberdeck://files"
+            head = "cyberos://files"
         else:
-            head = f"cyberdeck://{scheme}"
+            head = f"cyberos://{scheme}"
         self.crumb_buttons = []
         self.crumb_more = None
         for n, g in enumerate(chain):
@@ -2369,8 +2369,8 @@ class Window(Adw.ApplicationWindow):
             self.crumbs_tick = self.path_stack.add_tick_callback(tick)
 
     def crumbs_fit(self):
-        """A path too long for its box folds from the left: the folders after cyberdeck:// first,
-        then cyberdeck:// itself, so the folder you are in always shows."""
+        """A path too long for its box folds from the left: the folders after cyberos:// first,
+        then cyberos:// itself, so the folder you are in always shows."""
         buttons = getattr(self, "crumb_buttons", [])
         avail = self.path_stack.get_width() - 14
         if not buttons or avail <= 0:
@@ -2694,9 +2694,9 @@ class Window(Adw.ApplicationWindow):
             return
         if text.startswith("~"):
             text = os.path.expanduser(text)
-        if text.startswith("cyberdeck://files"):
-            text = text[len("cyberdeck://files"):] or "/"
-        elif text.startswith("cyberdeck://trash"):
+        if text.startswith("cyberos://files"):
+            text = text[len("cyberos://files"):] or "/"
+        elif text.startswith("cyberos://trash"):
             text = "trash:///"
         g = Gio.File.new_for_commandline_arg_and_cwd(text, self.pane.location.get_path() or HOME)
         self.path_stack.set_visible_child_name("crumbs")
@@ -4204,7 +4204,7 @@ class App(Adw.Application):
 
     @staticmethod
     def load_theme_colors():
-        """The CyberDeck theme's accent instead of the default blue."""
+        """The CyberOS theme's accent instead of the default blue."""
         colors = {}
         try:
             with open(os.path.join(STATE, "colors.css"), encoding="utf-8") as f:

@@ -1,4 +1,4 @@
-// CyberDeck OS desktop motion (Settings > Motion). Curves follow Material 3's motion tokens:
+// CyberOS desktop motion (Settings > Motion). Curves follow Material 3's motion tokens:
 // things arriving decelerate into place (emphasized decelerate), things leaving speed up
 // (emphasized accelerate). Settings > Motion > Bounce adds overshoot, Feel picks the easing, and
 // the length and Desktop speed scale every duration; Off makes them 0.

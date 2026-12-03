@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=CyberDeck live wallpaper
+Name=CyberOS live wallpaper
 Exec=sh -c 'sleep 3; exec cyberdeck-livewall'
 NoDisplay=true
 OnlyShowIn=XFCE;

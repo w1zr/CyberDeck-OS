@@ -2,7 +2,7 @@
 Version=1.0
 Icon=system-file-manager
 Type=X-XFCE-Helper
-Name=CyberDeck Files
+Name=CyberOS Files
 StartupNotify=true
 X-XFCE-Binaries=cyberdeck-files;
 X-XFCE-Category=FileManager

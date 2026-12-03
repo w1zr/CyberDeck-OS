@@ -1,4 +1,4 @@
-// CyberDeck lock screen (Super+L, Lock buttons, and after the idle time set in Settings).
+// CyberOS lock screen (Super+L, Lock buttons, and after the idle time set in Settings).
 // Uses Wayland's session-lock protocol: until the right password is entered the compositor shows
 // nothing else, and if this program stopped the screen would stay locked (see cyberdeck-lock).
 // The password is checked by PAM (/etc/pam.d/cyberdeck-lock), like any Linux login.
@@ -18,7 +18,7 @@ ShellRoot {
     property date now: new Date()
     property string fullName: ""
 
-    // colours from the active CyberDeck theme
+    // colours from the active CyberOS theme
     property color bg: "#0e1014"
     property color fg: "#e8eaf0"
     property color fgDim: "#7c8494"

@@ -1,4 +1,4 @@
-// The light on CyberDeck's glass (Settings > Look > Glass). Put it as the FIRST child of a
+// The light on CyberOS's glass (Settings > Look > Glass). Put it as the FIRST child of a
 // surface Rectangle (bar, dock, menu, panel, card): it draws over the surface's colour and under
 // its content.
 //   edge light   a thin light around the edge, brightest along the top (Glass > Edge light)

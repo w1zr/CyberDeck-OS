@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- CyberDeck OS default panel: one bottom dock-style panel.
+<!-- CyberOS default panel: one bottom dock-style panel.
      Icon sizes follow the owner spec: dock 40-48 px, tray 20-24 px.
      Status icons (network, volume, battery) are tray apps so they stay 22 px;
      panel plugins would be drawn at the 40 px dock size. -->

@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""CyberDeck live wallpaper: a video as the real desktop background, with desktop icons on top.
+"""CyberOS live wallpaper: a video as the real desktop background, with desktop icons on top.
 
     cyberdeck-livewall            start if a live wallpaper is chosen (autostart)
     cyberdeck-livewall --restart  stop the running one and start again with current settings
@@ -117,7 +117,7 @@ CSS = b"""
 
 class Desktop(Gtk.Window):
     def __init__(self, video, geo, with_icons):
-        super().__init__(title='CyberDeck live wallpaper')
+        super().__init__(title='CyberOS live wallpaper')
         self.set_type_hint(Gdk.WindowTypeHint.DESKTOP)
         self.set_decorated(False)
         self.set_skip_taskbar_hint(True)

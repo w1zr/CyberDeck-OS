@@ -1,5 +1,5 @@
 #!/bin/sh
-# Root helper for CyberDeck Appearance → Desktops & Arch (run through pkexec).
+# Root helper for CyberOS Appearance → Desktops & Arch (run through pkexec).
 #   extras-helper install <id>    install a desktop / window manager from Ubuntu's archive
 #   extras-helper remove <id>     remove it again
 #   extras-helper list            ids and whether each is installed

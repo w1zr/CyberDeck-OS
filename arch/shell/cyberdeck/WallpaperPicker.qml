@@ -266,7 +266,7 @@ PanelWindow {
                 color: Theme.fgDim
                 font.family: Theme.font; font.pixelSize: 12
             }
-            Row {                                   // CyberDeck's own wallpapers: pick the line colour
+            Row {                                   // CyberOS's own wallpapers: pick the line colour
                 id: dots
                 anchors.horizontalCenter: parent.horizontalCenter
                 readonly property var cur: parent.cur

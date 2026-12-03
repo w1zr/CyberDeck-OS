@@ -1,9 +1,9 @@
 #!/bin/sh
-# CyberDeck wallpapers on Hyprland: pictures (swaybg) and live video wallpapers (cyberdeck-livewall).
+# CyberOS wallpapers on Hyprland: pictures (swaybg) and live video wallpapers (cyberdeck-livewall).
 #   cyberdeck-wallpaper --pick      choose with thumbnails (Super+W); your own pictures included
 #   cyberdeck-wallpaper --restore   show the saved wallpaper (runs at login)
 #   cyberdeck-wallpaper <file>      set a picture (png/jpg/webp) or a video (mp4/webm/mkv/mov)
-# Your own: put them in ~/Pictures/Wallpapers, or use CyberDeck Settings > Wallpaper.
+# Your own: put them in ~/Pictures/Wallpapers, or use CyberOS Settings > Wallpaper.
 # A live wallpaper plays behind everything; a still picture stays underneath it.
 set -eu
 SYS=/usr/share/backgrounds/cyberdeck
@@ -27,7 +27,7 @@ still() {
 
 show() {
     if is_video "$1"; then
-        # still underneath: the loop's own still if it is a CyberDeck loop, else the default
+        # still underneath: the loop's own still if it is a CyberOS loop, else the default
         base="${1%.*}"
         if [ -f "$base.png" ]; then still "$base.png"; else pgrep -x swaybg >/dev/null || still "$DEFAULT"; fi
         (setsid cyberdeck-livewall "$1" >/dev/null 2>&1 &)
@@ -59,11 +59,11 @@ set_wall() {
 
 case "${1:-}" in
     --recolor)
-        # --recolor NAME #rrggbb : redraw a CyberDeck wallpaper with that accent colour and use it
+        # --recolor NAME #rrggbb : redraw a CyberOS wallpaper with that accent colour and use it
         # (cached in ~/.local/share/cyberdeck/wallpapers; the stock picture is untouched)
         name=${2:-}; col=$(echo "${3:-}" | tr 'A-F' 'a-f')
         case "$col" in \#[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]) ;; *) echo "colour must be #rrggbb" >&2; exit 2 ;; esac
-        [ -f "$SYS/$name.png" ] || { echo "no CyberDeck wallpaper '$name'" >&2; exit 2; }
+        [ -f "$SYS/$name.png" ] || { echo "no CyberOS wallpaper '$name'" >&2; exit 2; }
         out="${XDG_DATA_HOME:-$HOME/.local/share}/cyberdeck/wallpapers"
         file="$out/$name-${col#\#}.png"
         if [ ! -f "$file" ]; then
@@ -84,7 +84,7 @@ case "${1:-}" in
         [ -f "$f" ] || f="$DEFAULT"
         show "$f" ;;
     --list)
-        # for the CyberDeck OS desktop picker: kind<TAB>name<TAB>file<TAB>thumbnail (current one first: *)
+        # for the CyberOS desktop picker: kind<TAB>name<TAB>file<TAB>thumbnail (current one first: *)
         cur=$(cat "$SAVED" 2>/dev/null || true)
         for f in "$SYS"/*.png "$USR"/*.png "$USR"/*.jpg "$USR"/*.jpeg "$USR"/*.webp; do
             [ -f "$f" ] || continue
@@ -100,7 +100,7 @@ case "${1:-}" in
         done
         exit 0 ;;
     --pick)
-        # the CyberDeck OS desktop carousel when the shell is running, else rofi
+        # the CyberOS desktop carousel when the shell is running, else rofi
         qs -c cyberdeck ipc call wallpapers toggle >/dev/null 2>&1 && exit 0
         # rofi with thumbnails: "name\0icon\x1f/path" (videos show their still or a film icon)
         choice=$( {

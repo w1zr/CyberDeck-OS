@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CyberDeck Settings: layout, colors, glass, bar, dock, wallpaper and system options.
+"""CyberOS Settings: layout, colors, glass, bar, dock, wallpaper and system options.
 
 Every change is saved to ~/.config/cyberdeck/settings.json and applied right away by
 cyberdeck-apply (colors by cyberdeck-theme, wallpapers by cyberdeck-wallpaper).
@@ -34,7 +34,7 @@ START_PAGE = "home"
 LIVE_CSS = """
 .live-badge { background: alpha(black, 0.65); color: white; border-radius: 6px;
               padding: 1px 6px; margin: 6px; font-size: 9pt; font-weight: 700; }
-/* the rail: CyberDeck mark on top, one symbol per page, the selected page lit in the accent */
+/* the rail: CyberOS mark on top, one symbol per page, the selected page lit in the accent */
 .cd-rail-pane { background: alpha(@window_bg_color, 0.72); }
 .cd-rail { background: transparent; padding: 4px 6px; }
 .cd-rail > row { border-radius: 4px 14px 4px 14px; padding: 9px 2px; margin: 3px 0; }
@@ -45,7 +45,7 @@ LIVE_CSS = """
 .cd-brand { font-family: "JetBrainsMono Nerd Font"; font-size: 7pt; font-weight: 800;
             letter-spacing: 2px; color: @accent_color; }
 .cd-status { font-family: "JetBrainsMono Nerd Font"; font-size: 7pt; opacity: 0.45; }
-/* page heads: a cyberdeck:// path, a symbol and a big title, an accent rule */
+/* page heads: a cyberos:// path, a symbol and a big title, an accent rule */
 .cd-crumb { font-family: "JetBrainsMono Nerd Font"; font-size: 8.5pt; font-weight: 600;
             color: @accent_color; opacity: 0.85; }
 .cd-title { font-size: 24pt; font-weight: 800; }
@@ -183,12 +183,12 @@ def os_name():
                     return line.split("=", 1)[1].strip().strip('"')
     except OSError:
         pass
-    return "CyberDeck OS"
+    return "CyberOS"
 
 
 class Settings(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title="CyberDeck Settings")
+        super().__init__(application=app, title="CyberOS Settings")
         self.set_default_size(780, 680)
         self.s = current_settings()
         self.pending = {}
@@ -221,7 +221,7 @@ class Settings(Adw.ApplicationWindow):
             ("apps", "Apps", "system-software-install-symbolic",
              "App bundles and security tools", self.apps_page),
             ("updates", "Updates", "software-update-available-symbolic",
-             "Keep CyberDeck and your apps up to date", self.updates_page),
+             "Keep CyberOS and your apps up to date", self.updates_page),
             ("system", "System", "computer-symbolic", "This computer, security and display",
              self.system_page),
         ):
@@ -243,7 +243,7 @@ class Settings(Adw.ApplicationWindow):
         mark = self.logo_picture(30)
         if mark is not None:
             brand.append(mark)
-        name = Gtk.Label(label="CYBERDECK")
+        name = Gtk.Label(label="CYBEROS")
         name.add_css_class("cd-brand")
         brand.append(name)
         rail_col.append(brand)
@@ -281,11 +281,11 @@ class Settings(Adw.ApplicationWindow):
         self.refresh()
 
     def titled(self, title, sub, page, name=""):
-        """A page with a cyberdeck:// path, a symbol and a big title, and an accent rule."""
+        """A page with a cyberos:// path, a symbol and a big title, and an accent rule."""
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         head = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin_start=12,
                        margin_end=12, margin_top=4, margin_bottom=6)
-        crumb = Gtk.Label(label=f"cyberdeck://settings/{name or title.lower()}", xalign=0)
+        crumb = Gtk.Label(label=f"cyberos://settings/{name or title.lower()}", xalign=0)
         crumb.add_css_class("cd-crumb")
         line = Gtk.Box(spacing=12)
         glyph = GlyphIcon(GLYPH.get(name, "\uf013"), px=27, box=34, css="cd-title-glyph")
@@ -312,7 +312,7 @@ class Settings(Adw.ApplicationWindow):
 
     @staticmethod
     def style_groups(page):
-        """Group headings in capitals, like the rest of the CyberDeck labels."""
+        """Group headings in capitals, like the rest of the CyberOS labels."""
         def walk(w):
             while w is not None:
                 if isinstance(w, Adw.PreferencesGroup) and w.get_title():
@@ -617,14 +617,14 @@ class Settings(Adw.ApplicationWindow):
         g = Adw.PreferencesGroup(title="Layout",
                                  description="Sets the bar and dock at once; fine-tune them on the Bar page.")
         self.layout_row = self.combo(
-            "Desktop layout", "CyberDeck: floating pills. Mac: top bar and dock. Windows: taskbar.",
-            [("cyberdeck", "CyberDeck"), ("mac", "Mac-style"), ("windows", "Windows-style")],
+            "Desktop layout", "CyberOS: floating pills. Mac: top bar and dock. Windows: taskbar.",
+            [("cyberdeck", "CyberOS"), ("mac", "Mac-style"), ("windows", "Windows-style")],
             "layout", on_change=self.set_layout)
         g.add(self.layout_row)
         page.add(g)
 
         g = Adw.PreferencesGroup(title="Desktop style",
-                                 description="The bar, dock, cards and menus of the CyberDeck desktop")
+                                 description="The bar, dock, cards and menus of the CyberOS desktop")
         for r in (
             self.combo("Font", None, [("inter", "Inter - clean"), ("noto", "Noto Sans - friendly"),
                                       ("mono", "JetBrains Mono - terminal look")], "shell_font"),
@@ -983,8 +983,8 @@ class Settings(Adw.ApplicationWindow):
         page = Adw.PreferencesPage()
         g = Adw.PreferencesGroup(title="Bar")
         for r in (
-            self.combo("Bar", "CyberDeck OS's own bar has the island styles, Today card and widgets",
-                       [("cyberdeck", "CyberDeck OS"), ("waybar", "Waybar (classic)")],
+            self.combo("Bar", "CyberOS's own bar has the island styles, Today card and widgets",
+                       [("cyberdeck", "CyberOS"), ("waybar", "Waybar (classic)")],
                        "bar_engine"),
             self.combo("Position", "Left and right: Waybar only",
                        [("top", "Top"), ("bottom", "Bottom"), ("left", "Left"), ("right", "Right")],
@@ -995,8 +995,8 @@ class Settings(Adw.ApplicationWindow):
                         ("pills", "Pills - every item apart"),
                         ("panel", "Flat - solid strip"),
                         ("notch", "Notch - centre joined to the edge")], "bar_style"),
-            self.switch("Hide until the mouse touches the edge", "CyberDeck OS bar only", "bar_autohide"),
-            self.combo("Workspaces", "CyberDeck OS bar only",
+            self.switch("Hide until the mouse touches the edge", "CyberOS bar only", "bar_autohide"),
+            self.combo("Workspaces", "CyberOS bar only",
                        [("dots", "Dots - the current one is a pill"), ("numbers", "Numbers")],
                        "workspace_style"),
             self.combo("Size", None, [("compact", "Compact"), ("normal", "Normal"),
@@ -1011,7 +1011,7 @@ class Settings(Adw.ApplicationWindow):
             self.switch("Hover to reveal the dock", "It slides away; move the pointer to where the dock sits to slide it back",
                         "dock_autohide"),
             self.switch("Now playing in the dock", None, "dock_media"),
-            self.switch("Menu button in the bar", "The CyberDeck Menu also opens with Super+Space",
+            self.switch("Menu button in the bar", "The CyberOS Menu also opens with Super+Space",
                         "bar_menu_button"),
             self.switch("Date in the bar", None, "bar_date"),
             self.combo("Workspaces in the bar", None,
@@ -1123,7 +1123,7 @@ class Settings(Adw.ApplicationWindow):
         page.add(g)
         self.fetch_rows = []
         g = Adw.PreferencesGroup(title="Fastfetch",
-                                 description="System info beside the CyberDeck logo in your terminal")
+                                 description="System info beside the CyberOS logo in your terminal")
         for r in (self.switch("Show it when a terminal opens", "Off: new terminals start empty",
                               "terminal_fetch"),
                   self.combo("Logo", None, [("big", "Big"), ("small", "Small"), ("none", "No logo")],
@@ -1261,8 +1261,8 @@ class Settings(Adw.ApplicationWindow):
         proc.wait_async(None, finished)
 
     # ---------------------------------------------------------- updates
-    RELEASES = "https://github.com/w1zr/CyberDeck-OS/releases"
-    SOURCE = "https://github.com/w1zr/CyberDeck-OS"
+    RELEASES = "https://github.com/w1zr/CyberOS/releases"
+    SOURCE = "https://github.com/w1zr/CyberOS"
     UPDATE_CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.join(HOME, ".cache")), "cyberdeck")
 
     @staticmethod
@@ -1277,9 +1277,9 @@ class Settings(Adw.ApplicationWindow):
         page = Adw.PreferencesPage()
         g = Adw.PreferencesGroup(title="This computer",
                                  description="Updates come from Arch Linux (your apps and the system) and "
-                                             "from CyberDeck's own signed repository on GitHub")
+                                             "from CyberOS's own signed repository on GitHub")
         ver = self.pkg_version("cyberdeck-desktop")
-        row = Adw.ActionRow(title="CyberDeck version", subtitle=ver or "Not installed from a package")
+        row = Adw.ActionRow(title="CyberOS version", subtitle=ver or "Not installed from a package")
         row.add_prefix(self.glyph("update"))
         g.add(row)
 
@@ -1317,9 +1317,9 @@ class Settings(Adw.ApplicationWindow):
         g.add(r)
         page.add(g)
 
-        g = Adw.PreferencesGroup(title="CyberDeck on GitHub")
+        g = Adw.PreferencesGroup(title="CyberOS on GitHub")
         for title, sub, url in (("What's new", "Release notes and new ISO downloads", self.RELEASES),
-                                ("Source code", "CyberDeck OS is open source (GPL-3.0)", self.SOURCE)):
+                                ("Source code", "CyberOS is open source (GPL-3.0)", self.SOURCE)):
             r = Adw.ActionRow(title=title, subtitle=sub, activatable=True)
             r.add_prefix(self.glyph("update"))
             r.add_suffix(Gtk.Image.new_from_icon_name("adw-external-link-symbolic"))
@@ -1348,7 +1348,7 @@ class Settings(Adw.ApplicationWindow):
         except OSError:
             return
         cd = [ln for ln in lines if ln.split()[0].startswith(("cyberdeck-", "calamares", "grub-theme-"))]
-        self.upd_list.set_subtitle(f"{len(lines)} packages" + (f", {len(cd)} from CyberDeck" if cd else "")
+        self.upd_list.set_subtitle(f"{len(lines)} packages" + (f", {len(cd)} from CyberOS" if cd else "")
                                    if lines else "Nothing to update")
         self.upd_text.set_label("\n".join(cd + [ln for ln in lines if ln not in cd]) or "Nothing to update")
 
@@ -1374,14 +1374,14 @@ class Settings(Adw.ApplicationWindow):
 
     def update_now(self, _btn):
         if os.path.isdir("/run/archiso"):
-            self.toast("The live USB doesn't keep changes: install CyberDeck, then update")
+            self.toast("The live USB doesn't keep changes: install CyberOS, then update")
             return
-        script = ("echo 'Updating CyberDeck OS and your apps...'; echo; sudo pacman -Syu; rc=$?; echo; "
-                  "if [ $rc -eq 0 ]; then echo 'Done. Sign out and back in to use any CyberDeck updates.'; "
+        script = ("echo 'Updating CyberOS and your apps...'; echo; sudo pacman -Syu; rc=$?; echo; "
+                  "if [ $rc -eq 0 ]; then echo 'Done. Sign out and back in to use any CyberOS updates.'; "
                   "else echo 'The update did not finish (see above). Nothing was half-installed; try again later.'; fi; "
                   "/usr/local/lib/cyberdeck/update-check --list >/dev/null 2>&1; "
                   "echo; echo 'Press Enter to close.'; read _")
-        subprocess.Popen(["cyberdeck-terminal", "-T", "Updating CyberDeck", "sh", "-c", script],
+        subprocess.Popen(["cyberdeck-terminal", "-T", "Updating CyberOS", "sh", "-c", script],
                          start_new_session=True)
 
     def system_page(self):
@@ -1439,7 +1439,7 @@ class Settings(Adw.ApplicationWindow):
         page.add(g)
 
         g = Adw.PreferencesGroup(title="Boot menu",
-                                 description="The menu before CyberDeck starts. It matters when you dual "
+                                 description="The menu before CyberOS starts. It matters when you dual "
                                              "boot (e.g. with Windows); asks for your password")
         cur = {"THEME": "cyberdeck", "SHOW": "auto"}
         try:
@@ -1457,7 +1457,7 @@ class Settings(Adw.ApplicationWindow):
                                         if cur.get("SHOW") in [v for v, _ in self.boot_shows] else 0))
         g.add(self.boot_show)
         self.boot_theme = Adw.ComboRow(title="Boot menu theme")
-        self.boot_themes = [(t, l) for t, l in (("cyberdeck", "CyberDeck"), ("minegrub", "MineGrub (Minecraft style)"),
+        self.boot_themes = [(t, l) for t, l in (("cyberdeck", "CyberOS"), ("minegrub", "MineGrub (Minecraft style)"),
                                                  ("catppuccin-mocha", "Catppuccin"))
                             if os.path.isfile(f"/usr/share/grub/themes/{t}/theme.txt")]
         self.boot_theme.set_model(Gtk.StringList.new([l for _, l in self.boot_themes]))
@@ -1581,7 +1581,7 @@ class Settings(Adw.ApplicationWindow):
         os.makedirs(MY_THEMES, exist_ok=True)
         safe = "".join(ch for ch in name if ch.isalnum() or ch in " -_'")
         with open(os.path.join(MY_THEMES, tid + ".theme"), "w", encoding="utf-8") as f:
-            f.write(f"# Your CyberDeck theme, made in Settings > Look\n"
+            f.write(f"# Your CyberOS theme, made in Settings > Look\n"
                     f'NAME="{safe}"\nBG="{cols["bg"]}"\nBG_ALT="{cols["bg_alt"]}"\nFG="{cols["fg"]}"\n'
                     f'FG_DIM="{cols["fg_dim"]}"\nACCENT="{cols["accent"]}"\n'
                     f'ACCENT_FG="{"#0b0b0c" if light else "#ffffff"}"\nURGENT="#ff6b81"\n'
@@ -1595,7 +1595,7 @@ class Settings(Adw.ApplicationWindow):
 
     def apply_boot_menu(self, _btn):
         if os.path.isdir("/run/archiso"):
-            self.toast("The boot menu is set when you install CyberDeck")
+            self.toast("The boot menu is set when you install CyberOS")
             return
         show = self.boot_shows[self.boot_show.get_selected()][0]
         theme = self.boot_themes[self.boot_theme.get_selected()][0] if self.boot_themes else "cyberdeck"
@@ -1626,7 +1626,7 @@ class Settings(Adw.ApplicationWindow):
 
     def import_setup(self, _btn):
         d = Gtk.FileDialog(title="Load a setup")
-        flt = Gtk.FileFilter(name="CyberDeck setups")
+        flt = Gtk.FileFilter(name="CyberOS setups")
         flt.add_pattern("*.cyberdeck")
         store = Gio.ListStore.new(Gtk.FileFilter)
         store.append(flt)
@@ -1861,7 +1861,7 @@ class App(Adw.Application):
 
     @staticmethod
     def load_theme_colors():
-        """Use the CyberDeck theme's accent instead of the default blue."""
+        """Use the CyberOS theme's accent instead of the default blue."""
         colors = {}
         try:
             with open(os.path.join(STATE, "colors.css"), encoding="utf-8") as f:

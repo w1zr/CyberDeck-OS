@@ -1,5 +1,5 @@
 # The Xfce "Lite" session's desktop icons and panel use the file manager through
-# org.xfce.FileManager (open, rename, copy, trash ...); CyberDeck Files answers instead of Thunar.
+# org.xfce.FileManager (open, rename, copy, trash ...); CyberOS Files answers instead of Thunar.
 [D-BUS Service]
 Name=org.xfce.FileManager
 Exec=/usr/local/bin/cyberdeck-files --service

@@ -1,8 +1,8 @@
-# CyberDeck OS (Arch): packages added to Arch's live/rescue base (releng). Arch official repos only.
+# CyberOS (Arch): packages added to Arch's live/rescue base (releng). Arch official repos only.
 
 # --- Installer (built from source into the local [cyberdeck] repo, see arch/pkg/calamares) ---
 calamares
-cyberdeck-desktop           # CyberDeck's own desktop, tools and Settings (arch/pkg-desktop; updated from GitHub)
+cyberdeck-desktop           # CyberOS's own desktop, tools and Settings (arch/pkg-desktop; updated from GitHub)
 pacman-contrib              # checkupdates: Settings > Updates and the update check
 fakeroot                    # (checkupdates needs it)
 libnotify                   # notify-send: "updates ready"
@@ -15,7 +15,7 @@ hyprland                    # main desktop: tiling compositor with blur, gaps, r
 xdg-desktop-portal-hyprland # screen sharing, file pickers
 xdg-desktop-portal-gtk
 hyprlock                    # lock screen
-plymouth                    # CyberDeck boot splash (installed systems)
+plymouth                    # CyberOS boot splash (installed systems)
 os-prober                   # finds Windows/other systems so the boot menu offers them (dual boot)
 ntfs-3g                     # reads Windows disks (os-prober, and your files)
 grub-theme-minegrub         # optional boot menu themes (built from upstream source, arch/pkg)
@@ -23,19 +23,19 @@ grub-theme-catppuccin
 swaylock                    # backup lock screen for graphics where hyprlock crashes (VMs)
 hypridle                    # lock / screen off when idle
 swaybg                      # wallpapers (shared-memory; hyprpaper failed on VM graphics)
-polkit-gnome                # password prompts in the Lite (Xfce) session; Hyprland uses CyberDeck's own
+polkit-gnome                # password prompts in the Lite (Xfce) session; Hyprland uses CyberOS's own
 qt5-wayland                 # Qt apps on Wayland
 qt6-wayland
 
 # --- Shell pieces (the "rice") ---
 waybar                      # floating pill bar
 rofi                        # app launcher, wallpaper and power menus
-quickshell                  # CyberDeck OS desktop: bar, Today card, desktop widgets
+quickshell                  # CyberOS desktop: bar, Today card, desktop widgets
 foot                        # light see-through terminal; used in virtual machines (kitty needs real 3D)
 kitty                       # the default terminal on real hardware (GPU, images, ligatures)
-fastfetch                   # system info with the CyberDeck logo
+fastfetch                   # system info with the CyberOS logo
 cava                        # audio visualizer
-btop                        # terminal system monitor (the Super+Shift+Enter showcase; CyberDeck Monitor is the app)
+btop                        # terminal system monitor (the Super+Shift+Enter showcase; CyberOS Monitor is the app)
 cmatrix                     # matrix rain
 playerctl                   # media controls for the bar
 brightnessctl               # brightness keys and the quick-settings slider
@@ -47,11 +47,11 @@ wl-clipboard                # clipboard
 cliphist                    # clipboard history
 nwg-look                    # GTK theme settings on Wayland
 matugen                     # color theme from your wallpaper
-gtk-layer-shell             # CyberDeck live wallpaper behind everything
-python-gobject              # CyberDeck tools
-python-cairo                # redraws CyberDeck wallpapers in the colour you pick
-gst-plugins-base            # CyberDeck Player: Ogg, Vorbis, Opus and Theora
-gst-plugins-good            # live wallpaper video; CyberDeck Player: MP4, Matroska, WebM, FLAC, WAV
+gtk-layer-shell             # CyberOS live wallpaper behind everything
+python-gobject              # CyberOS tools
+python-cairo                # redraws CyberOS wallpapers in the colour you pick
+gst-plugins-base            # CyberOS Player: Ogg, Vorbis, Opus and Theora
+gst-plugins-good            # live wallpaper video; CyberOS Player: MP4, Matroska, WebM, FLAC, WAV
 gst-plugin-gtk
 gst-libav
 
@@ -79,11 +79,11 @@ xdg-user-dirs
 starship                    # clean terminal prompt
 eza                         # ls with colours and icons
 bash-completion             # Tab completes commands and options
-tumbler                     # thumbnails (CyberDeck Files makes its own too, same cache)
-gvfs                        # CyberDeck Files: the trash, drives, USB sticks and phones
-gtksourceview5              # CyberDeck Text: the editor (line numbers, syntax highlighting, search)
-python-psutil               # CyberDeck Monitor: CPU, memory, disk, network and process data
-mpv                         # plays live wallpapers (mpvpaper); CyberDeck Player is the app people open
+tumbler                     # thumbnails (CyberOS Files makes its own too, same cache)
+gvfs                        # CyberOS Files: the trash, drives, USB sticks and phones
+gtksourceview5              # CyberOS Text: the editor (line numbers, syntax highlighting, search)
+python-psutil               # CyberOS Monitor: CPU, memory, disk, network and process data
+mpv                         # plays live wallpapers (mpvpaper); CyberOS Player is the app people open
 mpv-mpris                   # lets the bar, dock and island show and control what mpv plays
 pavucontrol
 network-manager-applet

@@ -1,5 +1,5 @@
 #!/bin/sh
-# CyberDeck Lite (Xfce): show the same wallpaper as the Hyprland session (chosen with Super+W,
+# CyberOS Lite (Xfce): show the same wallpaper as the Hyprland session (chosen with Super+W,
 # saved in ~/.config/cyberdeck/wallpaper) on every monitor and workspace. Runs at Xfce login.
 WALL=$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/cyberdeck/wallpaper" 2>/dev/null)
 [ -f "$WALL" ] || WALL=/usr/share/backgrounds/cyberdeck/cyberdeck.png

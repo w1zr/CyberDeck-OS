@@ -1,11 +1,11 @@
 #!/bin/sh
-# cyberdeck-dmenu: pick a line from stdin in the CyberDeck chooser (a drop-in for
+# cyberdeck-dmenu: pick a line from stdin in the CyberOS chooser (a drop-in for
 # `rofi -dmenu`). Prints the chosen line and exits 0, or exits 1 when you cancel.
 #   printf 'a\nb\n' | cyberdeck-dmenu -p "Title" [-mesg "message"] [-markup-rows] [-show-icons]
-# Other rofi options are accepted and ignored. Without the CyberDeck desktop running (Waybar,
+# Other rofi options are accepted and ignored. Without the CyberOS desktop running (Waybar,
 # the Xfce Lite session) it falls back to rofi with the same options.
 
-# no CyberDeck desktop: rofi, exactly as asked
+# no CyberOS desktop: rofi, exactly as asked
 if ! qs -c cyberdeck ipc show >/dev/null 2>&1; then
     exec rofi -dmenu "$@"
 fi

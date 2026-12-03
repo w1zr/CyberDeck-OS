@@ -1,7 +1,7 @@
 [Desktop Entry]
-# CyberDeck live USB: boots straight into the installer. The installer removes this file.
-Name=CyberDeck OS installer
-Comment=Install CyberDeck OS
+# CyberOS live USB: boots straight into the installer. The installer removes this file.
+Name=CyberOS installer
+Comment=Install CyberOS
 Exec=/usr/local/share/cyberdeck-installer/session
 Type=Application
-DesktopNames=CyberDeck-Installer
+DesktopNames=CyberOS-Installer

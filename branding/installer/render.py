@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Render CyberDeck installer art: the welcome image and the slideshow shown while installing.
-Original artwork in CyberDeck's minimal black-and-white style.
+"""Render CyberOS installer art: the welcome image and the slideshow shown while installing.
+Original artwork in CyberOS's minimal black-and-white style.
 
     render.py OUTDIR
 """
@@ -15,7 +15,7 @@ SCALE = 0.6               # slides are saved at 960x540: Calamares shows them un
 TAU = math.tau
 
 SLIDES = [
-    ('Welcome to CyberDeck OS', 'Fast, dark and minimal. Built on Arch Linux,\nalways up to date with pacman.', 'prompt'),
+    ('Welcome to CyberOS', 'Fast, dark and minimal. Built on Arch Linux,\nalways up to date with pacman.', 'prompt'),
     ('Make it yours', 'Colour themes, glass blur and your own wallpapers.\nSuper+T changes the theme, Super+W the wallpaper.', 'layers'),
     ('Tiling, made calm', 'Hyprland with gaps, rounded corners and smooth motion.\nSuper+Enter opens a terminal, Super+Space finds apps.', 'grid'),
     ('Arch underneath', "Everything comes from Arch's official repositories.\nAdd software any time with  sudo pacman -S <name>.", 'play'),
@@ -37,7 +37,7 @@ def bg(c):
 
 
 def mark(c, cx, cy, s):
-    """The CyberDeck mark "Signal": two nested circuit-trace C's (same shape as
+    """The CyberOS mark "Signal": two nested circuit-trace C's (same shape as
     branding/logo-mark.svg). s = overall height."""
     c.save()
     c.translate(cx, cy)
@@ -139,7 +139,7 @@ def welcome(path):
     mark(c, w / 2, h * 0.40, 170)
     c.select_font_face('Inter', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
     c.set_font_size(54)
-    t = 'CyberDeck OS'
+    t = 'CyberOS'
     e = c.text_extents(t)
     c.set_source_rgb(0.96, 0.96, 0.96)
     c.move_to(w / 2 - e.x_advance / 2, h * 0.78); c.show_text(t)

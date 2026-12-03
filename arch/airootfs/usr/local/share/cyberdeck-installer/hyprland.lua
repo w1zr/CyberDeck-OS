@@ -1,6 +1,6 @@
--- CyberDeck OS live USB: the installer session (Hyprland 0.57+ Lua config).
--- The live USB boots straight into this: the CyberDeck wallpaper, the installer (Calamares) and a
--- small CyberDeck bar with a command prompt, Restart and Shut down. Nothing else runs here.
+-- CyberOS live USB: the installer session (Hyprland 0.57+ Lua config).
+-- The live USB boots straight into this: the CyberOS wallpaper, the installer (Calamares) and a
+-- small CyberOS bar with a command prompt, Restart and Shut down. Nothing else runs here.
 -- Only on the live USB: the installer removes this folder and its login session from installed
 -- systems. (Test builds can boot into the full live desktop instead: LIVE_MODE in arch/local.conf.)
 

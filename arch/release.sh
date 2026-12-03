@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Publish CyberDeck OS on GitHub (https://github.com/w1zr/CyberDeck-OS). Run it on the build PC
+# Publish CyberOS on GitHub (https://github.com/w1zr/CyberOS). Run it on the build PC
 # in Git Bash, after a build (sudo bash arch/build.sh, which fills out/ and out/repo/):
 #
 #   arch/release.sh repo     sign the packages in out/repo and publish them as the [cyberdeck]
 #                            update repository (the "repo" release, which installed systems
 #                            update from). Asks for the signing key's passphrase.
-#   arch/release.sh iso      publish out/cyberdeck-os-<version>-x86_64.iso (+ .sha256) as a new
+#   arch/release.sh iso      publish out/cyberos-<version>-x86_64.iso (+ .sha256) as a new
 #                            release vVERSION, with docs/RELEASE-NOTES.md as its notes
 #   arch/release.sh check    show what would be published, publish nothing
 #
-# Needs: gh (signed in as the owner), gpg with CyberDeck's signing key (see docs/RELEASING.md).
+# Needs: gh (signed in as the owner), gpg with CyberOS's signing key (see docs/RELEASING.md).
 # The private key never leaves this PC; only signatures (.sig) are uploaded.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-GH_REPO=w1zr/CyberDeck-OS
+GH_REPO=w1zr/CyberOS
 KEYFILE=arch/keys/cyberdeck-packages.asc
 OUT="${OUT:-out}"          # e.g. OUT=out/release for a build made with OUTDIR
 source <(tr -d '\r' < arch/cyberdeck.conf)
@@ -35,7 +35,7 @@ case "${1:-}" in
 check)
     echo "signing key : $FPR"
     echo "packages    : $(ls "$OUT"/repo/*.pkg.tar.zst 2>/dev/null | xargs -n1 basename | tr '\n' ' ')"
-    echo "ISO         : $(ls "$OUT"/cyberdeck-os-"$VERSION"-x86_64.iso 2>/dev/null || echo none)"
+    echo "ISO         : $(ls "$OUT"/cyberos-"$VERSION"-x86_64.iso 2>/dev/null || echo none)"
     gh release view repo -R "$GH_REPO" >/dev/null 2>&1 && echo "repo release: exists" || echo "repo release: not yet"
     ;;
 sign|repo)
@@ -52,7 +52,7 @@ sign|repo)
     files=("${pkgs[@]}" "${pkgs[@]/%/.sig}" "$OUT/repo/cyberdeck.db" "$OUT/repo/cyberdeck.db.sig")
     if ! gh release view repo -R "$GH_REPO" >/dev/null 2>&1; then
         gh release create repo -R "$GH_REPO" --latest=false --title "Package repository (updates)" \
-            --notes "CyberDeck OS's signed package repository. Installed systems update from here automatically (pacman -Syu, or CyberDeck Settings > Updates). Nothing to download by hand: get the ISO from the newest vX release."
+            --notes "CyberOS's signed package repository. Installed systems update from here automatically (pacman -Syu, or CyberOS Settings > Updates). Nothing to download by hand: get the ISO from the newest vX release."
     fi
     gh release upload repo -R "$GH_REPO" --clobber "${files[@]}"
     # old package versions that the new list no longer names
@@ -63,7 +63,7 @@ sign|repo)
     echo "Published. Installed systems get it with their next update."
     ;;
 iso)
-    iso="$OUT/cyberdeck-os-$VERSION-x86_64.iso"
+    iso="$OUT/cyberos-$VERSION-x86_64.iso"
     [ -f "$iso" ] && [ -f "$iso.sha256" ] || die "no $iso (+ .sha256): build first"
     ( cd "$OUT" && sha256sum -c "$(basename "$iso").sha256" ) || die "the ISO doesn't match its checksum"
     # only release builds: a live USB that boots straight into the installer (not a test build
@@ -76,7 +76,7 @@ iso)
     gh release view "$tag" -R "$GH_REPO" >/dev/null 2>&1 \
         && die "release $tag already exists: raise VERSION in arch/cyberdeck.conf for a new ISO"
     [ -f docs/RELEASE-NOTES.md ] || die "write docs/RELEASE-NOTES.md first"
-    gh release create "$tag" -R "$GH_REPO" --latest --title "CyberDeck OS $VERSION" \
+    gh release create "$tag" -R "$GH_REPO" --latest --title "CyberOS $VERSION" \
         --notes-file docs/RELEASE-NOTES.md "$iso" "$iso.sha256"
     echo "Published $tag"
     ;;

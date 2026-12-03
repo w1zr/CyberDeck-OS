@@ -1,4 +1,4 @@
-/* CyberDeck launcher: a floating see-through card (blurred behind on Hyprland). */
+/* CyberOS launcher: a floating see-through card (blurred behind on Hyprland). */
 configuration {
     modi: "drun,run,window";
     show-icons: true;

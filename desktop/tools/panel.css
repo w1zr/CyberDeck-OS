@@ -1,4 +1,4 @@
-/* CyberDeck taskbar icons (always on): macOS-style rounded highlights and a bright marker under
+/* CyberOS taskbar icons (always on): macOS-style rounded highlights and a bright marker under
    open/active apps, so icons read well on a see-through taskbar. */
 .xfce4-panel button {
     border-radius: 10px;

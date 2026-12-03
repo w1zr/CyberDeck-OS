@@ -1,4 +1,4 @@
-// CyberDeck's password dialog for admin actions (the desktop's polkit agent): when an app asks
+// CyberOS's password dialog for admin actions (the desktop's polkit agent): when an app asks
 // for permission (pkexec, installing, changing system settings), this asks for your password.
 // Enter authenticates, Esc cancels; a wrong password shakes the card and you can try again.
 import QtQuick

@@ -1,6 +1,6 @@
 #!/bin/sh
-# CyberDeck Security Tools: pick an installed security tool from a menu; it opens in a terminal
-# with its help shown and a shell ready to use it. Install tools in CyberDeck Settings > Apps.
+# CyberOS Security Tools: pick an installed security tool from a menu; it opens in a terminal
+# with its help shown and a shell ready to use it. Install tools in CyberOS Settings > Apps.
 # Only test systems you own or have written permission to test.
 set -eu
 
@@ -56,8 +56,8 @@ menu=$(printf '%s\n' "$TOOLS" | while IFS='|' read -r name open desc; do
     fi
 done)
 if [ -z "$menu" ]; then
-    notify-send -a CyberDeck "No security tools installed yet" \
-        "Install them in CyberDeck Settings > Apps (Super+I)." 2>/dev/null || true
+    notify-send -a CyberOS "No security tools installed yet" \
+        "Install them in CyberOS Settings > Apps (Super+I)." 2>/dev/null || true
     exec cyberdeck-settings
 fi
 choice=$(printf '%s\n' "$menu" | cyberdeck-dmenu -markup-rows -p "Security" -mesg \

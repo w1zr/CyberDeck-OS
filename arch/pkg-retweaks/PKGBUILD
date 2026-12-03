@@ -1,4 +1,4 @@
-# ReTweaks for Linux: PC optimizer (port of the owner's RETWEAKS), an optional CyberDeck app.
+# ReTweaks for Linux: PC optimizer (port of the owner's RETWEAKS), an optional CyberOS app.
 # Built from this repository's apps/retweaks-linux by arch/build-retweaks-pkg.sh (inside the ISO
 # build), which stages the files in $RT_STAGE with the app's own install.sh and sets the version
 # in $RT_PKGVER. It lands in the local [cyberdeck] repo and, when published, in the signed GitHub
@@ -8,7 +8,7 @@ pkgver=${RT_PKGVER:-1.1.0}
 pkgrel=1
 pkgdesc="ReTweaks: monitor, tune and tidy up your PC (tweaks with exact undo, games, crosshair, local AI)"
 arch=(any)
-url="https://github.com/w1zr/CyberDeck-OS"
+url="https://github.com/w1zr/CyberOS"
 license=(GPL-3.0-only)
 # GTK 3 UI in Python; psutil/pillow/cairo for readings, graphs and images; cryptography for encrypted
 # file transfers; libpulse (pactl) for the audio mixer; iputils (ping), pciutils (lspci), mesa-utils

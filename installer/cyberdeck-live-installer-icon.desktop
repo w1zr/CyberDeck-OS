@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=CyberDeck live installer icon
+Name=CyberOS live installer icon
 Exec=/usr/libexec/cyberdeck/live-installer-icon
 NoDisplay=true
 OnlyShowIn=XFCE;

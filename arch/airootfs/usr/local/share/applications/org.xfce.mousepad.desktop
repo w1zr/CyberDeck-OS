@@ -1,6 +1,6 @@
 [Desktop Entry]
-# CyberDeck: no longer in the image, but systems installed earlier may still have it; hidden from the menu:
-# CyberDeck Text is the app people open. This file overrides /usr/share/applications/org.xfce.mousepad.desktop.
+# CyberOS: no longer in the image, but systems installed earlier may still have it; hidden from the menu:
+# CyberOS Text is the app people open. This file overrides /usr/share/applications/org.xfce.mousepad.desktop.
 Type=Application
 Name=Mousepad
 Exec=mousepad %U

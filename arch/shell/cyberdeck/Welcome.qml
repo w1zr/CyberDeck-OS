@@ -1,5 +1,5 @@
 // The sign-in animation: right after you log in (each new session, not when the shell restarts)
-// the screen opens from dark, the CyberDeck mark draws itself trace by trace, a greeting rises in,
+// the screen opens from dark, the CyberOS mark draws itself trace by trace, a greeting rises in,
 // then everything fades to reveal the desktop while the bar, dock and widgets slide into place.
 // Follows Settings > Motion (Off skips it).
 import QtQuick
@@ -98,7 +98,7 @@ PanelWindow {
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: "CyberDeck"
+            text: "CyberOS"
             color: Theme.fgDim
             font.family: Theme.font; font.pixelSize: 14; font.letterSpacing: 4
             font.capitalization: Font.AllUppercase

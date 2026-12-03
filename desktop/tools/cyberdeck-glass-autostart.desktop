@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=CyberDeck glass effects
+Name=CyberOS glass effects
 Exec=cyberdeck-glass
 NoDisplay=true
 OnlyShowIn=XFCE;

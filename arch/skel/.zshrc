@@ -1,4 +1,4 @@
-# CyberDeck OS shell (zsh). Pick your shell in CyberDeck Settings > Apps > Shell.
+# CyberOS shell (zsh). Pick your shell in CyberOS Settings > Apps > Shell.
 # Your own additions go at the bottom.
 [[ -o interactive ]] || return
 
@@ -31,7 +31,7 @@ for f in /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh     
     [ -r "$f" ] && . "$f"
 done
 
-# System info when a terminal window opens (CyberDeck Settings > Look)
+# System info when a terminal window opens (CyberOS Settings > Look)
 [ -x /usr/local/lib/cyberdeck/terminal-hello ] && /usr/local/lib/cyberdeck/terminal-hello
 export CYBERDECK_FETCHED=1
 

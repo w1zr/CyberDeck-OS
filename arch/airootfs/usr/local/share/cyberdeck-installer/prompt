@@ -1,8 +1,8 @@
 #!/bin/sh
-# CyberDeck installer session: the command prompt (Super+C, Ctrl+Alt+T or the bar's button).
+# CyberOS installer session: the command prompt (Super+C, Ctrl+Alt+T or the bar's button).
 # foot draws on the CPU, so it works on every machine the installer runs on, VMs included.
 pgrep -f "app-id cyberdeck-prompt" >/dev/null 2>&1 && exit 0     # one is enough
-exec foot -o colors.alpha=1.0 --app-id cyberdeck-prompt --title "CyberDeck command prompt" \
-    sh -c 'printf "\033[1;38;2;110;168;255mCyberDeck OS command prompt\033[0m\n";
+exec foot -o colors.alpha=1.0 --app-id cyberdeck-prompt --title "CyberOS command prompt" \
+    sh -c 'printf "\033[1;38;2;110;168;255mCyberOS command prompt\033[0m\n";
            printf "You are the live user; sudo works without a password here. Type exit to close.\n\n";
            exec bash -l'

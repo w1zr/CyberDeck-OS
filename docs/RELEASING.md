@@ -1,15 +1,15 @@
-# Releasing CyberDeck OS (for the maintainer)
+# Releasing CyberOS (for the maintainer)
 
 A release has two parts on GitHub:
 - **the ISO** (`vVERSION` releases, e.g. `v0.4`; one per version): what people download and install;
 - **the package repository** (the `repo` release): what installed systems update from. It holds
   `cyberdeck-desktop`, `calamares` and the boot menu themes, the package list `cyberdeck.db`, and
-  a signature (`.sig`) for each, made with CyberDeck's signing key.
+  a signature (`.sig`) for each, made with CyberOS's signing key.
 
 ## Once: the signing key
 The key proves updates come from you. Its **private half never leaves your PC** and is never
 committed; only its public half goes in the repository (`arch/keys/cyberdeck-packages.asc`) and
-into every CyberDeck install.
+into every CyberOS install.
 
 In Git Bash on the build PC:
 
@@ -27,7 +27,7 @@ gpg --show-keys arch/keys/cyberdeck-packages.asc       # note the fingerprint
 ```
 
 **Back up the private key** somewhere safe and offline (a USB stick in a drawer, your password
-manager): if you lose it, installed systems can't get CyberDeck updates from a new key without a
+manager): if you lose it, installed systems can't get CyberOS updates from a new key without a
 manual step.
 
 ```sh
@@ -41,7 +41,7 @@ Never put that file in the repository or upload it anywhere.
    Raise `VERSION` in `arch/cyberdeck.conf` for a new ISO version.
 2. Build (WSL, about 20 minutes):
    `wsl -u root -e bash "/mnt/c/CyberDeck OS/arch/build.sh"`.
-   This makes `out/cyberdeck-os-VERSION-x86_64.iso` (+ `.sha256`) and `out/repo/` (the packages).
+   This makes `out/cyberos-VERSION-x86_64.iso` (+ `.sha256`) and `out/repo/` (the packages).
    If your `arch/local.conf` says `LIVE_MODE=desktop`, or a VM is using `out/`'s ISO, build the
    release into its own folder instead and publish from there:
    `wsl -u root -e env LIVE_MODE=installer "OUTDIR=/mnt/c/CyberDeck OS/out/release" bash "/mnt/c/CyberDeck OS/arch/build.sh"`,

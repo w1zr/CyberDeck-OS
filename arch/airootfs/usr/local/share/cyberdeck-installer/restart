@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CyberDeck installer: "Done" on the last page restarts into the new system.
+"""CyberOS installer: "Done" on the last page restarts into the new system.
 
 If the live system was started from a disc (a DVD, or an ISO attached to a virtual machine),
 the disc is ejected first; otherwise many PCs and VMs simply boot the installer again. After the

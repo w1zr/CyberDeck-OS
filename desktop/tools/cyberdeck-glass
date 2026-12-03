@@ -1,5 +1,5 @@
 #!/bin/sh
-# CyberDeck glass effects.
+# CyberOS glass effects.
 #   cyberdeck-glass                      apply the saved setting (autostart)
 #   cyberdeck-glass off|glass|liquid     change the level and apply
 # off    : no blur; xfwm4's own compositor (lightest)
@@ -23,7 +23,7 @@ taskbar_alpha() {  # Taskbar page's "See-through" setting if set, else Clarity -
                  *) python3 -c "print(round(max(0.1, min(1.0, $t)), 2))" ;; esac
 }
 
-panel_alpha() {  # taskbar color (CyberDeck Appearance → Theme) at the given opacity, every panel
+panel_alpha() {  # taskbar color (CyberOS Appearance → Theme) at the given opacity, every panel
     case "$(get panel_style)" in
         black) rgb="0.0 0.0 0.0";       dark=true ;;
         light) rgb="0.953 0.957 0.965"; dark=false ;;
@@ -39,7 +39,7 @@ panel_alpha() {  # taskbar color (CyberDeck Appearance → Theme) at the given o
     xfconf-query -c xfce4-panel -p /panels/dark-mode -n -t bool -s "$dark"
 }
 
-gtk_glass() {  # gtk_glass on <clarity> | off : CyberDeck block in ~/.config/gtk-3.0/gtk.css
+gtk_glass() {  # gtk_glass on <clarity> | off : CyberOS block in ~/.config/gtk-3.0/gtk.css
     css="$HOME/.config/gtk-3.0/gtk.css"
     mkdir -p "$(dirname "$css")"; touch "$css"
     before=$(md5sum < "$css")

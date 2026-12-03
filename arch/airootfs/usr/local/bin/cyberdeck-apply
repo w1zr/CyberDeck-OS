@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""CyberDeck look and layout: turns ~/.config/cyberdeck/settings.json into the real config files.
+"""CyberOS look and layout: turns ~/.config/cyberdeck/settings.json into the real config files.
 
     cyberdeck-apply            write the files and reload the running desktop
     cyberdeck-apply --start    at login (Hyprland start-up): write the files, start the bar
     cyberdeck-apply --get KEY  print one setting (for scripts)
-    cyberdeck-apply --dump     print all settings as JSON (CyberDeck Settings reads this)
+    cyberdeck-apply --dump     print all settings as JSON (CyberOS Settings reads this)
     cyberdeck-apply --set KEY=VALUE [...]   change settings, then apply
 
 What it writes (all in ~/.config):
@@ -51,11 +51,11 @@ DEFAULTS = {
     "motion_curve": "style",      # style | glide | inout | expressive | linear (the easing)
     "motion_speed_windows": 100,  # percent of the animation length: lower is quicker
     "motion_speed_workspaces": 100,
-    "motion_speed_shell": 100,    # bar, dock, cards, menus of the CyberDeck desktop
+    "motion_speed_shell": 100,    # bar, dock, cards, menus of the CyberOS desktop
     "motion_workspaces": "slide", # slide | slidevert | slidefade | fade | none
     "motion_windows": "popin",    # popin | slide | fade | none (windows opening and closing)
     "motion_popups": True,        # launcher, notifications and menus animate
-    "motion_shell": True,         # CyberDeck OS desktop: bar, dock, popups and widgets animate
+    "motion_shell": True,         # CyberOS desktop: bar, dock, popups and widgets animate
     "effects": "auto",            # auto | full | light (light: no blur or shadows, quick motion)
     "terminal_fetch": False,      # system info (fastfetch) when a terminal window opens
     "fetch_title": "",            # the line above the details ("" = you@computer)
@@ -64,11 +64,11 @@ DEFAULTS = {
                     "wm": True, "terminal": False, "cpu": False, "gpu": False, "memory": True,
                     "disk": False, "colors": True},
     "scale": 1.0,                 # display scale
-    "bar_engine": "cyberdeck",    # cyberdeck (CyberDeck OS desktop, Quickshell) | waybar
-    "bar_position": "top",        # top | bottom (CyberDeck OS desktop); Waybar also left | right
+    "bar_engine": "cyberdeck",    # cyberdeck (CyberOS desktop, Quickshell) | waybar
+    "bar_position": "top",        # top | bottom (CyberOS desktop); Waybar also left | right
     "bar_style": "island",        # island | islands | pills | panel (flat) | notch
-    "bar_autohide": False,        # CyberDeck OS desktop: slide away until the mouse touches the edge
-    "desktop_widgets": True,      # CyberDeck OS desktop: clock, weather, usage, music, calendar, to-do
+    "bar_autohide": False,        # CyberOS desktop: slide away until the mouse touches the edge
+    "desktop_widgets": True,      # CyberOS desktop: clock, weather, usage, music, calendar, to-do
     "widgets_autohide": True,     # hide the widgets while windows are open on the workspace
     "widgets": {"clock": True, "weather": True, "stats": True, "music": True, "calendar": True,
                 "todo": True},
@@ -153,7 +153,7 @@ def load():
         s["items"].update({k: bool(v) for k, v in items.items() if k in DEFAULTS["items"]})
     except (OSError, ValueError):
         pass
-    # Thunar was the file manager before CyberDeck Files: a pinned Thunar becomes Files
+    # Thunar was the file manager before CyberOS Files: a pinned Thunar becomes Files
     if isinstance(s.get("pinned"), list) and not shutil.which("thunar"):
         s["pinned"] = list(dict.fromkeys("cyberdeck-files" if p in ("thunar", "org.xfce.thunar", "thunar.desktop")
                                          else p for p in s["pinned"]))
@@ -299,13 +299,13 @@ def bar_config(s):
         "modules-right": right,
         "custom/logo": {
             "format": I["logo"],
-            "tooltip-format": "Apps (Super+Space) - right-click: CyberDeck Settings",
+            "tooltip-format": "Apps (Super+Space) - right-click: CyberOS Settings",
             "on-click": "cyberdeck-menu",
             "on-click-right": "cyberdeck-settings",
         },
         "custom/install": {
             "exec": "echo Install", "exec-if": "test -d /run/archiso", "interval": "once",
-            "tooltip-format": "Install CyberDeck OS on this computer",
+            "tooltip-format": "Install CyberOS on this computer",
             "on-click": "cyberdeck-install",
         },
         "hyprland/workspaces": {"format": "{name}", "on-click": "activate",
@@ -407,7 +407,7 @@ def bar_config(s):
         dock["group/dock"]["modules"].append("wlr/taskbar")
         bars.append(dock)
     if shell_engine(s):
-        bars = []                           # CyberDeck OS desktop draws the bar and the dock
+        bars = []                           # CyberOS desktop draws the bar and the dock
     return bars
 
 
@@ -446,8 +446,8 @@ def bar_style(s):
     padding: {pad};
     margin: 0 2px;
 }}"""
-    return f"""/* CyberDeck bar - written by cyberdeck-apply from ~/.config/cyberdeck/settings.json.
-   Change it in CyberDeck Settings; edits here are replaced. Colors come from the active theme. */
+    return f"""/* CyberOS bar - written by cyberdeck-apply from ~/.config/cyberdeck/settings.json.
+   Change it in CyberOS Settings; edits here are replaced. Colors come from the active theme. */
 @import "../cyberdeck/colors.css";
 
 * {{
@@ -679,7 +679,7 @@ def fastfetch_config(s, logo):
                        "source": "/usr/share/cyberdeck/fastfetch-logo%s.txt" % ("" if logo == "big" else "-small"),
                        "color": {"1": "blue", "2": "white"},
                        "padding": {"top": 0 if logo == "small" else 1, "left": 1, "right": 3}}
-    return ("// Written by cyberdeck-apply from CyberDeck Settings > Terminal > Fastfetch.\n"
+    return ("// Written by cyberdeck-apply from CyberOS Settings > Terminal > Fastfetch.\n"
             + json.dumps(cfg, indent=4) + "\n")
 
 
@@ -709,7 +709,7 @@ def hypr_look(s):
     split_mul = {"balanced": 1.5, "stacked": 2.5, "side": 0.8}.get(s.get("window_split"), 1.5)
     border = {"gradient": "gradient", "accent": "accent", "subtle": "subtle", "off": "off"}.get(
         s.get("border_style"), "gradient")
-    return f"""-- Written by cyberdeck-apply from ~/.config/cyberdeck/settings.json (CyberDeck Settings).
+    return f"""-- Written by cyberdeck-apply from ~/.config/cyberdeck/settings.json (CyberOS Settings).
 -- Edits here are replaced; put your own changes in user.lua.
 return {{
     gaps_in = {gin},
@@ -754,7 +754,7 @@ return {{
 
 def hypridle(s):
     m = int(s["lock_minutes"])
-    out = """# Written by cyberdeck-apply (CyberDeck Settings > System > Lock screen).
+    out = """# Written by cyberdeck-apply (CyberOS Settings > System > Lock screen).
 general {
     lock_cmd = cyberdeck-lock
     before_sleep_cmd = loginctl lock-session
@@ -783,7 +783,7 @@ def sh(*cmd):
 
 
 def start_waybar(s=None):
-    """Start the bar: CyberDeck OS desktop (bar, dock, widgets) or Waybar."""
+    """Start the bar: CyberOS desktop (bar, dock, widgets) or Waybar."""
     s = s or load()
     sh("pkill", "-x", "waybar")
     if shell_engine(s):
@@ -793,7 +793,7 @@ def start_waybar(s=None):
         except OSError:
             s = dict(s, bar_engine="waybar")
         if shell_engine(s):
-            return                          # CyberDeck OS desktop draws the bar and the dock
+            return                          # CyberOS desktop draws the bar and the dock
     else:
         # Waybar draws the bar; the desktop shell still runs for notifications and password
         # prompts (it hides its own bar and dock: Config.desktop)
@@ -820,7 +820,7 @@ def dark_apps():
 def apply(s, start=False):
     write(os.path.join(CFG, "waybar", "config.jsonc"),
           "// Written by cyberdeck-apply from ~/.config/cyberdeck/settings.json.\n"
-          "// Change the bar in CyberDeck Settings; edits here are replaced.\n"
+          "// Change the bar in CyberOS Settings; edits here are replaced.\n"
           + json.dumps(bar_config(s), indent=4) + "\n")
     write(os.path.join(CFG, "waybar", "style.css"), bar_style(s))
     write(os.path.join(CFG, "hypr", "cyberdeck_look.lua"), hypr_look(s))
@@ -830,7 +830,7 @@ def apply(s, start=False):
     write(os.path.join(CFG, "fastfetch", "terminal.jsonc"), fastfetch_config(s, s.get("fetch_logo", "small")))
     write(os.path.join(CFG, "fastfetch", "config.jsonc"),
           fastfetch_config(s, "none" if s.get("fetch_logo") == "none" else "big"))
-    # what is really on (Light effects turn blur off in VMs): CyberDeck OS desktop reads this
+    # what is really on (Light effects turn blur off in VMs): CyberOS desktop reads this
     write(os.path.join(STATE, "effects.json"), json.dumps(
         {"blur": s["blur"] != "off" and s.get("effects") != "light", "light": light_effects(s)}) + chr(10))
     write(os.path.join(STATE, "terminal"), str(s.get("terminal", "auto")) + chr(10))   # cyberdeck-terminal
@@ -839,7 +839,7 @@ def apply(s, start=False):
         if os.path.exists(marker):
             os.remove(marker)
     else:
-        write(marker, "set by CyberDeck Settings > Look > System info in new terminals\n")
+        write(marker, "set by CyberOS Settings > Look > System info in new terminals\n")
     if not os.path.exists(SETTINGS):
         save(s)
     sh("hyprctl", "setcursor", "Adwaita", str(clamp(int(s.get("cursor_size", 24)), 16, 64)))
@@ -1004,7 +1004,7 @@ def main(argv):
                 return 2
         save(s)
         after = (s.get("bar_engine"), s.get("dock"), s.get("bar_position"), s.get("pinned"))
-        # CyberDeck OS desktop follows settings.json live; it only restarts when the engine changes
+        # CyberOS desktop follows settings.json live; it only restarts when the engine changes
         apply.restart_bar = before[0] != after[0] or (not shell_engine(s) and before != after)
         apply(s)
         return 0

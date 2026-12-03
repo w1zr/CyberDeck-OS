@@ -1,4 +1,4 @@
-# CyberDeck Rice theme: Mono (black and white, like the manga-style references)
+# CyberOS Rice theme: Mono (black and white, like the manga-style references)
 NAME="Mono"
 BG="#0b0b0c"        # bar pills, panels
 BG_ALT="#1a1b1e"    # inner pills, inputs

@@ -1,4 +1,4 @@
-// CyberDeck notifications: the desktop's own notification server (org.freedesktop.Notifications),
+// CyberOS notifications: the desktop's own notification server (org.freedesktop.Notifications),
 // plus the quick-settings state that lives with it (Do not disturb, Night light).
 //   history   every notification still kept (shown in the notification centre, Super+N)
 //   popups    the ones on screen right now (NotifPopups.qml), newest first

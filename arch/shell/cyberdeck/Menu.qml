@@ -1,4 +1,4 @@
-// CyberDeck Menu: Super+Space, or the logo in the bar and dock.
+// CyberOS Menu: Super+Space, or the logo in the bar and dock.
 // Type to search apps, settings and more: a sum like 12*7 is worked out (Enter copies it), and
 // you can search the web or run a command. Categories on the left; Pinned are the dock's apps,
 // Recent the ones you open most. Arrows move, Enter opens, right-click pins/unpins to the dock.
@@ -128,7 +128,7 @@ PanelWindow {
         if (sum !== "") out.push({ kind: "sum", label: "= " + sum, sub: "Enter copies the answer", icon: "" });
         for (const p of settingsPages)
             if (q.length >= 3 && (p.words.includes(q) || p.name.toLowerCase().includes(q)))
-                out.push({ kind: "settings", page: p.page, label: p.name, sub: "Open in CyberDeck Settings", icon: "" });
+                out.push({ kind: "settings", page: p.page, label: p.name, sub: "Open in CyberOS Settings", icon: "" });
         out.push({ kind: "web", label: "Search the web for “" + query.trim() + "”", sub: "DuckDuckGo in your browser", icon: "" });
         out.push({ kind: "run", label: "Run “" + query.trim() + "”", sub: "In a terminal", icon: "" });
         return out;
@@ -279,7 +279,7 @@ PanelWindow {
             anchors { left: parent.left; top: header.bottom; bottom: parent.bottom; margins: 22; topMargin: 14 }
             width: 196
             spacing: 0
-            Column {                                      // CyberDeck, its mark and version
+            Column {                                      // CyberOS, its mark and version
                 width: side.width
                 bottomPadding: 12
                 spacing: 2
@@ -291,7 +291,7 @@ PanelWindow {
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: "CyberDeck"
+                    text: "CyberOS"
                     color: Theme.fg
                     font.family: Theme.font; font.pixelSize: 17; font.weight: Font.Bold
                 }

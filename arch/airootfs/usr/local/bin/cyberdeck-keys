@@ -1,11 +1,11 @@
 #!/bin/sh
-# Super+/ : the CyberDeck keyboard shortcuts (Super is the Windows key).
-cyberdeck-dmenu -markup-rows -p "Keys" -mesg "CyberDeck keyboard shortcuts" <<'EOF' >/dev/null
-<b>Super+Space</b>   <span alpha="65%">CyberDeck Menu: apps, search, sums, power</span>
+# Super+/ : the CyberOS keyboard shortcuts (Super is the Windows key).
+cyberdeck-dmenu -markup-rows -p "Keys" -mesg "CyberOS keyboard shortcuts" <<'EOF' >/dev/null
+<b>Super+Space</b>   <span alpha="65%">CyberOS Menu: apps, search, sums, power</span>
 <b>Super+Enter</b>   <span alpha="65%">Terminal</span>
 <b>Super+E</b>   <span alpha="65%">Files</span>
 <b>Super+B</b>   <span alpha="65%">Firefox</span>
-<b>Super+I</b>   <span alpha="65%">CyberDeck Settings</span>
+<b>Super+I</b>   <span alpha="65%">CyberOS Settings</span>
 <b>Super+N</b>   <span alpha="65%">Notifications and quick settings</span>
 <b>Super+T</b>   <span alpha="65%">Colour theme</span>
 <b>Super+W</b>   <span alpha="65%">Wallpaper (pictures and live)</span>

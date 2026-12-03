@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the CyberDeck OS live + installer ISO.
+# Build the CyberOS live + installer ISO.
 # Runs inside WSL Ubuntu 24.04 as root:  sudo bash build/build-iso.sh
 # Work happens in WSL's own disk ($WORK); only the finished ISO is copied to out/.
 set -euo pipefail
@@ -99,11 +99,11 @@ insmod all_video
 insmod gfxterm
 set gfxpayload=keep
 
-menuentry "Try or install CyberDeck OS" {
+menuentry "Try or install CyberOS" {
     linux /casper/vmlinuz boot=casper noeject quiet splash ---
     initrd /casper/initrd
 }
-menuentry "CyberDeck OS (safe graphics)" {
+menuentry "CyberOS (safe graphics)" {
     linux /casper/vmlinuz boot=casper noeject nomodeset ---
     initrd /casper/initrd
 }

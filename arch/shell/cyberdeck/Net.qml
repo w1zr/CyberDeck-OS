@@ -1,4 +1,4 @@
-// CyberDeck OS desktop network state, for the network panel (NetworkPanel.qml).
+// CyberOS desktop network state, for the network panel (NetworkPanel.qml).
 // NetworkManager through Quickshell's Networking module (D-Bus): a Wi-Fi password goes straight
 // to NetworkManager, and nothing here logs or keeps it. nmcli is used only for the IP address,
 // a rescan, and hidden networks (which a scan can't see). Nothing polls: it reads when the panel

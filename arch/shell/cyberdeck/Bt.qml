@@ -1,4 +1,4 @@
-// CyberDeck OS desktop Bluetooth state, for the Bluetooth panel (BluetoothPanel.qml): BlueZ
+// CyberOS desktop Bluetooth state, for the Bluetooth panel (BluetoothPanel.qml): BlueZ
 // through Quickshell's Bluetooth module (D-Bus). Pairing codes come from cyberdeck-bluetooth-agent,
 // which asks through IPC (`bluetooth prompt`) and gets the answer back over D-Bus.
 // Nearby devices are searched for only while the panel is open.

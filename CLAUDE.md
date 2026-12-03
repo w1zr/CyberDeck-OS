@@ -1,4 +1,10 @@
-# CyberDeck OS
+# CyberOS
+
+**Name** (owner decision 2026-12-02): the OS is **CyberOS** everywhere people see it (was
+"CyberDeck OS"); GitHub repo `w1zr/CyberOS`. Hidden internal names stay `cyberdeck`
+(commands like `cyberdeck-settings`, `/usr/share/cyberdeck`, `~/.config/cyberdeck`, the
+`cyberdeck-desktop` package, the `[cyberdeck]` update repo, the signing key's user id) so
+installed systems keep updating; don't rename those without a migration plan.
 
 A real, bootable, installable Linux distribution: dark-first, very customizable ("riced" look).
 **Base: Arch Linux** (owner decision 2026-11-19: "Please just build it off of Arch"), built with
@@ -11,9 +17,9 @@ builds run in an official Arch container there), code in `C:\CyberDeck OS`.
 
 ## Hard rules
 - Real OS only: no mockups, fake launchers, placeholder buttons or invented numbers. Don't call anything working until it's been tested in the VM.
-- Never copy Zorin's proprietary parts or its branding/trademarks. Use open-source equivalents and CyberDeck's own artwork.
+- Never copy Zorin's proprietary parts or its branding/trademarks. Use open-source equivalents and CyberOS's own artwork.
 - Lightweight first: every package and service needs a reason. One app per job.
-- Packages come only from Arch's official repositories (or a vendor's signed repo). Software Arch doesn't package is built from its official upstream source with a CyberDeck PKGBUILD and pinned checksums. Never download unverified binaries or scripts. (Ubuntu build: Ubuntu's official archive only, never Kali repos.)
+- Packages come only from Arch's official repositories (or a vendor's signed repo). Software Arch doesn't package is built from its official upstream source with a CyberOS PKGBUILD and pinned checksums. Never download unverified binaries or scripts. (Ubuntu build: Ubuntu's official archive only, never Kali repos.)
 - Never run destructive disk commands on the host. The installer never auto-formats a disk.
 - Never overwrite existing VMs or disks. Ask before anything that needs admin rights.
 - Use Opus 5.5 for subagents. Ask the owner before using a lower model for implementation.
@@ -28,7 +34,7 @@ builds run in an official Arch container there), code in `C:\CyberDeck OS`.
 | `branding/` | logo, wallpaper, Plymouth, LightDM greeter, os-release |
 | `installer/` | Calamares settings and branding |
 | `optimizations/` | disabled services, sysctl, zram |
-| `security/` | CyberDeck Security menu category and tool installer |
+| `security/` | CyberOS Security menu category and tool installer |
 | `build/` | `build-iso.sh` (runs in WSL as root) |
 | `vm/` | VirtualBox VM creation script |
 | `tests/` | QA checklist, ISO checks, resource measurement |

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs INSIDE the image chroot (called by build-iso.sh). Installs and configures
-# everything that ends up in the CyberDeck OS live system and installed system.
+# everything that ends up in the CyberOS live system and installed system.
 set -euo pipefail
 SRC=/tmp/cyberdeck
 # shellcheck source=../config/build.conf
@@ -114,7 +114,7 @@ log "Installing apps"
 mapfile -t APPS < <(readlist "$SRC/packages/apps.list")
 aptin "${APPS[@]}"
 
-log "Installing CyberDeck Security tools"
+log "Installing CyberOS Security tools"
 mapfile -t SEC < <(readlist "$SRC/packages/security.list" "$SRC/packages/security-vendor.list")
 aptin "${SEC[@]}"
 
@@ -126,7 +126,7 @@ done
 # rkhunter and chkrootkit also install daily cron jobs; keep them on-demand only.
 rm -f /etc/cron.daily/rkhunter /etc/cron.weekly/rkhunter /etc/cron.daily/chkrootkit
 
-# CyberDeck Security menu folder (security/tools.tsv) with one launcher per tool that exists.
+# CyberOS Security menu folder (security/tools.tsv) with one launcher per tool that exists.
 install -D -m 0644 "$SRC/security/cyberdeck-security.menu" /etc/xdg/menus/applications-merged/cyberdeck-security.menu
 install -D -m 0644 "$SRC/security/cyberdeck-security.directory" /usr/share/desktop-directories/cyberdeck-security.directory
 install -m 0755 "$SRC/security/cyberdeck-tool" "$SRC/security/cyberdeck-flatpak-tool" /usr/bin/
@@ -158,7 +158,7 @@ Comment=$comment
 Exec=$exec_line
 Icon=$icon
 Terminal=false
-Categories=X-CyberDeck-Security;
+Categories=X-CyberOS-Security;
 EOF
 done < "$SRC/security/tools.tsv"
 
@@ -174,7 +174,7 @@ sed -i -E "s/^VERSION_ID=.*/VERSION_ID=\"$VERSION\"/; s/^VERSION=.*/VERSION=\"$V
 ln -sf ../usr/lib/os-release /etc/os-release
 dpkg-divert --local --rename --add /etc/lsb-release
 cat > /etc/lsb-release <<EOF
-DISTRIB_ID=CyberDeck
+DISTRIB_ID=CyberOS
 DISTRIB_RELEASE=$VERSION
 DISTRIB_CODENAME=$CODENAME
 DISTRIB_DESCRIPTION="$DISTRO_NAME $VERSION"
@@ -196,7 +196,7 @@ for def in $(grep -aoE '/usr/share/backgrounds/xfce/[A-Za-z0-9._-]+' /usr/bin/xf
     if [[ -e "$def" ]]; then
         dpkg-divert --local --rename --add "$def"
         ln -sf /usr/share/backgrounds/cyberdeck/wallpaper.png "$def"
-        log "default backdrop $def -> CyberDeck wallpaper"
+        log "default backdrop $def -> CyberOS wallpaper"
     fi
 done
 # Remove XFCE's stock wallpapers (owner request; the default-backdrop links above stay) and keep
@@ -213,7 +213,7 @@ install -D -m 0644 "$SRC/branding/lightdm-cyberdeck.conf" /etc/lightdm/lightdm.c
 cp -a "$SRC/desktop/skel/." /etc/skel/
 install -m 0644 "$SRC"/desktop/autostart/*.desktop /etc/xdg/autostart/
 
-# --- CyberDeck Appearance: wallpapers, live wallpaper, glass levels, layouts, theme ---
+# --- CyberOS Appearance: wallpapers, live wallpaper, glass levels, layouts, theme ---
 T="$SRC/desktop/tools"
 install -D -m 0644 "$T/cyberdeck_settings.py" /usr/lib/cyberdeck/cyberdeck_settings.py
 install -D -m 0644 "$T/cyberdeck_layout.py" /usr/lib/cyberdeck/cyberdeck_layout.py
@@ -244,7 +244,7 @@ install -D -m 0644 "$SRC/desktop/skel/.config/Kvantum/kvantum.kvconfig" /root/.c
 # both (two network icons). --indicator keeps only the status-notifier one.
 sed -i 's/^Exec=nm-applet$/Exec=nm-applet --indicator/' /etc/xdg/autostart/nm-applet.desktop
 grep -q -- '--indicator' /etc/xdg/autostart/nm-applet.desktop || echo "WARNING: nm-applet autostart not patched" >&2
-# picom ships its own autostart entry; CyberDeck starts it only through cyberdeck-glass.
+# picom ships its own autostart entry; CyberOS starts it only through cyberdeck-glass.
 rm -f /etc/xdg/autostart/picom.desktop
 python3 -m py_compile /usr/lib/cyberdeck/cyberdeck_settings.py /usr/lib/cyberdeck/cyberdeck_layout.py
 
@@ -276,7 +276,7 @@ install -m 0644 "$SRC/installer/casper.conf" /etc/casper.conf
 install -d /etc/calamares
 cp -a "$SRC/installer/calamares/." /etc/calamares/
 # Installer shows the version from config/build.conf.
-sed -i -E "s/^(\s*(version|shortVersion):\s+).*/\1$VERSION/; s/^(\s*versionedName:\s+).*/\1$DISTRO_NAME $VERSION/; s/^(\s*shortVersionedName:\s+).*/\1CyberDeck $VERSION/" \
+sed -i -E "s/^(\s*(version|shortVersion):\s+).*/\1$VERSION/; s/^(\s*versionedName:\s+).*/\1$DISTRO_NAME $VERSION/; s/^(\s*shortVersionedName:\s+).*/\1CyberOS $VERSION/" \
     /etc/calamares/branding/cyberdeck/branding.desc
 install -m 0644 "$SRC/assets/logo.png" /etc/calamares/branding/cyberdeck/logo.png
 install -m 0644 "$SRC"/assets/installer/*.png /etc/calamares/branding/cyberdeck/

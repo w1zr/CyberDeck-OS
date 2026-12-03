@@ -1,4 +1,4 @@
-// A section title in a side panel, like the CyberDeck Menu's; while `busy` a light sweeps along
+// A section title in a side panel, like the CyberOS Menu's; while `busy` a light sweeps along
 // the line after it (a scan in progress).
 import QtQuick
 

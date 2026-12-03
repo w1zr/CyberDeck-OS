@@ -1,16 +1,16 @@
--- CyberDeck OS: Hyprland desktop (Hyprland 0.57+ Lua config). Installed as
+-- CyberOS: Hyprland desktop (Hyprland 0.57+ Lua config). Installed as
 -- /usr/share/cyberdeck/hypr/cyberdeck.lua by the cyberdeck-desktop package (updates replace it);
 -- ~/.config/hypr/hyprland.lua loads it.
--- Colors come from the active CyberDeck theme (cyberdeck-theme writes cyberdeck_colors.lua).
+-- Colors come from the active CyberOS theme (cyberdeck-theme writes cyberdeck_colors.lua).
 -- Change themes: Super+T, or run: cyberdeck-theme midnight|cyber|mono|...
--- Your own changes: ~/.config/hypr/user.lua (loaded last, kept across CyberDeck updates).
+-- Your own changes: ~/.config/hypr/user.lua (loaded last, kept across CyberOS updates).
 
 local home = os.getenv("HOME")
 local ok, c = pcall(dofile, home .. "/.config/hypr/cyberdeck_colors.lua")
 if not ok then
     c = { accent = "rgba(6ea8ffff)", accent2 = "rgba(7c8494ff)", border = "rgba(181b22aa)" }
 end
--- Gaps, rounding, transparency, blur, animations, scale: CyberDeck Settings (cyberdeck-apply).
+-- Gaps, rounding, transparency, blur, animations, scale: CyberOS Settings (cyberdeck-apply).
 local look = { gaps_in = 6, gaps_out = 14, rounding = 14, active_opacity = 0.96,
                inactive_opacity = 0.88, blur = true, blur_size = 8, blur_passes = 3,
                blur_vibrancy = 0.17, blur_brightness = 0.8172, blur_contrast = 0.8916,
@@ -24,7 +24,7 @@ local look = { gaps_in = 6, gaps_out = 14, rounding = 14, active_opacity = 0.96,
 local ok2, l = pcall(dofile, home .. "/.config/hypr/cyberdeck_look.lua")
 if ok2 and type(l) == "table" then for k, v in pairs(l) do look[k] = v end end
 
--- Scale 1 by default ("auto" picked 2x in VirtualBox). Change it in CyberDeck Settings > System.
+-- Scale 1 by default ("auto" picked 2x in VirtualBox). Change it in CyberOS Settings > System.
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = look.scale })
 
 hl.env("XCURSOR_SIZE", tostring(look.cursor_size))       -- Settings > System > Cursor size
@@ -167,7 +167,7 @@ for _, ns in ipairs({ "waybar", "rofi", "cyberdeck-shell", "cyberdeck-notificati
                     blur = look.blur, ignore_alpha = 0.0 })
 end
 
--- CyberDeck's bar, dock, cards and popups animate themselves (Settings > Motion); Hyprland's
+-- CyberOS's bar, dock, cards and popups animate themselves (Settings > Motion); Hyprland's
 -- own layer slide on top of that made them jump twice
 hl.layer_rule({ name = "cyberdeck-own-motion", match = { namespace = "^cyberdeck-.*$" }, no_anim = true })
 
@@ -184,9 +184,9 @@ local mod = "SUPER"
 local function run(cmd) return hl.dsp.exec_cmd(cmd) end
 
 hl.bind(mod .. " + Return", run("cyberdeck-terminal"))     -- Kitty, foot or Alacritty (Settings > Apps)
-hl.bind(mod .. " + Space", run("cyberdeck-menu"))           -- the CyberDeck Menu
-hl.bind(mod .. " + D", run("cyberdeck-menu"))               -- the CyberDeck Menu too
-hl.bind(mod .. " + E", run("cyberdeck-files"))             -- CyberDeck Files
+hl.bind(mod .. " + Space", run("cyberdeck-menu"))           -- the CyberOS Menu
+hl.bind(mod .. " + D", run("cyberdeck-menu"))               -- the CyberOS Menu too
+hl.bind(mod .. " + E", run("cyberdeck-files"))             -- CyberOS Files
 hl.bind(mod .. " + B", run("firefox"))
 hl.bind(mod .. " + Q", hl.dsp.window.close())
 hl.bind(mod .. " + F", hl.dsp.window.fullscreen())
@@ -204,7 +204,7 @@ hl.bind(mod .. " + X", run("cyberdeck-power-menu"))
 hl.bind(mod .. " + SHIFT + Return", run("cyberdeck-showcase"))
 hl.bind(mod .. " + SHIFT + S", run("hyprshot -m region --clipboard-only"))
 hl.bind("Print", run("hyprshot -m output -o " .. home .. "/Pictures"))
-hl.bind(mod .. " + CTRL + V", run("cyberdeck-clipboard"))  -- clipboard history (CyberDeck chooser)
+hl.bind(mod .. " + CTRL + V", run("cyberdeck-clipboard"))  -- clipboard history (CyberOS chooser)
 
 for _, d in ipairs({ "left", "right", "up", "down" }) do
     hl.bind(mod .. " + " .. d, hl.dsp.focus({ direction = d }))
@@ -232,7 +232,7 @@ hl.bind("XF86AudioPrev", run("playerctl previous"), { locked = true })
 ---------------- infinite desktop (Settings > Windows > Infinite desktop) ----------------
 -- The "canvas" workspace (Super+C) is an endless desktop: its windows float, and the view
 -- pans over them. Super+Ctrl+arrows pan, Super+Ctrl+Home goes back to the start; dragging or
--- scrolling an empty spot pans too, and a minimap shows where everything is (the CyberDeck
+-- scrolling an empty spot pans too, and a minimap shows where everything is (the CyberOS
 -- desktop's InfiniteDesktop.qml calls cd_pan). Panning moves every window on the canvas by the same amount.
 cd_canvas = cd_canvas or { x = 0, y = 0 }
 function cd_pan(dx, dy)

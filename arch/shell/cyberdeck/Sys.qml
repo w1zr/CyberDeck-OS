@@ -1,4 +1,4 @@
-// CyberDeck OS desktop system data: clock, CPU, memory, disk, weather.
+// CyberOS desktop system data: clock, CPU, memory, disk, weather.
 pragma Singleton
 import QtQuick
 import Quickshell

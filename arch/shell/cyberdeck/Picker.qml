@@ -1,4 +1,4 @@
-// The CyberDeck chooser: a list to pick from, in CyberDeck's style. Scripts use it through
+// The CyberOS chooser: a list to pick from, in CyberOS's style. Scripts use it through
 // `cyberdeck-dmenu` (a drop-in for `rofi -dmenu`): the power menu, the shortcut list, the
 // clipboard history, the security tools, the theme picker. cyberdeck-dmenu writes the choices
 // to a folder and calls `qs -c cyberdeck ipc call picker open <folder>`; the answer goes back
@@ -141,7 +141,7 @@ PanelWindow {
                 }
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
-                    Text { text: "cyberdeck://" + (picker.title || "choose").toLowerCase().replace(/ /g, "-")
+                    Text { text: "cyberos://" + (picker.title || "choose").toLowerCase().replace(/ /g, "-")
                            color: Theme.accent; opacity: 0.85
                            font.family: Theme.iconFont; font.pixelSize: 10 }
                     Text { text: picker.title || "Choose"; color: Theme.fg

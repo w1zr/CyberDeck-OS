@@ -1,4 +1,4 @@
-# CyberDeck OS: Calamares installer, built from its official source (Arch doesn't package it).
+# CyberOS: Calamares installer, built from its official source (Arch doesn't package it).
 # Source and signature: https://codeberg.org/Calamares/calamares/releases (v3.4.3, 2026-09-10).
 # The tarball is checked twice before building:
 #   - sha256 pinned below (computed 2026-11-19, matched the AUR's checksum method on 3.4.2)
@@ -10,7 +10,7 @@
 pkgname=calamares
 pkgver=3.4.3
 pkgrel=3
-pkgdesc="Distribution-independent installer framework (CyberDeck OS build)"
+pkgdesc="Distribution-independent installer framework (CyberOS build)"
 arch=('x86_64')
 url="https://codeberg.org/Calamares/calamares"
 license=('GPL-3.0-or-later')
@@ -31,7 +31,7 @@ prepare() {
   sqv --keyring "$srcdir/calamares-signing-key.pgp" \
       "$srcdir/calamares-${pkgver}.signature" "$srcdir/calamares-${pkgver}.tar.gz" \
       || { echo "Calamares source signature check FAILED" >&2; return 1; }
-  # CyberDeck's installer is dark: draw the partition legend with the theme's text colour
+  # CyberOS's installer is dark: draw the partition legend with the theme's text colour
   # (upstream hardcodes black, which is invisible on a dark background).
   sed -i 's/painter->setPen( Qt::black );/painter->setPen( palette().text().color() );/'       "$srcdir/calamares-${pkgver}/src/modules/partition/gui/PartitionLabelsView.cpp"
   grep -q 'palette().text().color()' "$srcdir/calamares-${pkgver}/src/modules/partition/gui/PartitionLabelsView.cpp"

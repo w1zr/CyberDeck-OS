@@ -1,4 +1,4 @@
-// CyberDeck OS live USB: the bar under the installer (Quickshell). Shows what the live USB can do:
+// CyberOS live USB: the bar under the installer (Quickshell). Shows what the live USB can do:
 // open the installer again, a command prompt (Super+C), Restart and Shut down.
 // Restart and Shut down ask for a second click, so an install in progress isn't lost by accident.
 import QtQuick
@@ -52,12 +52,12 @@ ShellRoot {
                 anchors.centerIn: parent
                 spacing: 6
 
-                // CyberDeck mark + name
+                // CyberOS mark + name
                 Item {
                     width: brand.implicitWidth + 24; height: 36
                     Text {
                         id: brand; anchors.centerIn: parent
-                        text: "CyberDeck OS"
+                        text: "CyberOS"
                         color: root.fg; font.family: root.font; font.pixelSize: 14; font.weight: Font.DemiBold
                     }
                 }

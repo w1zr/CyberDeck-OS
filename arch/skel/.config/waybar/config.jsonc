@@ -1,5 +1,5 @@
 // Written by cyberdeck-apply from ~/.config/cyberdeck/settings.json.
-// Change the bar in CyberDeck Settings; edits here are replaced.
+// Change the bar in CyberOS Settings; edits here are replaced.
 [
     {
         "name": "main",
@@ -29,7 +29,7 @@
         ],
         "custom/logo": {
             "format": "\u2b22",
-            "tooltip-format": "Apps (Super+Space) - right-click: CyberDeck Settings",
+            "tooltip-format": "Apps (Super+Space) - right-click: CyberOS Settings",
             "on-click": "rofi -show drun",
             "on-click-right": "cyberdeck-settings"
         },
@@ -37,7 +37,7 @@
             "exec": "echo Install",
             "exec-if": "test -d /run/archiso",
             "interval": "once",
-            "tooltip-format": "Install CyberDeck OS on this computer",
+            "tooltip-format": "Install CyberOS on this computer",
             "on-click": "cyberdeck-install"
         },
         "hyprland/workspaces": {

@@ -1,4 +1,4 @@
-// CyberDeck OS sign-in screen (SDDM, Qt 6). Original CyberDeck design, two states:
+// CyberOS sign-in screen (SDDM, Qt 6). Original CyberOS design, two states:
 //   resting - the wallpaper with a big clock and the date in the corner; any key or click wakes it
 //   sign in - the wallpaper blurs, the user's initial, name and an underline password field
 // Escape or 40 s without typing goes back to resting. Uses SDDM's own API only:
@@ -20,7 +20,7 @@ Rectangle {
     property bool busy: false
     property bool awake: false             // false: resting clock; true: sign-in
     // 0..1 while signing in: the card zooms out of the way and the screen dims, then the desktop
-    // (CyberDeck's welcome animation) continues from the same dark colour
+    // (CyberOS's welcome animation) continues from the same dark colour
     property real exitT: 0
     readonly property var ease: [0.05, 0.7, 0.1, 1, 1, 1]      // arriving things slow into place
 

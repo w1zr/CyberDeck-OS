@@ -1,7 +1,7 @@
 [SddmGreeterTheme]
-Name=CyberDeck
-Description=CyberDeck OS sign-in screen
-Author=CyberDeck OS
+Name=CyberOS
+Description=CyberOS sign-in screen
+Author=CyberOS
 License=GPL-3.0-or-later
 Type=sddm-theme
 Version=1.0

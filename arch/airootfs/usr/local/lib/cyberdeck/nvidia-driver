@@ -1,5 +1,5 @@
 #!/bin/sh
-# CyberDeck: NVIDIA's graphics driver, for NVIDIA cards that it supports.
+# CyberOS: NVIDIA's graphics driver, for NVIDIA cards that it supports.
 #   nvidia-driver --check     prints: supported (GTX 16xx / RTX 20xx or newer), old (an older
 #                             NVIDIA card: keeps the open-source nouveau driver) or none
 #   nvidia-driver --install   (root) install NVIDIA's open driver from Arch's repositories
@@ -46,7 +46,7 @@ case "${1:-}" in
     --install) install_driver ;;
     --install-if-supported)
         r=$(check)
-        if [ "$r" = supported ]; then install_driver || echo "NVIDIA driver not installed (no internet?): CyberDeck Settings > Apps > NVIDIA graphics driver"
+        if [ "$r" = supported ]; then install_driver || echo "NVIDIA driver not installed (no internet?): CyberOS Settings > Apps > NVIDIA graphics driver"
         else echo "NVIDIA driver: not needed ($r)"; fi
         exit 0 ;;   # never stops the installer
     *) sed -n '2,13p' "$0"; exit 2 ;;

@@ -1,7 +1,7 @@
 #!/bin/sh
-# System info (fastfetch) when a terminal window opens: called by CyberDeck's bash, zsh and fish
+# System info (fastfetch) when a terminal window opens: called by CyberOS's bash, zsh and fish
 # configs. Once per window (shells started inside it set CYBERDECK_FETCHED), never over SSH or in
-# tmux. Off: CyberDeck Settings > Look > "System info in new terminals".
+# tmux. Off: CyberOS Settings > Look > "System info in new terminals".
 case "${TERM:-}" in
     foot|foot-extra|xterm-kitty|alacritty) ;;
     *) exit 0 ;;

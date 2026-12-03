@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes sure X11 apps (Steam, older games and tools) can open on the CyberDeck desktop.
+"""Makes sure X11 apps (Steam, older games and tools) can open on the CyberOS desktop.
 
 Hyprland starts XWayland on demand, but on some boots it never comes up: the X11 socket is
 there, yet every X11 app fails with "unable to open display". Started once by Hyprland at

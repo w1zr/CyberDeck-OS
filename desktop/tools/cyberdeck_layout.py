@@ -1,7 +1,7 @@
-"""CyberDeck desktop layouts: rebuilds the XFCE panels, window buttons and theme in one step.
+"""CyberOS desktop layouts: rebuilds the XFCE panels, window buttons and theme in one step.
 
-Layouts are CyberDeck's own arrangements of stock XFCE parts. The "Mac-style" and
-"Windows-style" layouts copy how those desktops are *arranged*; they use CyberDeck's logo
+Layouts are CyberOS's own arrangements of stock XFCE parts. The "Mac-style" and
+"Windows-style" layouts copy how those desktops are *arranged*; they use CyberOS's logo
 and open-source themes, never Apple or Microsoft logos, icons, fonts or artwork.
 """
 import os
@@ -15,7 +15,7 @@ LAUNCHERS = ['firefox', 'thunar', 'xfce4-terminal', 'code', 'cyberdeck-vscode', 
 # p=6 top edge, p=10 bottom edge (XFCE panel position codes)
 LAYOUTS = {
     'cyberdeck': {
-        'title': 'CyberDeck',
+        'title': 'CyberOS',
         'about': 'One bottom bar: menu and apps on the left, tray and clock on the right.',
         'buttons': 'O|HMC', 'title_align': 'center', 'font': 'Noto Sans 10',
         'panels': [dict(pos='p=10;x=0;y=0', size=48, icon=40, length=100, auto=False, plugins=[
@@ -116,7 +116,7 @@ def desktop_file(name):
     return None
 
 
-# Taskbar items the user can pick (CyberDeck Appearance -> Taskbar), in display order.
+# Taskbar items the user can pick (CyberOS Appearance -> Taskbar), in display order.
 TASKBAR_ITEMS = [
     # id,          label,              plugin spec,                                 default on
     ('menu',       'App menu',          ('whiskermenu', {}),                         True),

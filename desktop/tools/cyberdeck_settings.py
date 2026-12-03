@@ -1,4 +1,4 @@
-"""Shared settings for the CyberDeck appearance tools.
+"""Shared settings for the CyberOS appearance tools.
 
 System defaults: /etc/cyberdeck/appearance.json. Per-user: ~/.config/cyberdeck/appearance.json.
 """
@@ -77,9 +77,9 @@ def user_wallpapers():
 
 
 def wallpapers():
-    """[{id, title, still, live?, user?}] with absolute paths; the default CyberDeck wallpaper
-    first, then CyberDeck's own, then the user's."""
-    out = [{'id': 'cyberdeck', 'title': 'CyberDeck', 'still': os.path.join(WALLPAPER_DIR, 'wallpaper.png')}]
+    """[{id, title, still, live?, user?}] with absolute paths; the default CyberOS wallpaper
+    first, then CyberOS's own, then the user's."""
+    out = [{'id': 'cyberdeck', 'title': 'CyberOS', 'still': os.path.join(WALLPAPER_DIR, 'wallpaper.png')}]
     try:
         with open(os.path.join(WALLPAPER_DIR, 'wallpapers.json')) as fh:
             for e in json.load(fh):

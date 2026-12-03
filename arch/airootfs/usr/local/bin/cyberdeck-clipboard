@@ -1,15 +1,15 @@
 #!/bin/sh
-# Super+Ctrl+V: clipboard history (cliphist) in the CyberDeck chooser. Pick an entry to copy it
+# Super+Ctrl+V: clipboard history (cliphist) in the CyberOS chooser. Pick an entry to copy it
 # again; "Clear the history" forgets everything.
 list=$(cliphist list 2>/dev/null)
 if [ -z "$list" ]; then
-    notify-send -a CyberDeck "Clipboard history is empty" "Copy something first." 2>/dev/null
+    notify-send -a CyberOS "Clipboard history is empty" "Copy something first." 2>/dev/null
     exit 0
 fi
 choice=$( { printf '%s\n' "$list"; printf 'Clear the history\n'; } \
     | cyberdeck-dmenu -p "Clipboard" -mesg "Pick something to copy it again") || exit 0
 if [ "$choice" = "Clear the history" ]; then
-    cliphist wipe && notify-send -a CyberDeck "Clipboard history cleared" 2>/dev/null
+    cliphist wipe && notify-send -a CyberOS "Clipboard history cleared" 2>/dev/null
     exit 0
 fi
 printf '%s\n' "$choice" | cliphist decode | wl-copy

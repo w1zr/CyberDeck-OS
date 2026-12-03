@@ -1,4 +1,4 @@
-# Packages installed into the CyberDeck OS image (apt --no-install-recommends).
+# Packages installed into the CyberOS image (apt --no-install-recommends).
 # One app per job. Every line needs a reason; comments say why.
 
 # --- Kernel, firmware, boot ---

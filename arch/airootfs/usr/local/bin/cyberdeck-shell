@@ -1,5 +1,5 @@
 #!/bin/sh
-# CyberDeck OS desktop (Quickshell): the bar, dock, Today card and desktop widgets.
+# CyberOS desktop (Quickshell): the bar, dock, Today card and desktop widgets.
 #   cyberdeck-shell           start (replaces a running one)
 #   cyberdeck-shell --stop
 # Virtual machines use Qt's software renderer: their graphics reject GPU buffers from Qt Quick
@@ -7,7 +7,7 @@
 # renderer is used, with the software renderer as a fallback if it fails to start.
 pkill -x qs 2>/dev/null
 [ "${1:-}" = "--stop" ] && exit 0
-# the desktop is the notification server: systems updated from older CyberDeck still have
+# the desktop is the notification server: systems updated from older CyberOS still have
 # swaync, which D-Bus starts if a notification comes in first; stop it so the shell takes over
 pkill -x swaync 2>/dev/null
 

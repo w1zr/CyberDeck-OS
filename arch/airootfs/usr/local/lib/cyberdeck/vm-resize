@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Virtual machines: the CyberDeck screen follows the VM window's size.
+"""Virtual machines: the CyberOS screen follows the VM window's size.
 
 VirtualBox (and VMware, QEMU) tell the guest's graphics driver the new size whenever the VM
 window is resized, but Hyprland only picks a screen mode once, so the desktop stayed at the

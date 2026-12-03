@@ -1,5 +1,5 @@
 #!/bin/sh
-# CyberDeck: set the time zone from your network location.
+# CyberOS: set the time zone from your network location.
 # The location comes from KDE's GeoIP service (the one installers such as Calamares use); it
 # only sees your IP address. Runs at start-up (cyberdeck-auto-timezone.service) while
 # /etc/cyberdeck/auto-timezone exists: on the live system, or when you turn it on in

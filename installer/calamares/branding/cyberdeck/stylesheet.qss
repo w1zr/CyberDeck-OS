@@ -1,4 +1,4 @@
-/* CyberDeck installer look: dark, rounded, minimal black and white with one white action button.
+/* CyberOS installer look: dark, rounded, minimal black and white with one white action button.
    Calamares loads stylesheet.qss from the branding folder automatically. */
 
 QWidget {

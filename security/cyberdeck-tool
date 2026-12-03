@@ -1,5 +1,5 @@
 #!/bin/bash
-# Opens a security tool from the CyberDeck Security menu in a terminal: shows a reminder and the
+# Opens a security tool from the CyberOS Security menu in a terminal: shows a reminder and the
 # tool's help, then leaves a shell open to use it.
 #   cyberdeck-tool <command...>
 cmd=("$@")

@@ -1,4 +1,4 @@
-# CyberDeck theme: From wallpaper. Colours are generated from your current wallpaper (matugen,
+# CyberOS theme: From wallpaper. Colours are generated from your current wallpaper (matugen,
 # Material You) every time the theme is applied or the wallpaper changes; these are fallbacks.
 NAME="From wallpaper"
 AUTO="1"

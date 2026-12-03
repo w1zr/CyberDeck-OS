@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=CyberDeck Monitor
+Name=CyberOS Monitor
 GenericName=System Monitor
 Comment=Live CPU, memory, disk, network and GPU graphs, per-core load and running processes
 Exec=cyberdeck-monitor

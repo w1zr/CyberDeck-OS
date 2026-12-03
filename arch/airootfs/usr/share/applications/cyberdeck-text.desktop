@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=CyberDeck Text
+Name=CyberOS Text
 GenericName=Text Editor
 Comment=Edit text files and code, with tabs, syntax highlighting and find and replace
 Exec=cyberdeck-text %F

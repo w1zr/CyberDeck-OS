@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Runs inside the official Arch container (started by arch/build.sh). Builds the CyberDeck ISO
-# from Arch's "releng" profile plus CyberDeck's packages, files and branding.
+# Runs inside the official Arch container (started by arch/build.sh). Builds the CyberOS ISO
+# from Arch's "releng" profile plus CyberOS's packages, files and branding.
 #   /src  = repo (read-only)   /work = scratch   /out = ISO output
 set -euo pipefail
 log() { echo "[$(date +%T)] $*"; }
@@ -18,27 +18,27 @@ cp -a /usr/share/archiso/configs/releng "$P"
 # a stalled mirror used to fail the whole build ("Operation too slow"): wait instead
 grep -q '^DisableDownloadTimeout' "$P/pacman.conf" || sed -i '/^\[options\]/a DisableDownloadTimeout' "$P/pacman.conf"
 
-log "Building CyberDeck's own packages from source (local repo)"
+log "Building CyberOS's own packages from source (local repo)"
 bash /src/arch/build-packages.sh
 # Sign-in sessions that don't work here: Hyprland via uwsm (uwsm isn't installed) and Xfce's
 # experimental Wayland session. postinstall adds the same line to installed systems.
 sed -i '0,/^\[options\]/s//[options]\nNoExtract = usr\/share\/wayland-sessions\/hyprland-uwsm.desktop usr\/share\/wayland-sessions\/xfce-wayland.desktop/' "$P/pacman.conf"
 cat >> "$P/pacman.conf" <<'EOF'
 
-# CyberDeck packages built from official upstream sources in this build (arch/pkg/).
+# CyberOS packages built from official upstream sources in this build (arch/pkg/).
 [cyberdeck]
 SigLevel = Never
 Server = file:///work/repo
 EOF
 
 log "Packages"
-# Arch's live/rescue base, plus CyberDeck's list (comments and blank lines stripped).
+# Arch's live/rescue base, plus CyberOS's list (comments and blank lines stripped).
 sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^$/d' /src/arch/packages.x86_64 >> "$P/packages.x86_64"
 sort -u -o "$P/packages.x86_64" "$P/packages.x86_64"
 # Quickshell rebuilt against the Qt this image ships (arch/pkg/quickshell): [cyberdeck] is listed
 # after Arch's repositories, so name it explicitly or Arch's older build would be picked
 sed -i 's|^quickshell$|cyberdeck/quickshell|' "$P/packages.x86_64"
-# CyberDeck uses NetworkManager instead of releng's systemd-networkd + iwd setup, and the desktop
+# CyberOS uses NetworkManager instead of releng's systemd-networkd + iwd setup, and the desktop
 # VirtualBox helper instead of releng's console-only one (they conflict).
 sed -i -e '/^iwd$/d' -e '/^virtualbox-guest-utils-nox$/d' "$P/packages.x86_64"
 # releng is a rescue disk; the installed system is a copy of this image, so drop what a desktop
@@ -52,7 +52,7 @@ for p in cloud-init archinstall clonezilla partclone partimage fsarchiver testdi
 done
 
 log "Files"
-# Arch's live system auto-logs-in root on the console and starts networkd/iwd; CyberDeck boots
+# Arch's live system auto-logs-in root on the console and starts networkd/iwd; CyberOS boots
 # to the desktop with NetworkManager instead.
 rm -rf "$P/airootfs/etc/systemd/system/multi-user.target.wants/iwd.service" \
        "$P/airootfs/etc/systemd/system/multi-user.target.wants/systemd-networkd.service" \
@@ -98,12 +98,12 @@ ln -sf /usr/lib/systemd/system/vboxservice.service "$S/multi-user.target.wants/v
 # Sets the time zone from the network while /etc/cyberdeck/auto-timezone exists (live: always;
 # installed: only if turned on in Settings, since the installer asks for the time zone)
 ln -sf /etc/systemd/system/cyberdeck-auto-timezone.service "$S/multi-user.target.wants/cyberdeck-auto-timezone.service"
-# Identity: CyberDeck on an Arch base.
+# Identity: CyberOS on an Arch base.
 # (/usr/lib/os-release belongs to Arch's filesystem package, so the image can't ship it; on the
 # installed system postinstall copies this file there and stops pacman from reverting either.)
 cat > "$P/airootfs/etc/os-release" <<EOF
-NAME="CyberDeck OS"
-PRETTY_NAME="CyberDeck OS ${VERSION}"
+NAME="CyberOS"
+PRETTY_NAME="CyberOS ${VERSION}"
 ID=cyberdeck
 ID_LIKE=arch
 BUILD_ID=rolling
@@ -115,7 +115,7 @@ EOF
 # The live user "cyberdeck" (no password; sudo without a password in the live session only).
 # Start from Arch's stock group files (same filesystem package as this container) so every
 # standard group exists, then add the user. Packages installed later add their own groups.
-echo "${LIVE_USER}:x:1000:1000:CyberDeck live user:/home/${LIVE_USER}:/bin/bash" >> "$P/airootfs/etc/passwd"
+echo "${LIVE_USER}:x:1000:1000:CyberOS live user:/home/${LIVE_USER}:/bin/bash" >> "$P/airootfs/etc/passwd"
 echo "${LIVE_USER}::14871::::::" >> "$P/airootfs/etc/shadow"
 cp /etc/group /etc/gshadow "$P/airootfs/etc/"
 # drop the container's package-building user (arch/build-packages.sh), it isn't part of the OS
@@ -125,7 +125,7 @@ echo "${LIVE_USER}:!::" >> "$P/airootfs/etc/gshadow"
 for g in wheel video audio input; do
     sed -i -E "s/^(${g}:[^:]*:[0-9]+:)(.*)$/\1\2,${LIVE_USER}/; s/^(${g}:[^:]*:[0-9]+:),/\1/" "$P/airootfs/etc/group"
 done
-# Every user (and the live user) starts with CyberDeck's settings.
+# Every user (and the live user) starts with CyberOS's settings.
 mkdir -p "$P/airootfs/etc/skel" "$P/airootfs/home/cyberdeck"
 cp -a /src/arch/skel/. "$P/airootfs/etc/skel/"
 cp -a /src/arch/skel/. "$P/airootfs/home/cyberdeck/"
@@ -135,8 +135,8 @@ log "Artwork"
 A="$P/airootfs/usr/share"
 mkdir -p "$A/backgrounds/cyberdeck" "$A/pixmaps" "$A/icons/hicolor/scalable/apps"
 rsvg-convert -w 2560 -h 1440 /src/branding/wallpaper.svg -o "$A/backgrounds/cyberdeck/wallpaper.png"
-# stills + seamless 24 s live loops (MP4, 1080p) of each CyberDeck wallpaper. Live wallpapers are
-# off by default; pick one in CyberDeck Settings > Wallpaper or with Super+W.
+# stills + seamless 24 s live loops (MP4, 1080p) of each CyberOS wallpaper. Live wallpapers are
+# off by default; pick one in CyberOS Settings > Wallpaper or with Super+W.
 python3 /src/branding/wallpapers/render.py "$A/backgrounds/cyberdeck" --live
 rsvg-convert -w 256 -h 256 /src/branding/logo.svg -o "$A/pixmaps/cyberdeck-logo.png"
 cp /src/branding/logo.svg "$A/icons/hicolor/scalable/apps/cyberdeck-logo.svg"
@@ -157,7 +157,7 @@ mkdir -p "$G"
 cp /src/branding/grub/theme.txt "$G/"
 python3 /src/branding/grub/render.py "$G"
 for size in 16 20; do
-    grub-mkfont -n CyberDeck -s "$size" -o "$G/CyberDeck-$size.pf2" /usr/share/fonts/inter/InterVariable.ttf 2>/dev/null
+    grub-mkfont -n CyberOS -s "$size" -o "$G/CyberOS-$size.pf2" /usr/share/fonts/inter/InterVariable.ttf 2>/dev/null
 done
 
 log "Installer (Calamares) settings and look"
@@ -166,18 +166,18 @@ mkdir -p "$C"
 cp -a /src/arch/calamares/. "$C/"
 python3 /src/branding/installer/render.py "$C/branding/cyberdeck"
 rsvg-convert -w 256 -h 256 /src/branding/logo.svg -o "$C/branding/cyberdeck/logo.png"
-sed -i -E "s/^(\s*(version|shortVersion):\s+).*/\1${VERSION}/; s/^(\s*versionedName:\s+).*/\1${DISTRO_NAME} ${VERSION}/; s/^(\s*shortVersionedName:\s+).*/\1CyberDeck ${VERSION}/" \
+sed -i -E "s/^(\s*(version|shortVersion):\s+).*/\1${VERSION}/; s/^(\s*versionedName:\s+).*/\1${DISTRO_NAME} ${VERSION}/; s/^(\s*shortVersionedName:\s+).*/\1CyberOS ${VERSION}/" \
     "$C/branding/cyberdeck/branding.desc"
 
 log "Branding the boot menus"
 for f in "$P"/syslinux/*.cfg "$P"/grub/*.cfg "$P"/efiboot/loader/entries/*.conf; do
-    sed -i -e 's/Arch Linux install medium/CyberDeck OS/g' -e 's/Arch Linux/CyberDeck OS/g' "$f"
+    sed -i -e 's/Arch Linux install medium/CyberOS/g' -e 's/Arch Linux/CyberOS/g' "$f"
     # live session's writable space: up to half the RAM (archiso's 256 MB default is too small to
-    # add apps while trying CyberDeck); tmpfs only uses memory for what is actually written
+    # add apps while trying CyberOS); tmpfs only uses memory for what is actually written
     sed -i -E 's/(archisobasedir=[^ ]*)/\1 cow_spacesize=50%/' "$f"
 done
 
-# Live USB BIOS menu: CyberDeck picture and colours instead of Arch's
+# Live USB BIOS menu: CyberOS picture and colours instead of Arch's
 python3 /src/branding/grub/render.py --syslinux "$P/syslinux/splash.png"
 sed -i -e 's/^MENU COLOR title .*/MENU COLOR title        1;36;44 #ff6ea8ff #00000000 std/' \
        -e 's/^MENU COLOR sel .*/MENU COLOR sel          7;37;40 #ff0e1014 #ff6ea8ff all/' \
@@ -187,13 +187,13 @@ sed -i -e 's/^MENU COLOR title .*/MENU COLOR title        1;36;44 #ff6ea8ff #000
 
 log "profiledef"
 sed -i \
-    -e "s|^iso_name=.*|iso_name=\"cyberdeck-os\"|" \
-    -e "s|^iso_label=.*|iso_label=\"CYBERDECK_${VERSION//./}\"|" \
-    -e "s|^iso_publisher=.*|iso_publisher=\"CyberDeck OS\"|" \
-    -e "s|^iso_application=.*|iso_application=\"CyberDeck OS live and installer\"|" \
+    -e "s|^iso_name=.*|iso_name=\"cyberos\"|" \
+    -e "s|^iso_label=.*|iso_label=\"CYBEROS_${VERSION//./}\"|" \
+    -e "s|^iso_publisher=.*|iso_publisher=\"CyberOS\"|" \
+    -e "s|^iso_application=.*|iso_application=\"CyberOS live and installer\"|" \
     -e "s|^iso_version=.*|iso_version=\"${VERSION}\"|" \
     "$P/profiledef.sh"
-# Ownership/permissions for the live user's home and CyberDeck's scripts.
+# Ownership/permissions for the live user's home and CyberOS's scripts.
 sed -i '/^file_permissions=(/r /work/file_permissions.txt' "$P/profiledef.sh"
 
 log "Building the ISO (mkarchiso)"
@@ -201,7 +201,7 @@ log "Building the ISO (mkarchiso)"
 # must not throw the finished build away).
 rm -rf /work/iso && mkdir -p /work/iso
 mkarchiso -v -w /work/w -o /work/iso "$P"
-ISO="cyberdeck-os-${VERSION}-x86_64.iso"
+ISO="cyberos-${VERSION}-x86_64.iso"
 # the package repository too: arch/release.sh signs and publishes it for updates
 rm -rf /out/repo && mkdir -p /out/repo
 # only the packages the package list names (the newest of each), never debug packages

@@ -4,14 +4,14 @@
 # list of files it owns to /work/desktop-files.txt (the ISO build leaves those out of airootfs,
 # so pacman installs them instead and later updates can replace them).
 #
-# What the package holds (everything CyberDeck's updates should be able to change):
+# What the package holds (everything CyberOS's updates should be able to change):
 #   /usr/local/bin/cyberdeck-*, kitty   tools, Settings    (not cyberdeck-install: live USB only)
 #   /usr/local/lib/cyberdeck/*          helpers, cdstyle.py (the apps' shared look; not postinstall)
 #   /usr/share/applications/cyberdeck-* menu entries       (not the installer's)
-#   /usr/share/dbus-1/services/org.cyberdeck.*  CyberDeck Files answers "show in folder" and the
+#   /usr/share/dbus-1/services/org.cyberdeck.*  CyberOS Files answers "show in folder" and the
 #                                       Xfce desktop's file manager calls
 #   /usr/share/xfce4/helpers/cyberdeck-files.desktop  Xfce's "preferred file manager" choice
-#   /usr/local/share/applications/*     overrides: hide apps CyberDeck's panels and apps replace, Steam's
+#   /usr/local/share/applications/*     overrides: hide apps CyberOS's panels and apps replace, Steam's
 #   /usr/share/cyberdeck/...            themes, fastfetch art, Hyprland base config, wallpaper
 #                                       renderer, the package signing key
 #   /usr/share/polkit-1/actions/org.cyberdeck.*, /usr/share/sddm/themes/cyberdeck, /etc/pam.d/cyberdeck-lock
@@ -50,7 +50,7 @@ done
 for f in "$A"/usr/share/cyberdeck/*; do
     [ -f "$f" ] && put "$f" "usr/share/cyberdeck/$(basename "$f")" 644
 done
-# Firefox: CyberDeck's start page and dark look, through Firefox's own policy file
+# Firefox: CyberOS's start page and dark look, through Firefox's own policy file
 put "$A/usr/share/cyberdeck/firefox/policies.json" etc/firefox/policies/policies.json 644
 for f in "$A"/usr/share/cyberdeck/start/*; do put "$f" "usr/share/cyberdeck/start/$(basename "$f")" 644; done
 for f in /src/arch/themes/*.theme; do put "$f" "usr/share/cyberdeck/themes/$(basename "$f")" 644; done
@@ -74,7 +74,7 @@ if [ -f /src/arch/keys/cyberdeck-packages.asc ]; then
 fi
 ( cd "$STAGE" && find . -type f -o -type l | sed 's|^\./||' | sort ) > /work/desktop-files.txt
 
-# version: the CyberDeck version plus the build time, so every build is newer than the last
+# version: the CyberOS version plus the build time, so every build is newer than the last
 PKGVER="${VERSION}.$(date -u +%Y%m%d.%H%M)"
 log "Building cyberdeck-desktop $PKGVER ($(wc -l < /work/desktop-files.txt) files)"
 b=/home/builder/build/cyberdeck-desktop

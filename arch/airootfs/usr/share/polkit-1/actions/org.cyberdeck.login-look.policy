@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
-<!-- CyberDeck: your wallpaper and colour on the sign-in screen. The helper only copies one
+<!-- CyberOS: your wallpaper and colour on the sign-in screen. The helper only copies one
      checked picture and one #rrggbb colour, so the person at the computer may do it without a
      password; remote and inactive sessions may not. -->
 <policyconfig>
-  <vendor>CyberDeck OS</vendor>
+  <vendor>CyberOS</vendor>
   <action id="org.cyberdeck.login-look">
     <description>Set the sign-in screen picture</description>
-    <message>CyberDeck wants to use your wallpaper on the sign-in screen</message>
+    <message>CyberOS wants to use your wallpaper on the sign-in screen</message>
     <icon_name>preferences-desktop-wallpaper</icon_name>
     <defaults>
       <allow_any>no</allow_any>

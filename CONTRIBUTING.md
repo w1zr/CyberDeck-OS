@@ -1,23 +1,23 @@
-# Contributing to CyberDeck OS
+# Contributing to CyberOS
 
 Thanks for helping! Bug reports, ideas and fixes are all welcome.
 
 ## Reporting a bug
-Open an [issue](https://github.com/w1zr/CyberDeck-OS/issues) with:
+Open an [issue](https://github.com/w1zr/CyberOS/issues) with:
 - your PC (or VM) and graphics (Intel, AMD, NVIDIA),
-- the CyberDeck version (`pacman -Q cyberdeck-desktop`, or the ISO name),
+- the CyberOS version (`pacman -Q cyberdeck-desktop`, or the ISO name),
 - what you did, what you expected and what happened (a screenshot or photo helps).
 
-## Changing CyberDeck
+## Changing CyberOS
 - `arch/shell/` - the bar, dock, island, widgets, menus (`cyberdeck/`) and lock screen
   (`cyberdeck-lock/`), in QML for Quickshell; `arch/shell/hypr/cyberdeck.lua` - the Hyprland config.
-- `arch/airootfs/usr/local/bin/` - CyberDeck Settings (`cyberdeck-settings`, Python + GTK 4 /
+- `arch/airootfs/usr/local/bin/` - CyberOS Settings (`cyberdeck-settings`, Python + GTK 4 /
   libadwaita), `cyberdeck-apply` (turns settings into config files), `cyberdeck-theme`,
   `cyberdeck-wallpaper` and the other tools.
 - `arch/themes/`, `branding/` - colour themes, logo, wallpapers (drawn by `branding/wallpapers/render.py`).
 - `arch/calamares/` - the installer; `arch/build-in-container.sh` - how the ISO is made.
 
-Try a change on a running CyberDeck by copying the file into place (QML: restart the shell with
+Try a change on a running CyberOS by copying the file into place (QML: restart the shell with
 `qs -c cyberdeck kill; cyberdeck-shell &`), then build an ISO ([docs/BUILD.md](docs/BUILD.md)) and test it in a VM
 before opening a pull request.
 

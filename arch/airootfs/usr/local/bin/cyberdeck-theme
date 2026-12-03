@@ -1,5 +1,5 @@
 #!/bin/sh
-# CyberDeck theme: one color theme across window borders, bar, launcher, notifications, terminal.
+# CyberOS theme: one color theme across window borders, bar, launcher, notifications, terminal.
 #   cyberdeck-theme <midnight|cyber|mono|...> switch
 #   cyberdeck-theme                             (re)apply the current theme (runs at login)
 #   cyberdeck-theme --pick                      choose from a menu (Super+T)
@@ -33,7 +33,7 @@ hex() { echo "${1#\#}"; }
 
 # GTK CSS colors (waybar)
 cat > "$STATE/colors.css" <<EOF
-/* CyberDeck theme: $NAME (written by cyberdeck-theme) */
+/* CyberOS theme: $NAME (written by cyberdeck-theme) */
 @define-color bg ${BG};
 @define-color bg-alt ${BG_ALT};
 @define-color fg ${FG};
@@ -43,7 +43,7 @@ cat > "$STATE/colors.css" <<EOF
 @define-color urgent ${URGENT};
 EOF
 
-# CyberDeck OS desktop (Quickshell) reads JSON
+# CyberOS desktop (Quickshell) reads JSON
 cat > "$STATE/colors.json" <<EOF
 {"name": "$NAME", "bg": "$BG", "bg_alt": "$BG_ALT", "fg": "$FG", "fg_dim": "$FG_DIM",
  "accent": "$ACCENT", "accent_fg": "$ACCENT_FG", "urgent": "$URGENT"}
@@ -51,7 +51,7 @@ EOF
 
 # Hyprland window borders (read by hyprland.lua)
 cat > "$CFG/hypr/cyberdeck_colors.lua" <<EOF
--- CyberDeck theme: $NAME (written by cyberdeck-theme)
+-- CyberOS theme: $NAME (written by cyberdeck-theme)
 return { accent = "rgba($(hex "$ACCENT")ff)", accent2 = "rgba($(hex "$FG_DIM")ff)", border = "rgba($(hex "$BG_ALT")aa)" }
 EOF
 
@@ -70,12 +70,12 @@ cat > "$CFG/rofi/colors.rasi" <<EOF
 element-text { highlight: bold ${ACCENT}; }
 EOF
 
-# foot terminal (new windows pick it up). See-through amount: CyberDeck Settings > Look >
+# foot terminal (new windows pick it up). See-through amount: CyberOS Settings > Look >
 # Transparency (cyberdeck-apply writes it to term_alpha); otherwise the theme's own value.
 TERM_ALPHA=$(cat "$STATE/term_alpha" 2>/dev/null || echo "$TERM_ALPHA")
 mkdir -p "$CFG/foot"
 cat > "$CFG/foot/colors.ini" <<EOF
-# CyberDeck theme: $NAME (written by cyberdeck-theme)
+# CyberOS theme: $NAME (written by cyberdeck-theme)
 [colors-dark]
 alpha=${TERM_ALPHA}
 # Apps that paint black cells (cmatrix and others): black is the background colour, and cells
@@ -97,7 +97,7 @@ regular7=$(hex "$FG")
 bright7=ffffff
 EOF
 
-# The CyberDeck logo in this theme's colours (bar, dock, menu): the mark's blue becomes the
+# The CyberOS logo in this theme's colours (bar, dock, menu): the mark's blue becomes the
 # accent. One file per accent, so pictures refresh.
 MARK=/usr/share/icons/hicolor/scalable/apps/cyberdeck-mark.svg
 if [ -f "$MARK" ]; then
@@ -107,7 +107,7 @@ fi
 # Kitty and Alacritty (new windows pick them up; Kitty windows also update live)
 mkdir -p "$CFG/kitty" "$CFG/alacritty"
 cat > "$CFG/kitty/colors.conf" <<EOF
-# CyberDeck theme: $NAME (written by cyberdeck-theme)
+# CyberOS theme: $NAME (written by cyberdeck-theme)
 background_opacity ${TERM_ALPHA}
 background ${BG}
 # black is the background colour and see-through too (cmatrix paints its cells black)
@@ -133,7 +133,7 @@ color7 ${FG}
 color15 #ffffff
 EOF
 cat > "$CFG/alacritty/colors.toml" <<EOF
-# CyberDeck theme: $NAME (written by cyberdeck-theme)
+# CyberOS theme: $NAME (written by cyberdeck-theme)
 [window]
 opacity = ${TERM_ALPHA}
 
@@ -171,7 +171,7 @@ mkdir -p "$CFG/btop" "$CFG/cava"
 if [ -f "$CFG/btop/btop.conf" ]; then
     sed -i 's/^color_theme = .*/color_theme = "TTY"/' "$CFG/btop/btop.conf"
 else
-    printf '%s\n' '# CyberDeck: btop uses the terminal colours (they follow the theme)' 'color_theme = "TTY"' \
+    printf '%s\n' '# CyberOS: btop uses the terminal colours (they follow the theme)' 'color_theme = "TTY"' \
         'theme_background = False' > "$CFG/btop/btop.conf"
 fi
 cat > "$CFG/cava/config" <<EOF
@@ -188,7 +188,7 @@ if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
     pkill -SIGUSR2 -x waybar 2>/dev/null || true       # waybar reloads its style
     pkill -SIGUSR1 -x kitty 2>/dev/null || true        # kitty re-reads its config
 
-    [ "${1:-}" ] && notify-send -a CyberDeck "Theme: $NAME" 2>/dev/null || true
+    [ "${1:-}" ] && notify-send -a CyberOS "Theme: $NAME" 2>/dev/null || true
     # the sign-in screen follows the new colour too (when it uses your wallpaper)
     [ "${1:-}" ] && [ -f "$CFG/cyberdeck/wallpaper" ] && \
         (cyberdeck-wallpaper --login-only >/dev/null 2>&1 &) || true

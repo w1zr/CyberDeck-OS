@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- CyberDeck OS logo mark "Signal": two nested circuit-trace C's. Original artwork. cyberdeck-theme recolours #6ea8ff to the theme's accent. App icon: the mark on a dark rounded tile. -->
+<!-- CyberOS logo mark "Signal": two nested circuit-trace C's. Original artwork. cyberdeck-theme recolours #6ea8ff to the theme's accent. App icon: the mark on a dark rounded tile. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <rect x="16" y="16" width="224" height="224" rx="56" fill="#0e1014"/>
   <rect x="17.5" y="17.5" width="221" height="221" rx="54.5" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="3"/>

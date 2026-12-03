@@ -1,8 +1,8 @@
-# Create the "CyberDeck OS" VirtualBox test VM and attach the built ISO.
+# Create the "CyberOS" VirtualBox test VM and attach the built ISO.
 # Never overwrites an existing VM or disk: it stops if either already exists.
-#   powershell -ExecutionPolicy Bypass -File vm\create-vm.ps1 [-Efi] [-Name "CyberDeck OS"]
+#   powershell -ExecutionPolicy Bypass -File vm\create-vm.ps1 [-Efi] [-Name "CyberOS"]
 param(
-    [string]$Name = "CyberDeck OS",
+    [string]$Name = "CyberOS",
     [switch]$Efi,
     [int]$Cpus = 2,
     [int]$MemoryMB = 4096,

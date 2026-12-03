@@ -1,4 +1,4 @@
-# CyberDeck Security menu launchers. Columns (tab-separated):
+# CyberOS Security menu launchers. Columns (tab-separated):
 # id	Name	Command	Icon	Terminal(true/false)	Comment
 # Terminal tools open in a terminal showing their help, then stay open for you to use.
 wireshark	Wireshark	wireshark	org.wireshark.Wireshark	false	Capture and inspect network traffic

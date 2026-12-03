@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# CyberDeck's Bluetooth pairing agent. When a device needs a pairing code (confirm a number,
+# CyberOS's Bluetooth pairing agent. When a device needs a pairing code (confirm a number,
 # type a PIN, or type a code on a keyboard), BlueZ asks the default agent; this one passes the
-# question to the CyberDeck desktop's Bluetooth panel and waits for your answer there:
+# question to the CyberOS desktop's Bluetooth panel and waits for your answer there:
 #   ask:    qs -c cyberdeck ipc call bluetooth prompt <kind> <device name> <code>
 #   answer: the panel calls org.cyberdeck.BluetoothAgent.Answer(accept, code) on the session bus
 # Started with the Hyprland session (cyberdeck.lua). Nothing is logged or stored. One per session.

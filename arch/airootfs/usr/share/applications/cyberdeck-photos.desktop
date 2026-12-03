@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=CyberDeck Photos
+Name=CyberOS Photos
 GenericName=Image Viewer
 Comment=View pictures: zoom, rotate, slideshow, set as wallpaper
 Exec=cyberdeck-photos %F

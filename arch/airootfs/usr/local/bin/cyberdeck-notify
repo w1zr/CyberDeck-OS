@@ -1,5 +1,5 @@
 #!/bin/sh
-# CyberDeck notifications (the desktop shell is the notification server).
+# CyberOS notifications (the desktop shell is the notification server).
 #   cyberdeck-notify            open / close the notification centre and quick settings (Super+N)
 #   cyberdeck-notify --dnd      Do not disturb on / off
 #   cyberdeck-notify --clear    clear every notification

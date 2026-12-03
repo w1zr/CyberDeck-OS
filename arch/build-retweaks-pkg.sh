@@ -8,7 +8,7 @@
 #   /usr/share/polkit-1/actions/org.cyberdeck.retweaks.policy
 #   /usr/share/applications/retweaks.desktop, /usr/share/icons/hicolor/scalable/apps/retweaks.svg
 #   /usr/share/retweaks/                      app list, crosshair gallery, icons, QA scripts
-# It is not in packages.x86_64: the installer and CyberDeck Settings offer it as an optional app.
+# It is not in packages.x86_64: the installer and CyberOS Settings offer it as an optional app.
 set -euo pipefail
 log() { echo "[$(date +%T)] $*"; }
 REPO=/work/repo

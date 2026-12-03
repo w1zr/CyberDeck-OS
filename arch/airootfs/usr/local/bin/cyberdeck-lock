@@ -1,6 +1,6 @@
 #!/bin/sh
-# CyberDeck screen lock (Super+L, Lock buttons, and after the idle time set in Settings).
-# The CyberDeck lock screen (Quickshell: /etc/xdg/quickshell/cyberdeck-lock, or your own copy in
+# CyberOS screen lock (Super+L, Lock buttons, and after the idle time set in Settings).
+# The CyberOS lock screen (Quickshell: /etc/xdg/quickshell/cyberdeck-lock, or your own copy in
 # ~/.config/quickshell/cyberdeck-lock) first. It writes
 # $XDG_RUNTIME_DIR/cyberdeck-locked once the compositor confirms the lock; if that doesn't happen
 # within 4 seconds, or the lock screen stops before you unlock, another locker takes over:

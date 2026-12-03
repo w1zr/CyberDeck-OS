@@ -1,5 +1,5 @@
-// CyberDeck OS desktop settings, read live from ~/.config/cyberdeck/settings.json (written by
-// CyberDeck Settings / cyberdeck-apply). Changes apply instantly, no restart.
+// CyberOS desktop settings, read live from ~/.config/cyberdeck/settings.json (written by
+// CyberOS Settings / cyberdeck-apply). Changes apply instantly, no restart.
 pragma Singleton
 import QtQuick
 import Quickshell

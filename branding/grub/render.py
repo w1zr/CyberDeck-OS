@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the CyberDeck GRUB theme pictures: background.png (dark gradient with the CyberDeck
+"""Render the CyberOS GRUB theme pictures: background.png (dark gradient with the CyberOS
 mark and name) and select_c.png (the blue selection bar). Original artwork.
 
     render.py OUTDIR
@@ -15,7 +15,7 @@ W, H = 1920, 1080
 
 
 def mark(c, cx, cy, s):
-    """The CyberDeck mark "Signal": two nested circuit-trace C's (same shape as
+    """The CyberOS mark "Signal": two nested circuit-trace C's (same shape as
     branding/logo-mark.svg). s = overall height."""
     c.save()
     c.translate(cx, cy)
@@ -45,7 +45,7 @@ def background(path):
     mark(c, W / 2, H * 0.28, 150)
     c.select_font_face("Inter", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
     c.set_font_size(40)
-    t = "CyberDeck OS"
+    t = "CyberOS"
     e = c.text_extents(t)
     c.set_source_rgb(0.96, 0.96, 0.96)
     c.move_to(W / 2 - e.x_advance / 2, H * 0.28 + 140)

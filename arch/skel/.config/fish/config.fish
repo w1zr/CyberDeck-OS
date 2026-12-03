@@ -1,4 +1,4 @@
-# CyberDeck OS shell (fish). Pick your shell in CyberDeck Settings > Apps > Shell.
+# CyberOS shell (fish). Pick your shell in CyberOS Settings > Apps > Shell.
 # Your own additions go at the bottom (or in ~/.config/fish/conf.d/).
 if status is-interactive
     set -g fish_greeting                    # no "Welcome to fish" line
@@ -12,7 +12,7 @@ if status is-interactive
     alias update 'sudo pacman -Syu'
     alias cmatrix 'cmatrix -C blue'          # in the theme colour (the terminal's blue is the accent)
 
-    # System info when a terminal window opens (CyberDeck Settings > Look)
+    # System info when a terminal window opens (CyberOS Settings > Look)
     test -x /usr/local/lib/cyberdeck/terminal-hello; and /usr/local/lib/cyberdeck/terminal-hello
     set -gx CYBERDECK_FETCHED 1
 

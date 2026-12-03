@@ -1,4 +1,4 @@
-// One notification as a CyberDeck card: app icon, app and time, title, body, image and actions.
+// One notification as a CyberOS card: app icon, app and time, title, body, image and actions.
 // Used by the popups (NotifPopups.qml) and the notification centre (NotifCenter.qml).
 // Click: the app's default action (or just closes it). Swipe sideways or × dismisses it.
 import QtQuick

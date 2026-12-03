@@ -1,4 +1,4 @@
-# CyberDeck OS: Arch's own quickshell PKGBUILD (gitlab.archlinux.org/archlinux/packaging/packages/
+# CyberOS: Arch's own quickshell PKGBUILD (gitlab.archlinux.org/archlinux/packaging/packages/
 # quickshell), rebuilt against the Qt the ISO ships. Quickshell uses Qt's private API and warns
 # ("likely to cause crashes") when Qt is updated without rebuilding it; Arch's 0.3.2-1 was built
 # against Qt 6.12.0 and Arch now ships 6.12.1. Same pinned upstream source and checksum as Arch.
@@ -47,7 +47,7 @@ build() {
 	cd "$pkgname"
 	local cmake_options=(
 		-D CMAKE_BUILD_TYPE=RelWithDebInfo
-		-D DISTRIBUTOR='CyberDeck OS (Arch Linux PKGBUILD)'
+		-D DISTRIBUTOR='CyberOS (Arch Linux PKGBUILD)'
 		-D DISTRIBUTOR_DEBUGINFO_AVAILABLE=No
 		-D CRASH_REPORTER=Off
 		-D CMAKE_INSTALL_PREFIX=/usr

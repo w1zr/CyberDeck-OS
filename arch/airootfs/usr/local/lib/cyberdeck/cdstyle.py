@@ -1,11 +1,11 @@
-"""cdstyle: the shared look of CyberDeck's own GTK 4 apps (Text, Photos, Player, Monitor).
+"""cdstyle: the shared look of CyberOS's own GTK 4 apps (Text, Photos, Player, Monitor).
 
     import sys; sys.path.insert(0, "/usr/local/lib/cyberdeck"); import cdstyle
     cdstyle.setup(APP_CSS)            # in Adw.Application.do_startup: dark, base CSS, theme accent
-    cdstyle.crumb("cyberdeck://text/~/notes.md")    # the mono path line
+    cdstyle.crumb("cyberos://text/~/notes.md")    # the mono path line
     cdstyle.glyph_button(cdstyle.G["save"], "Save (Ctrl+S)", callback)
 
-Same look as CyberDeck Settings: dark, JetBrainsMono Nerd Font symbols, cut corners
+Same look as CyberOS Settings: dark, JetBrainsMono Nerd Font symbols, cut corners
 (6px 18px 6px 18px), accent edges, mono "// HEADINGS". The accent comes from the theme's
 ~/.config/cyberdeck/colors.css and follows theme changes while the app is open.
 """
@@ -46,7 +46,7 @@ G = {
 }
 
 BASE_CSS = f"""
-/* cdstyle: shared by CyberDeck Text, Photos, Player and Monitor */
+/* cdstyle: shared by CyberOS Text, Photos, Player and Monitor */
 .cd-brand {{ font-family: "{MONO}"; font-size: 7pt; font-weight: 800; letter-spacing: 2px;
              color: @accent_color; }}
 .cd-crumb {{ font-family: "{MONO}"; font-size: 8.5pt; font-weight: 600; color: @accent_color;
@@ -127,7 +127,7 @@ def hex_rgb(h, fallback=(0.43, 0.66, 1.0)):
 
 
 def load_theme_colors():
-    """Use the CyberDeck theme's accent instead of libadwaita's blue."""
+    """Use the CyberOS theme's accent instead of libadwaita's blue."""
     global _accent_provider, ACCENT_RGB, COLORS_HEX
     COLORS_HEX = read_colors()
     a, afg = COLORS_HEX["accent"], COLORS_HEX.get("accent-fg", "#000000")
@@ -273,7 +273,7 @@ def set_glyph(button, g):
 
 
 def crumb(path=""):
-    """The mono cyberdeck:// path line; update it with set_label()."""
+    """The mono cyberos:// path line; update it with set_label()."""
     return label(path, "cd-crumb", xalign=0, ellipsize=3)   # Pango.EllipsizeMode.END
 
 
@@ -285,11 +285,11 @@ def pretty_path(path):
 
 
 def brand():
-    return label("CYBERDECK", "cd-brand")
+    return label("CYBEROS", "cd-brand")
 
 
 def heading(g, title, sub="", path=""):
-    """A cyberdeck:// path, a symbol and a big title, a subtitle, an accent rule."""
+    """A cyberos:// path, a symbol and a big title, a subtitle, an accent rule."""
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
     if path:
         box.append(crumb(path))

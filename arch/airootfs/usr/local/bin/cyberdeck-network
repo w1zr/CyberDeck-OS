@@ -1,5 +1,5 @@
 #!/bin/sh
-# The network panel (Wi-Fi and Ethernet): opens the CyberDeck desktop's own panel; if the shell
+# The network panel (Wi-Fi and Ethernet): opens the CyberOS desktop's own panel; if the shell
 # isn't running (the Waybar bar, or the Xfce Lite session) it opens nm-connection-editor.
 qs -c cyberdeck ipc call network toggle >/dev/null 2>&1 && exit 0
 exec nm-connection-editor

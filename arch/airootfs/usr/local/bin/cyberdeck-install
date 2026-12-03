@@ -1,6 +1,6 @@
 #!/bin/sh
-# Start the CyberDeck installer from the live session (Wayland-aware; runs Calamares as root).
-[ -d /run/archiso ] || { notify-send -a CyberDeck "CyberDeck is already installed" 2>/dev/null; exit 0; }
+# Start the CyberOS installer from the live session (Wayland-aware; runs Calamares as root).
+[ -d /run/archiso ] || { notify-send -a CyberOS "CyberOS is already installed" 2>/dev/null; exit 0; }
 exec sudo -E env QT_QPA_PLATFORM=wayland \
     XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR}" WAYLAND_DISPLAY="${WAYLAND_DISPLAY}" \
     calamares -D 6 "$@"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CyberDeck Monitor: live CPU, memory, disk, network and GPU graphs, per-core load and processes.
+"""CyberOS Monitor: live CPU, memory, disk, network and GPU graphs, per-core load and processes.
 
     cyberdeck-monitor                 open the monitor (or bring the open one forward)
     cyberdeck-monitor processes       open it on a page: overview, cores or processes
@@ -324,7 +324,7 @@ SHELLS = {"sh", "bash", "zsh", "fish", "dash", "nu", "tmux", "screen"}
 
 class Monitor(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title="Overview — CyberDeck Monitor")
+        super().__init__(application=app, title="Overview — CyberOS Monitor")
         self.set_default_size(1000, 720)
         self.set_size_request(380, 420)
         self.ncpu = psutil.cpu_count() or 1
@@ -381,7 +381,7 @@ class Monitor(Adw.ApplicationWindow):
 
         strip = Gtk.Box(spacing=16)
         strip.add_css_class("cd-status")
-        self.crumb = cdstyle.crumb("cyberdeck://monitor/overview")
+        self.crumb = cdstyle.crumb("cyberos://monitor/overview")
         self.crumb.set_hexpand(True)
         strip.append(self.crumb)
         self.st_up = cdstyle.label("", "cd-dim")
@@ -719,8 +719,8 @@ class Monitor(Adw.ApplicationWindow):
             return
         self.stack.set_visible_child_name(name)
         title = dict((p, t) for p, t, _g in PAGES)[name]
-        self.set_title(f"{title} — CyberDeck Monitor")
-        self.crumb.set_label(f"cyberdeck://monitor/{name}")
+        self.set_title(f"{title} — CyberOS Monitor")
+        self.crumb.set_label(f"cyberos://monitor/{name}")
         if name == "processes":
             self.refresh_procs()
 
@@ -1092,7 +1092,7 @@ class Monitor(Adw.ApplicationWindow):
             self.refresh_procs()
             return
         if pid == os.getpid():
-            body = "This is CyberDeck Monitor itself: ending it closes this window."
+            body = "This is CyberOS Monitor itself: ending it closes this window."
         else:
             body = (f"PID {pid} · {item.props.user}\n"
                     "End asks it to close (SIGTERM); unsaved work in it may be lost. "

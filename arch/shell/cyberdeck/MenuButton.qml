@@ -1,4 +1,4 @@
-// A round icon button with a tooltip-style label, used in the CyberDeck Menu.
+// A round icon button with a tooltip-style label, used in the CyberOS Menu.
 import QtQuick
 
 Rectangle {

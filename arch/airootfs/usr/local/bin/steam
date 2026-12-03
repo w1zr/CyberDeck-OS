@@ -1,12 +1,12 @@
 #!/bin/sh
-# CyberDeck: starts Steam (/usr/bin/steam). Valve's Steam client can quit on its very first
+# CyberOS: starts Steam (/usr/bin/steam). Valve's Steam client can quit on its very first
 # start ("Steam is already running" in its log, Valve bug ValveSoftware/steam-for-linux#13893).
 # When the first start ends within a minute, this starts Steam once more by itself. After
 # that it just runs Steam.
 real=/usr/bin/steam
 if [ ! -x "$real" ]; then
-    notify-send -a CyberDeck "Steam isn't installed" "Install it in CyberDeck Settings > Apps > Gaming." 2>/dev/null
-    echo "Steam isn't installed: CyberDeck Settings > Apps > Gaming" >&2
+    notify-send -a CyberOS "Steam isn't installed" "Install it in CyberOS Settings > Apps > Gaming." 2>/dev/null
+    echo "Steam isn't installed: CyberOS Settings > Apps > Gaming" >&2
     exit 1
 fi
 state=${XDG_STATE_HOME:-$HOME/.local/state}/cyberdeck

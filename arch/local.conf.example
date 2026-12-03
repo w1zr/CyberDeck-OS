@@ -3,6 +3,6 @@
 
 # What the live USB boots into:
 #   installer  the installer, a command prompt (Super+C), Restart and Shut down (release default)
-#   desktop    the full CyberDeck desktop with an Install button (handy for testing)
+#   desktop    the full CyberOS desktop with an Install button (handy for testing)
 # arch/release.sh refuses to publish an ISO built with LIVE_MODE=desktop.
 LIVE_MODE=installer

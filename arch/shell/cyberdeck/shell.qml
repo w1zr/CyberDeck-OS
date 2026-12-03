@@ -1,5 +1,5 @@
-// CyberDeck OS desktop: the CyberDeck bar, dock, Today card and desktop widgets (Quickshell).
-// Started by cyberdeck-shell; settings come from CyberDeck Settings (Super+I).
+// CyberOS desktop: the CyberOS bar, dock, Today card and desktop widgets (Quickshell).
+// Started by cyberdeck-shell; settings come from CyberOS Settings (Super+I).
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -25,7 +25,7 @@ ShellRoot {
         model: Config.desktop ? Quickshell.screens : []
         InfiniteDesktop {}
     }
-    Picker {}                                    // the CyberDeck chooser (cyberdeck-dmenu)
+    Picker {}                                    // the CyberOS chooser (cyberdeck-dmenu)
     TodayCard {}
     Overview {}
     WallpaperPicker {}

@@ -1,11 +1,11 @@
-# CyberDeck OS installer: optional apps to install with the system (all unticked by default).
+# CyberOS installer: optional apps to install with the system (all unticked by default).
 # Every package comes from Arch Linux's official repositories (core, extra, multilib) or from
-# CyberDeck's own signed repository ([cyberdeck], for CyberDeck's apps). They are downloaded
+# CyberOS's own signed repository ([cyberdeck], for CyberOS's apps). They are downloaded
 # during installation, so this page needs an internet connection; without one the installer
-# skips them and you can add apps later in CyberDeck Settings > Apps.
+# skips them and you can add apps later in CyberOS Settings > Apps.
 
-- name: "CyberDeck apps"
-  description: "Made for CyberDeck OS"
+- name: "CyberOS apps"
+  description: "Made for CyberOS"
   selected: false
   expanded: true
   subgroups:

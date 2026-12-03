@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render CyberDeck OS wallpapers: still PNGs and seamless live-wallpaper loops.
+"""Render CyberOS wallpapers: still PNGs and seamless live-wallpaper loops.
 
 Minimal style: near-black, white, and one cyan accent used sparingly. All artwork is
 original and procedural (drawn here with cairo); nothing is copied from any game or
@@ -74,7 +74,7 @@ STONE = hexc('#26282d')    # shapes
 ASH = hexc('#5b5f68')      # quiet detail
 SNOW = hexc('#f5f5f5')     # highlights
 CYAN = hexc('#22d3ee')     # the one accent (render.py --accent changes it)
-BLUE = hexc('#6ea8ff')     # CyberDeck's own blue (the Midnight theme): the CyberDeck wallpaper's accent
+BLUE = hexc('#6ea8ff')     # CyberOS's own blue (the Midnight theme): the CyberOS wallpaper's accent
 ACCENT_SET = False         # True when --accent recolours everything
 LINE = SNOW                # Glass Waves' bright top edge (--accent changes it too)
 
@@ -668,13 +668,13 @@ class DuskClouds:
         vignette(ctx, w, h, 0.3)
 
 
-# ---------------------------------------------------------------- CyberDeck's own (2026-11-27)
+# ---------------------------------------------------------------- CyberOS's own (2026-11-27)
 def deck_accent():
-    """The CyberDeck wallpaper's colour: CyberDeck blue, or the colour picked with --accent."""
+    """The CyberOS wallpaper's colour: CyberOS blue, or the colour picked with --accent."""
     return CYAN if ACCENT_SET else BLUE
 
 
-# the CyberDeck mark: two nested chamfered "C" traces (branding/logo-mark.svg, 256-unit box)
+# the CyberOS mark: two nested chamfered "C" traces (branding/logo-mark.svg, 256-unit box)
 MARK_PATHS = [[(204, 44), (100, 44), (56, 88), (56, 168), (100, 212), (204, 212)],
               [(176, 96), (126, 96), (106, 116), (106, 140), (126, 160), (176, 160)]]
 
@@ -694,9 +694,9 @@ def point_on(pts, d):
 
 
 class Deck:
-    """The CyberDeck mark drawn as circuit traces on a dark board: a dot grid, solder pads,
+    """The CyberOS mark drawn as circuit traces on a dark board: a dot grid, solder pads,
     HUD corner marks and light pulses running along the traces."""
-    name, title = 'cyberdeck', 'CyberDeck'
+    name, title = 'cyberdeck', 'CyberOS'
 
     def __init__(s, w, h):
         s.w, s.h = w, h
@@ -985,7 +985,7 @@ class Contours:
         vignette(ctx, w, h, 0.5)
 
 
-# Deck (CyberDeck) is the default (cyberdeck-wallpaper); Black, Horizon, Hex Mesh and Contours
+# Deck (CyberOS) is the default (cyberdeck-wallpaper); Black, Horizon, Hex Mesh and Contours
 # were added with it, and the earlier scenes all stay
 SCENES = [Deck, Black, Horizon, HexMesh, Contours, StillLake, RainGlass, Snowfall, DuskClouds, GlassWaves, Aurora, BlockWorld, NightCity]
 STILL_T = {'cyberdeck': 0.0, 'horizon': 0.0, 'hex-mesh': 6.0, 'glass-waves': 3.0, 'block-world': 5.0, 'night-city': 2.0, 'aurora': 6.0,
@@ -1028,7 +1028,7 @@ def main():
     ap.add_argument('--only')
     ap.add_argument('--still-size', default='2560x1440')
     ap.add_argument('--live-size', default='1920x1080')
-    ap.add_argument('--accent', help='#rrggbb: the accent colour (CyberDeck Wallpaper picker)')
+    ap.add_argument('--accent', help='#rrggbb: the accent colour (CyberOS Wallpaper picker)')
     a = ap.parse_args()
     if a.accent:
         global CYAN, LINE, ACCENT_SET

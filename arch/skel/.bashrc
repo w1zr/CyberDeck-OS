@@ -1,4 +1,4 @@
-# CyberDeck OS shell (bash). Your own additions go at the bottom.
+# CyberOS shell (bash). Your own additions go at the bottom.
 [[ $- != *i* ]] && return          # only for interactive shells
 
 # Colours and friendly listings (eza, if installed, adds icons)
@@ -24,7 +24,7 @@ shopt -s histappend checkwinsize autocd 2>/dev/null
 [ -r /usr/share/bash-completion/bash_completion ] && . /usr/share/bash-completion/bash_completion
 
 # System info when a terminal window opens (once per window; not over SSH or in tmux).
-# Turn it off in CyberDeck Settings > Look > "System info in new terminals".
+# Turn it off in CyberOS Settings > Look > "System info in new terminals".
 [ -x /usr/local/lib/cyberdeck/terminal-hello ] && /usr/local/lib/cyberdeck/terminal-hello
 export CYBERDECK_FETCHED=1         # shells started inside this window skip it
 

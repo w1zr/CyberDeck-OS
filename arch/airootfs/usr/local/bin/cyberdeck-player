@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CyberDeck Player: CyberDeck OS's video and music player.
+"""CyberOS Player: CyberOS's video and music player.
 
     cyberdeck-player [FILE...]
 
@@ -17,7 +17,7 @@ Embedded subtitle tracks are not shown (GTK's media stream has no subtitle API).
 
 Playback is GTK 4's Gtk.MediaFile (GStreamer). Tags and cover art come from GStreamer's
 Discoverer. The volume is remembered in ~/.config/cyberdeck/player.json. The player is an
-MPRIS media player (org.mpris.MediaPlayer2.cyberdeck_player), so the CyberDeck desktop's
+MPRIS media player (org.mpris.MediaPlayer2.cyberdeck_player), so the CyberOS desktop's
 media widgets and playerctl control it.
 """
 import bisect
@@ -304,7 +304,7 @@ class Mpris:
             return {
                 "CanQuit": v("b", True), "CanRaise": v("b", True),
                 "Fullscreen": v("b", w.is_fullscreen()), "CanSetFullscreen": v("b", True),
-                "HasTrackList": v("b", False), "Identity": v("s", "CyberDeck Player"),
+                "HasTrackList": v("b", False), "Identity": v("s", "CyberOS Player"),
                 "DesktopEntry": v("s", "cyberdeck-player"),
                 "SupportedUriSchemes": v("as", ["file"]),
                 "SupportedMimeTypes": v("as", MIME_TYPES)}
@@ -417,7 +417,7 @@ class Mpris:
 # ---------------------------------------------------------------- the window
 class PlayerWindow(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title="CyberDeck Player")
+        super().__init__(application=app, title="CyberOS Player")
         self.set_default_size(1000, 640)
         self.items, self.index = [], -1
         self.info = {}                  # uri -> tags/art from the Discoverer (None while pending)
@@ -453,7 +453,7 @@ class PlayerWindow(Adw.ApplicationWindow):
     # ----- ui
     def build(self):
         self.header = Adw.HeaderBar()
-        self.wtitle = Adw.WindowTitle(title="CyberDeck Player", subtitle="")
+        self.wtitle = Adw.WindowTitle(title="CyberOS Player", subtitle="")
         self.header.set_title_widget(self.wtitle)
         ob = cdstyle.glyph_button(G["open"], "Open files (Ctrl+O)", self.open_dialog)
         no_focus(ob)
@@ -461,7 +461,7 @@ class PlayerWindow(Adw.ApplicationWindow):
 
         crumbbar = Gtk.Box(spacing=8)
         crumbbar.add_css_class("cd-crumbbar")
-        self.crumb = cdstyle.crumb("cyberdeck://player/")
+        self.crumb = cdstyle.crumb("cyberos://player/")
         self.crumb.set_hexpand(True)
         self.chip = cdstyle.label("", "cd-chip")
         self.chip.set_visible(False)
@@ -1046,11 +1046,11 @@ class PlayerWindow(Adw.ApplicationWindow):
         path = self.items[self.index]
         name = os.path.basename(path)
         m = self.meta()
-        self.set_title(f"{name} — CyberDeck Player")
+        self.set_title(f"{name} — CyberOS Player")
         self.wtitle.set_title(m["title"] if ext_of(path) in AUDIO_EXT else name)
         self.wtitle.set_subtitle(f"{self.index + 1} / {len(self.items)}"
                                  + (f" · {m['artist']}" if m["artist"] else ""))
-        self.crumb.set_label("cyberdeck://player/" + cdstyle.pretty_path(path).lstrip("/"))
+        self.crumb.set_label("cyberos://player/" + cdstyle.pretty_path(path).lstrip("/"))
         if self.mode != "video" or not self.media.is_prepared():
             self.chip.set_label(ext_of(path)[1:].upper())
         self.np_title.set_label(m["title"])
@@ -1232,7 +1232,7 @@ class App(Adw.Application):
 
     def do_startup(self):
         Adw.Application.do_startup(self)
-        GLib.set_application_name("CyberDeck Player")
+        GLib.set_application_name("CyberOS Player")
         cdstyle.setup(APP_CSS)
         q = Gio.SimpleAction.new("quit", None)
         q.connect("activate", lambda *_a: self.win.close() if self.win else self.quit())

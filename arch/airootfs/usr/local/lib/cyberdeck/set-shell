@@ -1,5 +1,5 @@
 #!/bin/bash
-# Change a user's login shell (CyberDeck Settings > Apps > Shell). Run as root (pkexec).
+# Change a user's login shell (CyberOS Settings > Apps > Shell). Run as root (pkexec).
 #   set-shell USER bash|zsh|fish
 # Zsh and Fish are installed from Arch's official repositories first if needed (Zsh with its
 # autosuggestion and syntax-highlighting plugins). New terminal windows use the new shell.

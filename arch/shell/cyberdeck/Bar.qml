@@ -1,4 +1,4 @@
-// CyberDeck OS desktop bar. Styles (Settings > Bar > Style):
+// CyberOS desktop bar. Styles (Settings > Bar > Style):
 //   island  - one floating pill in the middle: workspaces, clock, status
 //   islands - three floating pills: left, centre, right
 //   pills   - every module in its own floating pill
@@ -122,7 +122,7 @@ PanelWindow {
             spacing: 14
 
             // island: logo (apps), now playing, workspaces, date + time chip, status, weather
-            Rectangle {                                     // live USB only: install CyberDeck OS
+            Rectangle {                                     // live USB only: install CyberOS
                 visible: Sys.live
                 anchors.verticalCenter: parent.verticalCenter
                 width: installText.implicitWidth + 22
@@ -141,7 +141,7 @@ PanelWindow {
                 MouseArea { id: installArea; anchors.fill: parent; hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor; onClicked: Sys.run("cyberdeck-install") }
             }
-            BarText {                                       // the CyberDeck Menu (Super+Space)
+            BarText {                                       // the CyberOS Menu (Super+Space)
                 visible: bar.style === "island" && Config.barMenuButton
                 icon: true; accent: true
                 text: ""

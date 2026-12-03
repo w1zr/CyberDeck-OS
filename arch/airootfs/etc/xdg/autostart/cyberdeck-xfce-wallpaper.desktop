@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=CyberDeck wallpaper
-Comment=Use the CyberDeck wallpaper in the Xfce session
+Name=CyberOS wallpaper
+Comment=Use the CyberOS wallpaper in the Xfce session
 Exec=cyberdeck-xfce-wallpaper
 OnlyShowIn=XFCE;
 NoDisplay=true

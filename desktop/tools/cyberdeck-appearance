@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""CyberDeck Appearance: wallpaper, live wallpaper, glass effects and theme in one place."""
+"""CyberOS Appearance: wallpaper, live wallpaper, glass effects and theme in one place."""
 import os
 import re
 import subprocess
@@ -48,7 +48,7 @@ def thumb(path):
 
 class Appearance(Gtk.Window):
     def __init__(self):
-        super().__init__(title='CyberDeck Appearance')
+        super().__init__(title='CyberOS Appearance')
         self.set_default_size(860, 640)
         self.set_icon_name('preferences-desktop-wallpaper')
         self.cfg = cs.load()
@@ -95,7 +95,7 @@ class Appearance(Gtk.Window):
     def page_desktops(self):
         v = self.page('Desktops & Arch',
                       'Like Arch Linux, pick your own desktop: install any of these, then choose '
-                      'it from the session menu on the login screen. CyberDeck (XFCE) stays '
+                      'it from the session menu on the login screen. CyberOS (XFCE) stays '
                       'available. Everything comes from Ubuntu\'s official archive.')
         status = {}
         r = subprocess.run(['/usr/libexec/cyberdeck/extras-helper', 'list'],
@@ -121,7 +121,7 @@ class Appearance(Gtk.Window):
         v.pack_start(h, False, False, 0)
         a = Gtk.Label(xalign=0, wrap=True, label=(
             'A real Arch Linux system in a container, with pacman and Arch\'s rolling, up-to-date '
-            'packages. Apps you install there appear in your CyberDeck menu. First setup '
+            'packages. Apps you install there appear in your CyberOS menu. First setup '
             'downloads about 200 MB. (The AUR is not set up: its packages are unreviewed.)'))
         a.get_style_context().add_class('dim-label')
         v.pack_start(a, False, False, 0)
@@ -140,7 +140,7 @@ class Appearance(Gtk.Window):
 
     @staticmethod
     def in_terminal(cmd):
-        subprocess.Popen(['xfce4-terminal', '--hold', '--title=CyberDeck', '-x'] + cmd)
+        subprocess.Popen(['xfce4-terminal', '--hold', '--title=CyberOS', '-x'] + cmd)
 
     def on_desktop(self, _b, did, action):
         self.in_terminal(['pkexec', '/usr/libexec/cyberdeck/extras-helper', action, did])
@@ -380,7 +380,7 @@ class Appearance(Gtk.Window):
         return v
 
     def add_own(self, kind):
-        """Copy pictures or videos the user picks into their CyberDeck wallpaper folder."""
+        """Copy pictures or videos the user picks into their CyberOS wallpaper folder."""
         dlg = Gtk.FileChooserDialog(title='Add your own ' + kind, parent=self,
                                     action=Gtk.FileChooserAction.OPEN, select_multiple=True)
         dlg.add_buttons('Cancel', Gtk.ResponseType.CANCEL, 'Add', Gtk.ResponseType.OK)

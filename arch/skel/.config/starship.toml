@@ -1,4 +1,4 @@
-# CyberDeck prompt (starship): folder, git branch, a cyan arrow. Minimal on purpose.
+# CyberOS prompt (starship): folder, git branch, a cyan arrow. Minimal on purpose.
 add_newline = true
 format = "$directory$git_branch$git_status$python$nodejs$rust$cmd_duration$line_break$character"
 

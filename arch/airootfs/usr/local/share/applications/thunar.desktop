@@ -1,6 +1,6 @@
 [Desktop Entry]
-# CyberDeck: Thunar stays installed only because the Xfce "Lite" desktop (xfdesktop) needs it.
-# CyberDeck Files is the file manager people open, so Thunar is hidden from every menu.
+# CyberOS: Thunar stays installed only because the Xfce "Lite" desktop (xfdesktop) needs it.
+# CyberOS Files is the file manager people open, so Thunar is hidden from every menu.
 # This file overrides /usr/share/applications/thunar.desktop.
 Type=Application
 Name=Thunar File Manager

@@ -1,5 +1,5 @@
 [Unit]
-Description=CyberDeck: look for updates after signing in and twice a day
+Description=CyberOS: look for updates after signing in and twice a day
 
 [Timer]
 OnStartupSec=5min

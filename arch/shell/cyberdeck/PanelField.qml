@@ -1,4 +1,4 @@
-// A text field in the CyberDeck Menu's style; `secret` hides what you type (the eye shows it).
+// A text field in the CyberOS Menu's style; `secret` hides what you type (the eye shows it).
 import QtQuick
 
 Rectangle {

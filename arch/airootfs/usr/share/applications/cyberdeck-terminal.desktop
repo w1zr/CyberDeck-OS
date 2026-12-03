@@ -2,7 +2,7 @@
 Type=Application
 Name=Terminal
 GenericName=Terminal
-Comment=Your terminal (choose Kitty, foot or Alacritty in CyberDeck Settings > Apps)
+Comment=Your terminal (choose Kitty, foot or Alacritty in CyberOS Settings > Apps)
 Exec=cyberdeck-terminal
 Icon=utilities-terminal
 Terminal=false

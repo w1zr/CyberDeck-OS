@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Quick rebuild after small changes to CyberDeck's own files: copy them into the chroot left
+# Quick rebuild after small changes to CyberOS's own files: copy them into the chroot left
 # by the last build-iso.sh run, then redo squashfs + ISO (minutes instead of a full rebuild).
 # Only for files in desktop/tools and security/; package changes need build-iso.sh.
 #   sudo bash build/repack-iso.sh
@@ -34,7 +34,7 @@ python3 "$REPO/branding/installer/render.py" "$WORK/assets/installer"
 install -m 0644 "$REPO"/installer/calamares/branding/cyberdeck/branding.desc \
     "$REPO"/installer/calamares/branding/cyberdeck/stylesheet.qss \
     "$WORK"/assets/installer/*.png "$CHROOT/etc/calamares/branding/cyberdeck/"
-sed -i -E "s/^(\s*(version|shortVersion):\s+).*/\1$VERSION/; s/^(\s*versionedName:\s+).*/\1$DISTRO_NAME $VERSION/; s/^(\s*shortVersionedName:\s+).*/\1CyberDeck $VERSION/" \
+sed -i -E "s/^(\s*(version|shortVersion):\s+).*/\1$VERSION/; s/^(\s*versionedName:\s+).*/\1$DISTRO_NAME $VERSION/; s/^(\s*shortVersionedName:\s+).*/\1CyberOS $VERSION/" \
     "$CHROOT/etc/calamares/branding/cyberdeck/branding.desc"
 install -m 0755 "$REPO/security/cyberdeck-tool" "$REPO/security/cyberdeck-flatpak-tool" "$CHROOT/usr/bin/"
 

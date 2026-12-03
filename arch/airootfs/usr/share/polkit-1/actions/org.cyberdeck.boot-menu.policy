@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
-<!-- CyberDeck Settings > System > Boot menu: changing the boot menu asks for an administrator's password. -->
+<!-- CyberOS Settings > System > Boot menu: changing the boot menu asks for an administrator's password. -->
 <policyconfig>
-  <vendor>CyberDeck OS</vendor>
+  <vendor>CyberOS</vendor>
   <action id="org.cyberdeck.boot-menu">
     <description>Change the boot menu</description>
-    <message>CyberDeck Settings wants to change the boot menu</message>
+    <message>CyberOS Settings wants to change the boot menu</message>
     <icon_name>system-reboot</icon_name>
     <defaults>
       <allow_any>no</allow_any>

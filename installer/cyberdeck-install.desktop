@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Install CyberDeck OS
-Comment=Install CyberDeck OS to this computer
+Name=Install CyberOS
+Comment=Install CyberOS to this computer
 Exec=/usr/libexec/cyberdeck/run-installer
 Icon=cyberdeck-logo
 Terminal=false

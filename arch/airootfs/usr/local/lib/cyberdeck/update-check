@@ -1,7 +1,7 @@
 #!/bin/sh
-# CyberDeck: look for updates (Arch's and CyberDeck's) and say so once when there are new ones.
+# CyberOS: look for updates (Arch's and CyberOS's) and say so once when there are new ones.
 # Run by cyberdeck-update-check.timer a few minutes after you sign in and twice a day; turn it
-# off in CyberDeck Settings > System > Updates. Nothing is installed here: updating is your call
+# off in CyberOS Settings > System > Updates. Nothing is installed here: updating is your call
 # (Settings > System > Updates > Update now, or: sudo pacman -Syu).
 #   update-check            check, and notify when the list of updates changed
 #   update-check --list     check and print the updates (name old -> new), no notification
@@ -40,6 +40,6 @@ fi
 cp "$STATE/updates.txt" "$STATE/updates-notified.txt"
 cd_n=$(grep -c -E '^(cyberdeck-|calamares|grub-theme-)' "$STATE/updates.txt")
 what="$n updates are ready"
-[ "$cd_n" -gt 0 ] && what="$what, including CyberDeck"
-notify-send -a "CyberDeck" -i system-software-update "Updates ready" \
-    "$what. Open CyberDeck Settings > System > Updates." 2>/dev/null || true
+[ "$cd_n" -gt 0 ] && what="$what, including CyberOS"
+notify-send -a "CyberOS" -i system-software-update "Updates ready" \
+    "$what. Open CyberOS Settings > System > Updates." 2>/dev/null || true

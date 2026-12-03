@@ -1,4 +1,4 @@
-// A round icon button like the CyberDeck Menu's (MenuButton) whose glyph can spin; its label
+// A round icon button like the CyberOS Menu's (MenuButton) whose glyph can spin; its label
 // shows below it, since the side panels sit under the bar.
 import QtQuick
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs inside the Arch build container (called by build-in-container.sh). Builds the packages
-# CyberDeck makes itself from official upstream sources (arch/pkg/*/PKGBUILD) into a local repo
+# CyberOS makes itself from official upstream sources (arch/pkg/*/PKGBUILD) into a local repo
 # at /work/repo, which the ISO build installs from. Already-built versions are reused.
 set -euo pipefail
 log() { echo "[$(date +%T)] $*"; }
@@ -33,7 +33,7 @@ for dir in /src/arch/pkg/*/; do
     cp "$b"/*.pkg.tar.zst "$REPO/"
     echo "$want" > "$stamp"
 done
-# CyberDeck's own desktop package, from this repository (every build is a new version)
+# CyberOS's own desktop package, from this repository (every build is a new version)
 bash /src/arch/build-desktop-pkg.sh
 # ReTweaks for Linux (optional app, apps/retweaks-linux): offered by the installer and Settings
 bash /src/arch/build-retweaks-pkg.sh

@@ -1,6 +1,6 @@
 [Desktop Entry]
-# CyberDeck: no longer in the image, but systems installed earlier may still have it; hidden from the menu:
-# CyberDeck Photos is the app people open. This file overrides /usr/share/applications/org.xfce.ristretto.desktop.
+# CyberOS: no longer in the image, but systems installed earlier may still have it; hidden from the menu:
+# CyberOS Photos is the app people open. This file overrides /usr/share/applications/org.xfce.ristretto.desktop.
 Type=Application
 Name=Ristretto Image Viewer
 Exec=ristretto %U

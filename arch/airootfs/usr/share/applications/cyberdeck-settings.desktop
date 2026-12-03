@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=CyberDeck Settings
+Name=CyberOS Settings
 GenericName=Settings
 Comment=Layout, colors, glass, bar, dock, wallpaper and system options
 Exec=cyberdeck-settings

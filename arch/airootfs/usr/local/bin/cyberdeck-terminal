@@ -1,5 +1,5 @@
 #!/bin/sh
-# Opens your terminal (CyberDeck Settings > Apps > Terminal): Kitty, foot or Alacritty.
+# Opens your terminal (CyberOS Settings > Apps > Terminal): Kitty, foot or Alacritty.
 #   cyberdeck-terminal                         a new terminal window (Super+Enter)
 #   cyberdeck-terminal [-T TITLE] [-a APP_ID] [COMMAND ARGS...]
 # "Automatic" uses Kitty, except in virtual machines, where Kitty has to draw in software (see

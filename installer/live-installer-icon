@@ -1,5 +1,5 @@
 #!/bin/sh
-# Live session only: put a trusted "Install CyberDeck OS" icon on the desktop.
+# Live session only: put a trusted "Install CyberOS" icon on the desktop.
 [ -d /cdrom/casper ] || exit 0
 # The live user has no password, so never lock the live session's screen.
 [ -f "$HOME/.xscreensaver" ] && sed -i 's/^lock:.*/lock:\t\tFalse/' "$HOME/.xscreensaver"

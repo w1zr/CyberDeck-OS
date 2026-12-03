@@ -1,5 +1,5 @@
-# CyberDeck OS boot splash (Plymouth script theme). Original artwork.
-# Dark background, the CyberDeck mark in the middle, three dots pulsing underneath, and a
+# CyberOS boot splash (Plymouth script theme). Original artwork.
+# Dark background, the CyberOS mark in the middle, three dots pulsing underneath, and a
 # password box when an encrypted disk has to be unlocked.
 
 Window.SetBackgroundTopColor(0.051, 0.063, 0.082);

@@ -1,9 +1,9 @@
 #!/bin/bash
-# Put your wallpaper and theme colour on the sign-in screen (CyberDeck Settings > Wallpaper >
+# Put your wallpaper and theme colour on the sign-in screen (CyberOS Settings > Wallpaper >
 # "Use on the sign-in screen"). Runs as root through pkexec; active local users may run it
 # without a password (it only copies one picture and one colour).
 #   login-look PICTURE ACCENT      e.g. login-look ~/Pictures/Wallpapers/dunes.jpg '#e5e7eb'
-#   login-look --default           back to CyberDeck's own sign-in picture and colour
+#   login-look --default           back to CyberOS's own sign-in picture and colour
 # The picture is copied to /var/lib/cyberdeck/login-background (the sign-in screen can't read
 # your home folder); the colour and picture go into the theme's theme.conf.user.
 set -euo pipefail
@@ -32,7 +32,7 @@ size=$(stat -c %s -- "$pic")
 rm -f "$DIR"/login-background.*
 install -m 644 -o root -g root -- "$pic" "$DIR/login-background.$ext"
 cat > "$THEME/theme.conf.user" <<EOF
-# Written by CyberDeck Settings (login-look): your wallpaper and theme colour.
+# Written by CyberOS Settings (login-look): your wallpaper and theme colour.
 [General]
 background=$DIR/login-background.$ext
 accent=$accent

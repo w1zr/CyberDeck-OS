@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- CyberDeck Lite (Xfce): dark GTK theme built into GTK itself (no extra theme package),
+<!-- CyberOS Lite (Xfce): dark GTK theme built into GTK itself (no extra theme package),
      Papirus-Dark icons, the same fonts as the Hyprland session. -->
 <channel name="xsettings" version="1.0">
   <property name="Net" type="empty">

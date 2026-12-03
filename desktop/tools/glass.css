@@ -1,6 +1,6 @@
-/* CyberDeck glass: see-through tints for the surfaces GTK3 on X11 can make translucent
+/* CyberOS glass: see-through tints for the surfaces GTK3 on X11 can make translucent
    (panel, start menu, menus, popovers, notifications, client-side-decorated dialogs).
-   cyberdeck-glass copies this into ~/.config/gtk-3.0/gtk.css between CyberDeck markers and
+   cyberdeck-glass copies this into ~/.config/gtk-3.0/gtk.css between CyberOS markers and
    replaces @ALPHA@ with the user's "Clarity" setting (new users get it at 0.80 from /etc/skel).
    With blur (picom on a real GPU) these look frosted; in VMs they look like smoked glass.
    Alpha never goes below 0.75 so text stays readable over busy wallpapers. */

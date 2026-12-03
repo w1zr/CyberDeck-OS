@@ -1,5 +1,5 @@
 // Volume, network, Bluetooth, battery, notifications and power in one row. Volume, network and
-// Bluetooth open their CyberDeck panels (SoundPanel, NetworkPanel, BluetoothPanel).
+// Bluetooth open their CyberOS panels (SoundPanel, NetworkPanel, BluetoothPanel).
 import QtQuick
 import Quickshell
 import Quickshell.Services.Pipewire

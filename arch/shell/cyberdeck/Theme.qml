@@ -1,4 +1,4 @@
-// CyberDeck OS desktop colours and sizes. Colours come from the active CyberDeck theme
+// CyberOS desktop colours and sizes. Colours come from the active CyberOS theme
 // (cyberdeck-theme writes ~/.config/cyberdeck/colors.json); transparency from Settings.
 pragma Singleton
 import QtQuick
@@ -16,7 +16,7 @@ Singleton {
     property color accentFg: "#0b1020"
     property color urgent: "#f87171"
 
-    // 0 solid .. 100 clear glass (CyberDeck Settings > Look > Transparency). Glass style (Settings >
+    // 0 solid .. 100 clear glass (CyberOS Settings > Look > Transparency). Glass style (Settings >
     // Look > Glass): solid has no see-through at all; liquid is a little clearer than frosted
     // (its brighter blur and edge light keep text readable).
     readonly property bool solid: Config.glassStyle === "solid"
@@ -51,7 +51,7 @@ Singleton {
                                   : Config.shellOutline === "accent" ? Qt.rgba(accent.r, accent.g, accent.b, 0.45)
                                   : Config.shellOutline === "glow" ? Qt.rgba(accent.r, accent.g, accent.b, 0.8)
                                   : line
-    // the CyberDeck logo in the theme's accent (cyberdeck-theme writes it); the stock one until then
+    // the CyberOS logo in the theme's accent (cyberdeck-theme writes it); the stock one until then
     readonly property string logo: logoFile.ok
         ? "file://" + logoFile.path : "file:///usr/share/icons/hicolor/scalable/apps/cyberdeck-mark.svg"
     FileView {

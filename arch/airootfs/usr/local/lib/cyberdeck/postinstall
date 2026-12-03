@@ -1,5 +1,5 @@
 #!/bin/bash
-# CyberDeck OS (Arch) installer steps; run inside the newly installed system by Calamares.
+# CyberOS (Arch) installer steps; run inside the newly installed system by Calamares.
 #   postinstall prep    right after the system is copied: remove the live session's user and
 #                       auto-login BEFORE Calamares creates the real account (so any login name,
 #                       including "cyberdeck", is free)
@@ -10,7 +10,7 @@ log() { echo "cyberdeck-postinstall: $*"; }
 
 prep() {
     log "removing the live session's user and auto-login"
-    if getent passwd cyberdeck | grep -q 'CyberDeck live user'; then
+    if getent passwd cyberdeck | grep -q 'CyberOS live user'; then
         userdel -r cyberdeck 2>/dev/null || userdel cyberdeck || true
         groupdel cyberdeck 2>/dev/null || true
     fi
@@ -33,7 +33,7 @@ default_image="/boot/initramfs-linux.img"
 fallback_image="/boot/initramfs-linux-fallback.img"
 fallback_options="-S autodetect"
 EOF
-    # CyberDeck boot splash: plymouth hook right after udev/systemd (the installer adds
+    # CyberOS boot splash: plymouth hook right after udev/systemd (the installer adds
     # "quiet splash" to the kernel options through grubcfg.conf)
     if [ -d /usr/share/plymouth/themes/cyberdeck ] && command -v plymouth-set-default-theme >/dev/null; then
         plymouth-set-default-theme cyberdeck
@@ -63,7 +63,7 @@ EOF
     rm -f /etc/cyberdeck/auto-timezone
     rm -f /usr/local/bin/choose-mirror /usr/local/bin/Installation_guide /usr/local/bin/livecd-sound
 
-    log "CyberDeck boot menu (GRUB theme, 3-second menu)"
+    log "CyberOS boot menu (GRUB theme, 3-second menu)"
     # Set here, not in grubcfg.conf: Calamares only fills in keys that /etc/default/grub lacks,
     # and Arch's file already has GRUB_TIMEOUT=5. grubcfg and bootloader run after this step.
     if [ -f /usr/share/grub/themes/cyberdeck/theme.txt ] && [ -f /etc/default/grub ]; then
@@ -76,7 +76,7 @@ GRUB_THEME=/usr/share/grub/themes/cyberdeck/theme.txt
 GRUBEOF
     fi
 
-    log "keeping CyberDeck's identity across Arch updates"
+    log "keeping CyberOS's identity across Arch updates"
     # /usr/lib/os-release is what os-prober, systemd and most tools read. The filesystem package
     # owns it; NoUpgrade makes pacman write updates to .pacnew instead of turning the system back
     # into "Arch Linux".
@@ -86,9 +86,9 @@ GRUBEOF
     # lsb-release (Arch's lsb-release package) is what os-prober reads to name other installs.
     . /etc/os-release
     cat > /etc/lsb-release <<EOF
-DISTRIB_ID="CyberDeck"
+DISTRIB_ID="CyberOS"
 DISTRIB_RELEASE="${VERSION_ID:-rolling}"
-DISTRIB_DESCRIPTION="${PRETTY_NAME:-CyberDeck OS}"
+DISTRIB_DESCRIPTION="${PRETTY_NAME:-CyberOS}"
 EOF
     if ! grep -q '^NoUpgrade.*usr/lib/os-release' /etc/pacman.conf; then
         sed -i '0,/^\[options\]/s//[options]\nNoUpgrade = usr\/lib\/os-release etc\/os-release etc\/lsb-release/' /etc/pacman.conf
@@ -104,28 +104,28 @@ EOF
     pacman-key --init
     pacman-key --populate archlinux
 
-    # CyberDeck's own updates: the [cyberdeck] repository on GitHub, signed with CyberDeck's key.
+    # CyberOS's own updates: the [cyberdeck] repository on GitHub, signed with CyberOS's key.
     # pacman only accepts its packages when that signature checks out (SigLevel = Required).
     key=/usr/share/cyberdeck/keys/cyberdeck-packages.asc
     if [ -f "$key" ]; then
-        log "CyberDeck updates (signed [cyberdeck] repository)"
+        log "CyberOS updates (signed [cyberdeck] repository)"
         # (gpg gets a throwaway home: the installer's HOME can point at a folder that doesn't exist
         # on the new system, and a failure here must never fail the whole install)
         gh=$(mktemp -d)
         fpr=$(gpg --homedir "$gh" --batch --show-keys --with-colons "$key" 2>>"$gh/err" \
               | awk -F: '/^fpr/ && !f { print $10; f = 1 }') || fpr=""
-        [ -n "$fpr" ] || log "could not read the CyberDeck package key: $(tr '\n' ' ' < "$gh/err" 2>/dev/null)"
+        [ -n "$fpr" ] || log "could not read the CyberOS package key: $(tr '\n' ' ' < "$gh/err" 2>/dev/null)"
         rm -rf "$gh"
         # the repository is only added once its key is trusted (otherwise every pacman run would fail)
         if [ -n "$fpr" ] && pacman-key --add "$key" && pacman-key --lsign-key "$fpr"; then
             if ! grep -q '^\[cyberdeck\]' /etc/pacman.conf; then
                 cat >> /etc/pacman.conf <<'REPOEOF'
 
-# CyberDeck OS: the desktop, Settings and tools (and the installer's packages), signed by
-# CyberDeck's key. Source and releases: https://github.com/w1zr/CyberDeck-OS
+# CyberOS: the desktop, Settings and tools (and the installer's packages), signed by
+# CyberOS's key. Source and releases: https://github.com/w1zr/CyberOS
 [cyberdeck]
 SigLevel = Required DatabaseRequired
-Server = https://github.com/w1zr/CyberDeck-OS/releases/download/repo
+Server = https://github.com/w1zr/CyberOS/releases/download/repo
 REPOEOF
             fi
         fi

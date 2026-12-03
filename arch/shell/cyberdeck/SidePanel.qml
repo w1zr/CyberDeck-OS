@@ -1,5 +1,5 @@
 // A card that drops from the bar's right side: the network, Bluetooth and sound panels.
-// The CyberDeck Menu's look (Theme.panel, Theme.r() corners, Theme.edge outline); it opens with
+// The CyberOS Menu's look (Theme.panel, Theme.r() corners, Theme.edge outline); it opens with
 // Motion's curves (fades in, grows and drops into place) and closes the other way.
 // Esc (escapePressed) or a click outside (closeRequested) closes it. Children go in a column.
 import QtQuick

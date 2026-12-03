@@ -1,4 +1,4 @@
-// CyberDeck OS desktop sound state, for the sound panel (SoundPanel.qml): outputs, inputs and the
+// CyberOS desktop sound state, for the sound panel (SoundPanel.qml): outputs, inputs and the
 // apps playing, straight from PipeWire (Quickshell's Pipewire service).
 pragma Singleton
 import QtQuick

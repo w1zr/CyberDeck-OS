@@ -1,5 +1,5 @@
-# CyberDeck OS: MineGrub, a Minecraft-style GRUB boot menu theme (optional; picked in the
-# installer or in CyberDeck Settings > System > Boot menu). Built from the official upstream
+# CyberOS: MineGrub, a Minecraft-style GRUB boot menu theme (optional; picked in the
+# installer or in CyberOS Settings > System > Boot menu). Built from the official upstream
 # release with a pinned checksum. Upstream: https://github.com/Lxtharia/minegrub-theme (MIT)
 pkgname=grub-theme-minegrub
 pkgver=3.1.0

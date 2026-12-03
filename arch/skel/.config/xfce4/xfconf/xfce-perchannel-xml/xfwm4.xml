@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- CyberDeck Lite (Xfce) windows: xfwm4's Default theme takes its colours from the dark GTK theme. -->
+<!-- CyberOS Lite (Xfce) windows: xfwm4's Default theme takes its colours from the dark GTK theme. -->
 <channel name="xfwm4" version="1.0">
   <property name="general" type="empty">
     <property name="theme" type="string" value="Default"/>

@@ -1,4 +1,4 @@
--- Your own Hyprland settings, loaded after CyberDeck's (Hyprland Lua config).
+-- Your own Hyprland settings, loaded after CyberOS's (Hyprland Lua config).
 -- Examples:
 --   hl.config({ general = { gaps_out = 24 }, decoration = { rounding = 20 } })
 --   hl.bind("SUPER + C", hl.dsp.exec_cmd("code"))

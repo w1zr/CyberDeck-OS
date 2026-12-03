@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=CyberDeck Player
+Name=CyberOS Player
 GenericName=Media Player
 Comment=Play videos and music
 Exec=cyberdeck-player %F

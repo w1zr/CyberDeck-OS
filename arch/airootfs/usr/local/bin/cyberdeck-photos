@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CyberDeck Photos: CyberDeck OS's own picture viewer.
+"""CyberOS Photos: CyberOS's own picture viewer.
 
     cyberdeck-photos                 an empty window with an Open button
     cyberdeck-photos FILE            show a picture; the others in its folder are next/previous
@@ -495,7 +495,7 @@ class PhotoView(Gtk.DrawingArea):
 
 class PhotosWindow(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title="CyberDeck Photos", default_width=1100,
+        super().__init__(application=app, title="CyberOS Photos", default_width=1100,
                          default_height=720)
         self.exts = image_extensions()
         self.files = []
@@ -525,7 +525,7 @@ class PhotosWindow(Adw.ApplicationWindow):
 
         # header
         hb = Adw.HeaderBar()
-        self.wtitle = Adw.WindowTitle(title="CyberDeck Photos", subtitle="")
+        self.wtitle = Adw.WindowTitle(title="CyberOS Photos", subtitle="")
         hb.set_title_widget(self.wtitle)
         hb.pack_start(self._nofocus(cdstyle.glyph_button(G["open"], "Open (Ctrl+O)", self.open_dialog)))
         menu = Gio.Menu()
@@ -583,7 +583,7 @@ class PhotosWindow(Adw.ApplicationWindow):
         # status strip: crumb, position, size, zoom tools
         st = Gtk.Box(spacing=6)
         st.add_css_class("cd-status")
-        self.crumb = cdstyle.crumb("cyberdeck://photos/")
+        self.crumb = cdstyle.crumb("cyberos://photos/")
         self.crumb.set_hexpand(True)
         st.append(self.crumb)
         self.pos_lbl = cdstyle.label("", "cd-dim")
@@ -980,11 +980,11 @@ class PhotosWindow(Adw.ApplicationWindow):
         self._want = None
         self.view.clear()
         self.stack.set_visible_child_name("empty")
-        self.wtitle.set_title("CyberDeck Photos")
+        self.wtitle.set_title("CyberOS Photos")
         self.wtitle.set_subtitle(why)
-        self.set_title("CyberDeck Photos")
-        self.crumb.set_label("cyberdeck://photos/" if not self.folder else
-                             "cyberdeck://photos" + self._crumb_path(self.folder))
+        self.set_title("CyberOS Photos")
+        self.crumb.set_label("cyberos://photos/" if not self.folder else
+                             "cyberos://photos" + self._crumb_path(self.folder))
         self.pos_lbl.set_label("")
         self.dim_lbl.set_label("")
         self._update_chrome()
@@ -1028,8 +1028,8 @@ class PhotosWindow(Adw.ApplicationWindow):
         pos = f"{self.index + 1} / {len(self.files)}"
         self.wtitle.set_title(name)
         self.wtitle.set_subtitle(pos)
-        self.set_title(f"{name} — CyberDeck Photos")
-        self.crumb.set_label("cyberdeck://photos" + self._crumb_path(path))
+        self.set_title(f"{name} — CyberOS Photos")
+        self.crumb.set_label("cyberos://photos" + self._crumb_path(path))
         self.pos_lbl.set_label(pos)
         self.osd_pos.set_label(pos)
         self._show_controls(self._controls_on())

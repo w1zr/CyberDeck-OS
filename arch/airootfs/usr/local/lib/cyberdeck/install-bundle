@@ -1,8 +1,8 @@
 #!/bin/bash
-# CyberDeck app bundles: install a group of apps from Arch's official repositories.
+# CyberOS app bundles: install a group of apps from Arch's official repositories.
 #   install-bundle --list            bundles and whether they're installed (no root needed)
-#   install-bundle <bundle>...       install (run as root: CyberDeck Settings uses pkexec)
-# Packages come only from Arch's official repos and CyberDeck's own signed repo (ReTweaks). Gaming needs Arch's own "multilib" repo
+#   install-bundle <bundle>...       install (run as root: CyberOS Settings uses pkexec)
+# Packages come only from Arch's official repos and CyberOS's own signed repo (ReTweaks). Gaming needs Arch's own "multilib" repo
 # (32-bit libraries for Steam and older games); it is switched on in /etc/pacman.conf when
 # you install Gaming.
 set -euo pipefail
@@ -56,7 +56,7 @@ DESC[terminal-alacritty]="The Alacritty terminal"
 PKGS[terminal-alacritty]="alacritty"
 
 TITLE[retweaks]="ReTweaks"; MAIN[retweaks]=retweaks
-DESC[retweaks]="CyberDeck's PC optimizer: monitor, tune and tidy up this PC, crosshair overlay, game presets"
+DESC[retweaks]="CyberOS's PC optimizer: monitor, tune and tidy up this PC, crosshair overlay, game presets"
 PKGS[retweaks]="retweaks"
 
 TITLE[nvidia]="NVIDIA graphics driver"; MAIN[nvidia]=nvidia-utils

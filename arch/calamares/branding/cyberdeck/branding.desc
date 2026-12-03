@@ -10,13 +10,13 @@ navigation: widget
 
 # Version strings are filled in from config/build.conf by build/chroot-setup.sh.
 strings:
-    productName:         CyberDeck OS
-    shortProductName:    CyberDeck
+    productName:         CyberOS
+    shortProductName:    CyberOS
     version:             0.1
     shortVersion:        0.1
-    versionedName:       CyberDeck OS 0.1
-    shortVersionedName:  CyberDeck 0.1
-    bootloaderEntryName: CyberDeck
+    versionedName:       CyberOS 0.1
+    shortVersionedName:  CyberOS 0.1
+    bootloaderEntryName: CyberOS
     productUrl:          ""
     supportUrl:          ""
     knownIssuesUrl:      ""

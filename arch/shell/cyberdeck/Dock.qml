@@ -154,7 +154,7 @@ PanelWindow {
             height: dock.base
             spacing: 8
 
-            DockButton {                         // the CyberDeck Menu
+            DockButton {                         // the CyberOS Menu
                 id: menuButton
                 glyph: ""
                 onClicked: { Popups.fromDock(menuButton); Popups.menuOpen = !Popups.menuOpen; }

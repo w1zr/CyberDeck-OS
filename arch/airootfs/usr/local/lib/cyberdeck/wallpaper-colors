@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Print CyberDeck theme variables generated from the current wallpaper (matugen, Material You).
+"""Print CyberOS theme variables generated from the current wallpaper (matugen, Material You).
 Used by cyberdeck-theme for the "From wallpaper" theme. Prints shell assignments, or nothing."""
 import json
 import os
@@ -15,7 +15,7 @@ try:
 except OSError:
     wall = default
 if wall.lower().endswith((".mp4", ".webm", ".mkv", ".mov", ".m4v")):
-    still = os.path.splitext(wall)[0] + ".png"          # a CyberDeck loop's own still
+    still = os.path.splitext(wall)[0] + ".png"          # a CyberOS loop's own still
     wall = still if os.path.exists(still) else os.path.join(HOME, ".config/cyberdeck/lock-background")
 if not os.path.exists(wall):
     wall = default

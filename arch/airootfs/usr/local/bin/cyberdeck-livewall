@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CyberDeck live wallpaper for Hyprland: a video as the real desktop background.
+"""CyberOS live wallpaper for Hyprland: a video as the real desktop background.
 
     cyberdeck-livewall VIDEO     play VIDEO behind everything (replaces a running one)
     cyberdeck-livewall --stop    stop it

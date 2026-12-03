@@ -1,5 +1,5 @@
 #!/bin/sh
-# Root helper for CyberDeck Appearance → System (run through pkexec; asks for your password).
+# Root helper for CyberOS Appearance → System (run through pkexec; asks for your password).
 #   system-helper hostname <name>        rename this computer
 #   system-helper autologin off|<user>   ask for the password at login, or log <user> in automatically
 set -eu

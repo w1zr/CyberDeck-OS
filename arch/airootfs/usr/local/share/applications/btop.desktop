@@ -1,6 +1,6 @@
 [Desktop Entry]
-# CyberDeck: btop++ stays installed (the Super+Shift+Enter showcase uses it) but is hidden from the menu:
-# CyberDeck Monitor is the app people open. This file overrides /usr/share/applications/btop.desktop.
+# CyberOS: btop++ stays installed (the Super+Shift+Enter showcase uses it) but is hidden from the menu:
+# CyberOS Monitor is the app people open. This file overrides /usr/share/applications/btop.desktop.
 Type=Application
 Name=btop++
 Exec=btop

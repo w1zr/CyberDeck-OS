@@ -1,4 +1,4 @@
-# CyberDeck Security: Kali-equivalent tools from Ubuntu's own archive (owner chose "everything", 2026-11-18).
+# CyberOS Security: Kali-equivalent tools from Ubuntu's own archive (owner chose "everything", 2026-11-18).
 # Only for systems you own or have written permission to test. No tool here runs as a background service;
 # chroot-setup.sh disables the few that ship one (tor, clamav-freshclam, arpwatch).
 # Kali-only tools missing from Ubuntu: see security-vendor.list and docs/SECURITY-TOOLS.md.

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Build the CyberDeck OS (Arch) ISO. Runs on the WSL Ubuntu build machine as root:
+# Build the CyberOS (Arch) ISO. Runs on the WSL Ubuntu build machine as root:
 #   sudo bash arch/build.sh
 # The real work happens inside Arch's official container image (docker.io/library/archlinux),
-# using Arch's own ISO builder, mkarchiso. Output: out/cyberdeck-os-<version>-x86_64.iso
+# using Arch's own ISO builder, mkarchiso. Output: out/cyberos-<version>-x86_64.iso
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORK="${WORK:-/var/tmp/cyberdeck-arch}"

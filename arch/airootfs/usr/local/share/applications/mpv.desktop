@@ -1,6 +1,6 @@
 [Desktop Entry]
-# CyberDeck: mpv Media Player stays installed (it plays live wallpapers) but is hidden from the menu:
-# CyberDeck Player is the app people open. This file overrides /usr/share/applications/mpv.desktop.
+# CyberOS: mpv Media Player stays installed (it plays live wallpapers) but is hidden from the menu:
+# CyberOS Player is the app people open. This file overrides /usr/share/applications/mpv.desktop.
 Type=Application
 Name=mpv Media Player
 Exec=mpv --player-operation-mode=pseudo-gui -- %U

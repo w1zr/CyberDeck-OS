@@ -1,2 +1,2 @@
-# CyberDeck lock screen (cyberdeck-lock): checks your password like a normal login.
+# CyberOS lock screen (cyberdeck-lock): checks your password like a normal login.
 auth        include     login

@@ -1,6 +1,6 @@
-# Building CyberDeck OS
+# Building CyberOS
 
-CyberDeck OS is built from Arch Linux with Arch's own `archiso` tool, inside the official Arch
+CyberOS is built from Arch Linux with Arch's own `archiso` tool, inside the official Arch
 container image. Build machine: WSL2 Ubuntu 24.04 on Windows with `podman`.
 
 Build the ISO (as root in WSL, about 15 minutes, or 35 the first time while Calamares compiles):
@@ -22,7 +22,7 @@ refuses to publish a `desktop` build.
 - `build-packages.sh` builds the software Arch doesn't package from its official upstream source
   (`arch/pkg/*/PKGBUILD`, pinned checksums) into a local repo: Calamares 3.4.3 (its source
   signature is checked with `sqv` against the maintainer's key) and the MineGrub and Catppuccin
-  boot menu themes. It then runs `build-desktop-pkg.sh`, which packages CyberDeck itself as
+  boot menu themes. It then runs `build-desktop-pkg.sh`, which packages CyberOS itself as
   `cyberdeck-desktop` (tools and Settings from `airootfs/usr/local`, the shell from
   `arch/shell/` into `/etc/xdg/quickshell`, the Hyprland base config, themes, polkit rules, the
   SDDM theme, the update check). Its version is `VERSION.date.time`, so every build is newer.
@@ -39,10 +39,10 @@ refuses to publish a `desktop` build.
 - The installer (`arch/calamares/`) copies the live image to disk. Then
   `/usr/local/lib/cyberdeck/postinstall` removes the live user, auto-login, live-only services
   and the installer itself, restores the normal initramfs, sets up pacman's keys and keeps
-  CyberDeck's os-release across updates.
+  CyberOS's os-release across updates.
 
 ## Testing in the VM
-The VirtualBox VM "CyberDeck OS" (3D on, 8 GB RAM, 60 GB disk) boots `out/cyberdeck-os-<version>-x86_64.iso`.
+The VirtualBox VM "CyberDeck OS" (3D on, 8 GB RAM, 60 GB disk) boots `out/cyberos-<version>-x86_64.iso`.
 Its test account for installs is in `out/vm-test-login.txt` (git-ignored, VM only).
 
 ## Publishing

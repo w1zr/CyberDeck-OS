@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# CyberDeck OS dotfiles: the CyberDeck desktop on an Arch Linux system you already have.
-# Hyprland, CyberDeck OS desktop (bar, dock, widgets), themes, wallpapers, CyberDeck Settings, the
-# terminal and shell setup - the same files the CyberDeck OS ISO installs.
+# CyberOS dotfiles: the CyberOS desktop on an Arch Linux system you already have.
+# Hyprland, CyberOS desktop (bar, dock, widgets), themes, wallpapers, CyberOS Settings, the
+# terminal and shell setup - the same files the CyberOS ISO installs.
 #
 #   ./install.sh                 install (shows the plan and asks first)
 #   ./install.sh --dry-run       show what would happen; change nothing
@@ -9,7 +9,7 @@
 #   ./install.sh --no-packages   skip pacman (install dotfiles/packages.txt yourself)
 #   ./install.sh --live          also render the animated wallpapers (needs ffmpeg; slow)
 #   ./install.sh --restore       put back your configs from before the last install and remove
-#                                CyberDeck's system files
+#                                CyberOS's system files
 #
 # Your current configs are copied to ~/.local/share/cyberdeck/backups/<date>/ first. Packages come
 # only from Arch's official repositories. Nothing touches your disks, boot loader or login screen.
@@ -44,9 +44,9 @@ ask() {
 
 [ "$(id -u)" != 0 ] || { echo "Run this as your normal user (it uses sudo when needed)." >&2; exit 1; }
 [ -f /etc/arch-release ] && command -v pacman >/dev/null || {
-    echo "This installer is for Arch Linux. (Or install the CyberDeck OS ISO.)" >&2; exit 1; }
+    echo "This installer is for Arch Linux. (Or install the CyberOS ISO.)" >&2; exit 1; }
 if grep -qx 'ID=cyberdeck' /etc/os-release 2>/dev/null; then
-    echo "This is already CyberDeck OS: change things in CyberDeck Settings (Super+I)." >&2; exit 1
+    echo "This is already CyberOS: change things in CyberOS Settings (Super+I)." >&2; exit 1
 fi
 
 # ------------------------------------------------------------------------------ restore
@@ -54,7 +54,7 @@ if [ $RESTORE = 1 ]; then
     last=$(ls -1d "$BACKUPS"/*/ 2>/dev/null | sort | tail -1)
     [ -n "$last" ] || { echo "No backup found in $BACKUPS." >&2; exit 1; }
     say "Restoring your configs from $last"
-    ask "Replace the CyberDeck configs with that backup?"
+    ask "Replace the CyberOS configs with that backup?"
     while IFS=$'\t' read -r state rel; do
         [ -n "$rel" ] || continue
         run rm -rf "$HOME/$rel"
@@ -64,7 +64,7 @@ if [ $RESTORE = 1 ]; then
         fi
     done < "$last/manifest"
     if [ -f "$SYSLIST" ]; then
-        say "Removing CyberDeck's system files"
+        say "Removing CyberOS's system files"
         while read -r f; do [ -n "$f" ] && run sudo rm -rf "$f"; done < "$SYSLIST"
         run sudo rm -f "$SYSLIST"
     fi
@@ -84,8 +84,8 @@ for f in "$SKEL"/.bashrc "$SKEL"/.zshrc "$SKEL"/.config/*; do
     case "$rel" in .config/xfce4) continue ;; esac
     homefiles+=("$rel")
 done
-# an older CyberDeck put the bar and lock screen in ~/.config/quickshell; they now live in
-# /etc/xdg/quickshell (updated with CyberDeck), and a copy in your home would hide the new one,
+# an older CyberOS put the bar and lock screen in ~/.config/quickshell; they now live in
+# /etc/xdg/quickshell (updated with CyberOS), and a copy in your home would hide the new one,
 # so it is backed up and removed (--restore brings it back)
 retired=()
 for rel in .config/quickshell/cyberdeck .config/quickshell/cyberdeck-lock; do
@@ -94,10 +94,10 @@ done
 
 cat <<EOF
 
-CyberDeck OS dotfiles
+CyberOS dotfiles
   packages to install : ${#missing[@]} (of ${#pkgs[@]})$( [ $PKGS = 0 ] && echo " - skipped (--no-packages)")
   your configs        : backed up, then replaced: ${homefiles[*]}
-  system files        : CyberDeck tools in /usr/local, themes and wallpapers in /usr/share
+  system files        : CyberOS tools in /usr/local, themes and wallpapers in /usr/share
   afterwards          : log out and pick "Hyprland" on your login screen
 
 EOF
@@ -126,7 +126,7 @@ for rel in "${homefiles[@]}" "${retired[@]}"; do
 done
 [ $DRY = 1 ] || printf '%s' "$manifest" > "$bk/manifest"
 
-say "Installing the CyberDeck configs"
+say "Installing the CyberOS configs"
 for rel in "${homefiles[@]}"; do
     run rm -rf "$HOME/$rel"
     run mkdir -p "$(dirname "$HOME/$rel")"
@@ -135,7 +135,7 @@ done
 for rel in "${retired[@]}"; do run rm -rf "$HOME/$rel"; done
 
 # ------------------------------------------------------------------------------ system files
-say "Installing CyberDeck tools, themes and wallpapers (sudo)"
+say "Installing CyberOS tools, themes and wallpapers (sudo)"
 added=()
 put() {      # put SRC DEST MODE
     run sudo install -D -m "$3" "$1" "$2"
@@ -173,7 +173,7 @@ put "$HERE/branding/logo.svg" /usr/share/icons/hicolor/scalable/apps/cyberdeck-l
 put "$HERE/branding/logo-mark.svg" /usr/share/icons/hicolor/scalable/apps/cyberdeck-mark.svg 644
 put "$HERE/branding/logo-mark-dark.svg" /usr/share/icons/hicolor/scalable/apps/cyberdeck-mark-dark.svg 644
 
-say "Drawing the CyberDeck wallpapers$( [ $LIVE = 1 ] && echo ' (and the animated ones; this takes a while)')"
+say "Drawing the CyberOS wallpapers$( [ $LIVE = 1 ] && echo ' (and the animated ones; this takes a while)')"
 walls=/usr/share/backgrounds/cyberdeck
 tmp=$(mktemp -d)
 if ! python3 -c "import cairo" 2>/dev/null; then
@@ -201,7 +201,7 @@ fi
 cat <<EOF
 
 Done. Log out and choose "Hyprland" on your login screen.
-  Super+I  CyberDeck Settings (layout, theme, motion, bar, dock, terminal and shell, apps)
+  Super+I  CyberOS Settings (layout, theme, motion, bar, dock, terminal and shell, apps)
   Super+/  every shortcut
   Undo     ./install.sh --restore   (your old configs are in $bk)
 EOF
