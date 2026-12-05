@@ -27,6 +27,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("qs -p " .. dir .. "/shell/shell.qml")
     hl.exec_cmd("cyberdeck-install")
     hl.exec_cmd("/usr/local/lib/cyberdeck/vm-resize")    -- VMs: the screen follows the window size
+    hl.exec_cmd(dir .. "/fit")                            -- the installer always fits above the bar
 end)
 
 hl.config({

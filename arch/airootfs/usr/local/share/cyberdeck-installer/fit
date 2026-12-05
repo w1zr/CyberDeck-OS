@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""CyberOS installer session: keep the installer inside the screen, whatever its size.
+
+The installer opens at its normal size (about 1024 x 640) in the middle of the screen, above the
+CyberOS bar. On a short screen (a small laptop, a small VM window) that didn't fit and its top
+was cut off. This checks every second: any installer window (or dialog) that is bigger than the
+space above the bar is shrunk to fit and centred there, and one that was shrunk gets its normal
+size back when the screen grows again. Live USB only (the installer removes this folder).
+"""
+import json
+import subprocess
+import time
+
+MARGIN = 12          # space around the installer, in pixels
+natural = {}         # window address -> its normal size (the biggest it has been)
+
+
+def hypr(*args):
+    try:
+        return subprocess.run(["hyprctl", *args], capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def hypr_json(what):
+    try:
+        return json.loads(hypr(what, "-j") or "[]")
+    except ValueError:
+        return []
+
+
+def dispatch(action, x, y, addr):
+    hypr("dispatch", "function() hl.dispatch(hl.dsp.window.%s({ x = %d, y = %d, window = \"address:%s\" })) end"
+         % (action, x, y, addr))
+
+
+def area(mon):
+    """The free space on this screen (left, top, width, height), minus the bar and a margin."""
+    scale = mon.get("scale", 1) or 1
+    w, h = mon["width"] / scale, mon["height"] / scale
+    left, top, right, bottom = (mon.get("reserved") or [0, 0, 0, 0])[:4]
+    return (mon["x"] + left + MARGIN, mon["y"] + top + MARGIN,
+            int(w - left - right - 2 * MARGIN), int(h - top - bottom - 2 * MARGIN))
+
+
+def tick():
+    monitors = {m["id"]: m for m in hypr_json("monitors")}
+    clients = hypr_json("clients")
+    for c in clients:
+        if "calamares" not in c.get("class", "").lower() or not c.get("floating", False):
+            continue
+        mon = monitors.get(c.get("monitor"))
+        if not mon:
+            continue
+        ax, ay, aw, ah = area(mon)
+        addr = c["address"]
+        (x, y), (w, h) = c["at"], c["size"]
+        nw, nh = natural.get(addr, (w, h))
+        nw, nh = max(nw, w), max(nh, h)                    # the installer may grow by itself
+        natural[addr] = (nw, nh)
+        tw, th = min(nw, aw), min(nh, ah)
+        resized = (w, h) != (tw, th)
+        if resized:
+            dispatch("resize", tw, th, addr)
+            w, h = tw, th
+        # always centred in the free space (also after the screen grows); if it can't shrink that
+        # far, its top-left corner stays visible
+        cx, cy = ax + max(0, (aw - w) // 2), ay + max(0, (ah - h) // 2)
+        if resized or abs(x - cx) > 2 or abs(y - cy) > 2:
+            dispatch("move", cx, cy, addr)
+    open_now = {c["address"] for c in clients}
+    for addr in list(natural):                             # forget closed windows
+        if addr not in open_now:
+            natural.pop(addr, None)
+
+
+def main():
+    while True:
+        tick()
+        time.sleep(1)
+
+
+if __name__ == "__main__":
+    main()

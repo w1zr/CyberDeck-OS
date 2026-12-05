@@ -8,6 +8,7 @@
   ["/usr/local/share/cyberdeck-installer/session"]="0:0:755"
   ["/usr/local/share/cyberdeck-installer/prompt"]="0:0:755"
   ["/usr/local/share/cyberdeck-installer/restart"]="0:0:755"
+  ["/usr/local/share/cyberdeck-installer/fit"]="0:0:755"
   ["/usr/local/lib/cyberdeck/postinstall"]="0:0:755"
   ["/usr/share/sddm/themes/cyberdeck"]="0:0:755"
   ["/usr/share/sddm/themes/cyberdeck/Main.qml"]="0:0:644"

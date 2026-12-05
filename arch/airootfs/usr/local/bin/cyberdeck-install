@@ -1,6 +1,17 @@
 #!/bin/sh
 # Start the CyberOS installer from the live session (Wayland-aware; runs Calamares as root).
 [ -d /run/archiso ] || { notify-send -a CyberOS "CyberOS is already installed" 2>/dev/null; exit 0; }
-exec sudo -E env QT_QPA_PLATFORM=wayland \
+# Narrow screens (under about 1050 px, e.g. 800x600 or 1024x600): the installer can't get narrower
+# than 1024 px, so it is drawn a little smaller to fit (the installer session's fit helper keeps
+# it inside the screen and above the bar).
+scale=$(hyprctl monitors -j 2>/dev/null | python3 -c '
+import json, sys
+try:
+    m = json.load(sys.stdin)[0]
+    w = m["width"] / (m.get("scale") or 1)
+    print(round(max(0.6, min(1.0, (w - 24) / 1024)), 2))
+except Exception:
+    print(1)' 2>/dev/null)
+exec sudo -E env QT_QPA_PLATFORM=wayland QT_SCALE_FACTOR="${scale:-1}" \
     XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR}" WAYLAND_DISPLAY="${WAYLAND_DISPLAY}" \
     calamares -D 6 "$@"
