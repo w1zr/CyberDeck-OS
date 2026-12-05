@@ -1,12 +1,17 @@
-# CyberOS 0.6
+# CyberOS 0.6.1
 
 Arch Linux with the Hyprland desktop, set up and styled, with a graphical installer.
 
-**Download** `cyberos-0.6-x86_64.iso` and `cyberos-0.6-x86_64.iso.sha256` below, check
+**Download** `cyberos-0.6.1-x86_64.iso` and `cyberos-0.6.1-x86_64.iso.sha256` below, check
 it and write it to a USB stick: the step-by-step guide is in
 [docs/INSTALL.md](https://github.com/w1zr/CyberOS/blob/main/docs/INSTALL.md).
 Secure Boot must be off. Already installed? You get the desktop changes below with your next
 update (Settings > Updates); no reinstall needed.
+
+## New in 0.6.1
+- **The installer always fits the screen.** On short screens (small laptops, small VM windows)
+  its top was cut off; it now shrinks to fit above the CyberOS bar and stays centred, and on
+  narrow screens (800x600, 1024x600) it is drawn a little smaller so all of it shows.
 
 ## New in 0.6
 - **CyberDeck OS is now CyberOS.** The new name is everywhere you see it: the installer, the boot

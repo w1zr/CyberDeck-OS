@@ -75,7 +75,9 @@ fi
 ( cd "$STAGE" && find . -type f -o -type l | sed 's|^\./||' | sort ) > /work/desktop-files.txt
 
 # version: the CyberOS version plus the build time, so every build is newer than the last
-PKGVER="${VERSION}.$(date -u +%Y%m%d.%H%M)"
+# (major.minor only: pacman compares the parts in order, so "0.6.1.2026…" would sort below the
+# earlier "0.6.2026…" and installed systems would skip it; the date keeps point releases newer)
+PKGVER="$(echo "$VERSION" | cut -d. -f1,2).$(date -u +%Y%m%d.%H%M)"
 log "Building cyberdeck-desktop $PKGVER ($(wc -l < /work/desktop-files.txt) files)"
 b=/home/builder/build/cyberdeck-desktop
 rm -rf "$b"; mkdir -p "$b"
